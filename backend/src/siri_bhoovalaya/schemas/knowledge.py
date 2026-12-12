@@ -1,0 +1,343 @@
+"""Pydantic v2 contracts for Stage 2 Historical Knowledge Base & FalkorDB Graph APIs."""
+
+from datetime import datetime
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+
+ReviewStatus = Literal[
+    "DRAFT",
+    "PENDING_REVIEW",
+    "APPROVED",
+    "REJECTED",
+    "NEEDS_REVISION",
+    "SUPERSEDED",
+]
+
+SourceQuality = Literal["TIER_A", "TIER_B", "TIER_C", "TIER_D"]
+
+DatingBasis = Literal[
+    "COLOPHON",
+    "PALAEOGRAPHY",
+    "HISTORICAL_REFERENCE",
+    "SCHOLARLY_EDITION",
+    "MANUSCRIPT_CATALOGUE",
+    "EPIGRAPHIC_EVIDENCE",
+    "ARCHAEOLOGICAL_CONTEXT",
+    "UNCERTAIN_ATTRIBUTION",
+    "OTHER",
+]
+
+EvidenceRelType = Literal[
+    "SUPPORTS",
+    "CONTRADICTS",
+    "QUALIFIES",
+    "UNCERTAIN",
+    "DERIVED_FROM",
+]
+
+
+class ReviewDecisionRequest(BaseModel):
+    reviewer_status: ReviewStatus
+    reviewer_id: str = Field(default="researcher", min_length=1, max_length=128)
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class LanguageCreate(BaseModel):
+    id: str | None = None
+    canonical_name: str = Field(min_length=1, max_length=255)
+    native_name: str | None = None
+    alternate_names: list[str] = Field(default_factory=list)
+    language_family_id: str | None = None
+    language_branch_id: str | None = None
+    language_type: str = "HISTORICAL"
+    historical_stage: str | None = None
+    geographic_scope: str | None = None
+    earliest_attestation_min: int | None = None
+    earliest_attestation_max: int | None = None
+    latest_attestation_min: int | None = None
+    latest_attestation_max: int | None = None
+    description: str | None = None
+    status: str = "RESEARCH_PENDING"
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class LanguageUpdate(BaseModel):
+    canonical_name: str | None = None
+    native_name: str | None = None
+    alternate_names: list[str] | None = None
+    historical_stage: str | None = None
+    geographic_scope: str | None = None
+    earliest_attestation_min: int | None = None
+    earliest_attestation_max: int | None = None
+    latest_attestation_min: int | None = None
+    latest_attestation_max: int | None = None
+    description: str | None = None
+    status: str | None = None
+    source_ids: list[str] | None = None
+    change_reason: str | None = None
+    editor_id: str = "researcher"
+
+
+class LanguageVarietyCreate(BaseModel):
+    id: str | None = None
+    parent_language_id: str
+    canonical_name: str = Field(min_length=1, max_length=255)
+    variety_type: str = "HISTORICAL_STAGE"
+    historical_stage: str | None = None
+    geographic_region: str | None = None
+    temporal_range: dict | None = None
+    linguistic_features: dict | None = None
+    alternate_names: list[str] = Field(default_factory=list)
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class ScriptCreate(BaseModel):
+    id: str | None = None
+    canonical_name: str = Field(min_length=1, max_length=255)
+    alternate_names: list[str] = Field(default_factory=list)
+    script_family_id: str | None = None
+    script_branch_id: str | None = None
+    historical_type: str = "ABUGIDA"
+    geographic_region: str | None = None
+    period_start_min: int | None = None
+    period_start_max: int | None = None
+    period_end_min: int | None = None
+    period_end_max: int | None = None
+    writing_direction: str = "LTR"
+    unicode_status: str = "PARTIAL_OR_UNENCODED"
+    transliteration_systems: list[str] = Field(default_factory=list)
+    palaeographic_description: str | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    status: str = "RESEARCH_PENDING"
+
+
+class ScriptCharacterCreate(BaseModel):
+    id: str | None = None
+    script_id: str
+    canonical_character: str | None = None
+    unicode_codepoint: str | None = None
+    unicode_name: str | None = None
+    transliteration: str | None = None
+    phonetic_description: str | None = None
+    character_category: str = "UNSPECIFIED"
+    vowel_consonant_class: str | None = None
+    palaeographic_features: dict | None = None
+    historical_variants: list[str] = Field(default_factory=list)
+    exemplar_references: list[str] = Field(default_factory=list)
+    glyph_image_uri: str | None = None
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class GlyphVariantCreate(BaseModel):
+    id: str | None = None
+    script_character_id: str
+    historical_period_id: str | None = None
+    region_id: str | None = None
+    exemplar_id: str | None = None
+    glyph_image_uri: str | None = None
+    visual_features: dict | None = None
+    shape_description: str | None = None
+    ligature_structure: str | None = None
+    variant_type: str = "HISTORICAL"
+    dating_basis: DatingBasis = "UNCERTAIN_ATTRIBUTION"
+    source_id: str | None = None
+
+
+class PhoneticUnitCreate(BaseModel):
+    id: str | None = None
+    canonical_identifier: str = Field(min_length=1, max_length=128)
+    ipa_or_description: str = Field(min_length=1, max_length=255)
+    articulation_features: dict | None = None
+    description: str | None = None
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class MulaVarnaCreate(BaseModel):
+    id: str | None = None
+    canonical_identifier: str = Field(min_length=1, max_length=128)
+    source_label: str = Field(min_length=1, max_length=255)
+    description: str | None = None
+    phonetic_features: dict | None = None
+    alternative_interpretations: list[dict] = Field(default_factory=list)
+    source_id: str | None = None
+
+
+class PhoneticRealizationCreate(BaseModel):
+    id: str | None = None
+    mula_varna_id: str | None = None
+    phonetic_unit_id: str
+    language_variety_id: str | None = None
+    script_character_id: str | None = None
+    realization_type: str = "ATTESTED"
+    contextual_conditions: str | None = None
+    mapping_version: str = "v1"
+    source_id: str | None = None
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class HistoricalPeriodCreate(BaseModel):
+    id: str | None = None
+    canonical_name: str = Field(min_length=1, max_length=255)
+    start_year_min: int | None = None
+    start_year_max: int | None = None
+    end_year_min: int | None = None
+    end_year_max: int | None = None
+    chronology_system: str = "CE"
+    geographic_scope: str | None = None
+    description: str | None = None
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class GeoRegionCreate(BaseModel):
+    id: str | None = None
+    canonical_name: str = Field(min_length=1, max_length=255)
+    alternate_names: list[str] = Field(default_factory=list)
+    parent_region_id: str | None = None
+    geographic_type: str = "HISTORICAL_REGION"
+    modern_comparator: str | None = None
+    historical_description: str | None = None
+    valid_from_min: int | None = None
+    valid_from_max: int | None = None
+    valid_to_min: int | None = None
+    valid_to_max: int | None = None
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class SourceCreate(BaseModel):
+    id: str | None = None
+    source_type: str = Field(min_length=1, max_length=64)
+    title: str = Field(min_length=1, max_length=512)
+    author: str | None = None
+    editor: str | None = None
+    publisher: str | None = None
+    publication_year: int | None = None
+    edition: str | None = None
+    volume: str | None = None
+    issue: str | None = None
+    page_range: str | None = None
+    doi: str | None = None
+    isbn: str | None = None
+    catalogue_identifier: str | None = None
+    canonical_url: str | None = None
+    archive_identifier: str | None = None
+    licence: str = "UNSPECIFIED"
+    copyright_status: str = "UNVERIFIED"
+    source_quality: SourceQuality = "TIER_C"
+    is_derivative: bool = False
+    derived_from_source_id: str | None = None
+
+
+class HistoricalWitnessCreate(BaseModel):
+    id: str | None = None
+    title: str = Field(min_length=1, max_length=512)
+    author_or_attribution: str | None = None
+    editor: str | None = None
+    edition: str | None = None
+    composition_date_min: int | None = None
+    composition_date_max: int | None = None
+    manuscript_date_min: int | None = None
+    manuscript_date_max: int | None = None
+    edition_date_min: int | None = None
+    edition_date_max: int | None = None
+    region_id: str | None = None
+    period_id: str | None = None
+    language_id: str | None = None
+    language_variety_id: str | None = None
+    script_id: str | None = None
+    additional_language_ids: list[str] = Field(default_factory=list)
+    additional_script_ids: list[str] = Field(default_factory=list)
+    genre_id: str | None = None
+    witness_type: str = "MANUSCRIPT"
+    dating_basis: DatingBasis = "UNCERTAIN_ATTRIBUTION"
+    page_or_folio: str | None = None
+    source_id: str | None = None
+    source_url: str | None = None
+    catalogue_id: str | None = None
+    licence: str = "UNSPECIFIED"
+    reliability: str = "UNASSESSED"
+
+
+class PassageCreate(BaseModel):
+    id: str | None = None
+    witness_id: str
+    source_id: str | None = None
+    parent_passage_id: str | None = None
+    segment_type: str = "EXCERPT"
+    page_or_folio_start: str | None = None
+    page_or_folio_end: str | None = None
+    original_text: str = Field(min_length=1)
+    original_script: str | None = None
+    script_id: str | None = None
+    language_variety_id: str | None = None
+    transliteration: str | None = None
+    translation: str | None = None
+    transcription_method: str = "MANUAL"
+    extraction_confidence: float | None = None
+    licence: str = "UNSPECIFIED"
+
+
+class ClaimCreate(BaseModel):
+    id: str | None = None
+    subject_type: str
+    subject_id: str
+    predicate: str
+    object_type: str | None = None
+    object_id: str | None = None
+    claim_text: str = Field(min_length=1)
+    date_min: int | None = None
+    date_max: int | None = None
+    region_id: str | None = None
+    source_id: str | None = None
+    page_or_folio: str | None = None
+    epistemic_category: Literal[
+        "PRIMARY_SOURCE",
+        "SECONDARY_SOURCE",
+        "SCHOLARLY_INTERPRETATION",
+        "MACHINE_EXTRACTED",
+        "MACHINE_HYPOTHESIS",
+        "HUMAN_APPROVED",
+    ] = "SCHOLARLY_INTERPRETATION"
+    reliability_assessment: str = "UNASSESSED"
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class EvidenceCreate(BaseModel):
+    id: str | None = None
+    source_id: str
+    passage_id: str | None = None
+    relationship_type: EvidenceRelType = "SUPPORTS"
+    page_or_folio: str | None = None
+    notes: str | None = None
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class SeedImportCreate(BaseModel):
+    source_name: str = "stage2_initial_catalogue"
+    file_format: str = "json"
+    payload: dict | None = None
+    use_default_seed: bool = False
+    created_by: str = "researcher"
+
+
+class KnowledgeOverviewResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    languages: int
+    language_varieties: int
+    scripts: int
+    script_characters: int
+    glyph_variants: int
+    phonetic_units: int
+    mula_varnas: int
+    historical_periods: int
+    regions: int
+    historical_witnesses: int
+    sources: int
+    passages: int
+    verified_claims: int
+    pending_reviews: int
+    contradictory_claims: int
+    outbox_pending: int
+    outbox_failed: int
+    qdrant_status: dict
+    timestamp: datetime

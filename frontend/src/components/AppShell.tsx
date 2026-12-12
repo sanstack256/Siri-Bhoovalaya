@@ -13,23 +13,43 @@ import {
   Menu,
   X,
   BookOpen,
+  Languages,
+  Type,
+  AudioLines,
+  ScrollText,
+  Library,
+  Share2,
+  Database,
 } from "lucide-react";
 
-const NAV_ITEMS = [
+const DIGITIZATION_NAV = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/digitization", label: "Digitization", icon: ScanLine },
   { href: "/matrix-explorer", label: "Matrix Explorer", icon: Grid3X3 },
   { href: "/processing-history", label: "Processing History", icon: History },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+const KNOWLEDGE_NAV = [
+  { href: "/knowledge", label: "Historical Knowledge", icon: Database },
+  { href: "/knowledge/languages", label: "Languages", icon: Languages },
+  { href: "/knowledge/scripts", label: "Scripts & Glyphs", icon: Type },
+  { href: "/knowledge/phonetics", label: "Phonetic Catalogue", icon: AudioLines },
+  { href: "/knowledge/witnesses", label: "Witness Catalogue", icon: ScrollText },
+  { href: "/knowledge/sources", label: "Sources & Evidence", icon: Library },
+  { href: "/knowledge/graph", label: "Knowledge Graph", icon: Share2 },
+];
+
+const SYSTEM_NAV = [{ href: "/settings", label: "Settings", icon: Settings }];
+
+const NAV_ITEMS = [...DIGITIZATION_NAV, ...KNOWLEDGE_NAV, ...SYSTEM_NAV];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
+    if (href === "/" || href === "/knowledge") return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -81,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="p-4 border-t border-[var(--border-neutral)]">
           <div className="text-[11px] text-[var(--text-secondary)] font-mono-tech">
-            Stage 1 · Digitization Core
+            Stage 1–2 · Digitization & Graph
           </div>
           <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
             Evidence-first archival pipeline

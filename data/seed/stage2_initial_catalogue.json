@@ -1,0 +1,69 @@
+{
+  "manifest_version": "1.0.0",
+  "notes": "Initial Stage 2 research categories. All historical language/script records are marked RESEARCH_PENDING with null dates until linked to verified primary/secondary sources. No historical attestations or numerical mappings are fabricated.",
+  "genres": [
+    { "id": "genre-religious", "canonical_name": "Religious", "description": "Religious and devotional textual traditions" },
+    { "id": "genre-jain-literary", "canonical_name": "Jain Literary", "description": "Jain canonical, narrative, and literary traditions" },
+    { "id": "genre-technical", "canonical_name": "Technical", "description": "Mathematical, combinatorial, or technical treatises" },
+    { "id": "genre-poetic", "canonical_name": "Poetic", "description": "Metrical and poetic compositions" },
+    { "id": "genre-grammatical", "canonical_name": "Grammatical", "description": "Grammatical treatises and linguistic analyses" },
+    { "id": "genre-philosophical", "canonical_name": "Philosophical", "description": "Philosophical and logical works" },
+    { "id": "genre-epigraphic", "canonical_name": "Epigraphic", "description": "Stone, copper-plate, and monumental inscriptions" },
+    { "id": "genre-narrative", "canonical_name": "Narrative", "description": "Prose and verse narratives" },
+    { "id": "genre-lexicographic", "canonical_name": "Lexicographic", "description": "Historical dictionaries and lexicons" },
+    { "id": "genre-scholarly", "canonical_name": "Scholarly", "description": "Modern critical editions and academic studies" },
+    { "id": "genre-other", "canonical_name": "Other", "description": "Other genres requiring further classification" }
+  ],
+  "language_families": [
+    { "id": "lf-dravidian", "canonical_name": "Dravidian", "alternate_names": [], "description": "South Asian Dravidian language family (research category)", "reviewer_status": "DRAFT" },
+    { "id": "lf-indo-aryan", "canonical_name": "Indo-Aryan", "alternate_names": ["Indic"], "description": "Indo-Aryan branch of Indo-Iranian (research category)", "reviewer_status": "DRAFT" }
+  ],
+  "languages": [
+    { "id": "lang-old-kannada", "canonical_name": "Old Kannada", "native_name": "ಹಳಗನ್ನಡ", "alternate_names": ["Halegannada", "Early Kannada"], "language_family_id": "lf-dravidian", "historical_stage": "Old / Early Stage", "geographic_scope": "Karnataka and Deccan", "description": "Regional literary and inscriptional research category; specific dating awaits linked witness sources.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-sanskrit", "canonical_name": "Sanskrit", "native_name": "संस्कृतम्", "alternate_names": ["Classical Sanskrit"], "language_family_id": "lf-indo-aryan", "historical_stage": "Classical / Scholarly", "geographic_scope": "Pan-Indic", "description": "Scholarly, religious, grammatical, and technical literature research category.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-jain-ardhamagadhi", "canonical_name": "Ardhamagadhi Prakrit", "alternate_names": ["Jain Ardhamagadhi"], "language_family_id": "lf-indo-aryan", "historical_stage": "Middle Indo-Aryan", "description": "Distinct Jain literary Prakrit variety (kept separate from other Prakrits).", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-jain-shauraseni", "canonical_name": "Jain Shauraseni Prakrit", "alternate_names": ["Digambara Shauraseni"], "language_family_id": "lf-indo-aryan", "historical_stage": "Middle Indo-Aryan", "description": "Distinct Digambara Jain literary Prakrit variety.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-jain-maharashtri", "canonical_name": "Jain Maharashtri Prakrit", "alternate_names": ["Maharashtri Prakrit"], "language_family_id": "lf-indo-aryan", "historical_stage": "Middle Indo-Aryan", "description": "Distinct Jain literary Maharashtri Prakrit variety.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-apabhramsha", "canonical_name": "Apabhraṃśa", "alternate_names": ["Apabhramsa"], "language_family_id": "lf-indo-aryan", "historical_stage": "Late Middle Indo-Aryan", "description": "Jain literary and transitional Indo-Aryan research category.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-pali", "canonical_name": "Pali", "alternate_names": ["Pāli"], "language_family_id": "lf-indo-aryan", "historical_stage": "Middle Indo-Aryan", "description": "Comparative Indic corpus research category.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-tamil", "canonical_name": "Tamil", "native_name": "தமிழ்", "alternate_names": ["Old Tamil", "Middle Tamil"], "language_family_id": "lf-dravidian", "historical_stage": "Historical Comparanda", "geographic_scope": "Southern India", "description": "Southern literary and inscriptional comparanda.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "lang-early-telugu", "canonical_name": "Early Telugu", "native_name": "తెలుగు", "alternate_names": ["Old Telugu"], "language_family_id": "lf-dravidian", "historical_stage": "Early Stage", "geographic_scope": "Deccan", "description": "Deccan regional comparanda.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" }
+  ],
+  "script_families": [
+    { "id": "sf-brahmic", "canonical_name": "Brahmic", "alternate_names": ["Indic Scripts"], "description": "Brahmic script family research category", "reviewer_status": "DRAFT" }
+  ],
+  "scripts": [
+    { "id": "script-early-kannada", "canonical_name": "Early Kannada Script", "alternate_names": ["Old Kannada Script", "Kadamba-Chalukya-Rashtrakuta Kannada"], "script_family_id": "sf-brahmic", "geographic_region": "Karnataka / Deccan", "unicode_status": "PARTIAL_OR_UNENCODED", "palaeographic_description": "Historical Kannada script stages; specific epigraphic exemplars await linked sources.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "script-telugu-kannada-continuum", "canonical_name": "Telugu-Kannada Script Continuum", "alternate_names": ["Old Telugu-Kannada"], "script_family_id": "sf-brahmic", "geographic_region": "Deccan", "unicode_status": "PARTIAL_OR_UNENCODED", "palaeographic_description": "Continuous historical script tradition preserved without forced modern separation.", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "script-grantha", "canonical_name": "Grantha", "alternate_names": ["Historical Grantha"], "script_family_id": "sf-brahmic", "geographic_region": "Southern India", "unicode_status": "ENCODED_WITH_VARIANTS", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "script-tamil", "canonical_name": "Historical Tamil Script", "alternate_names": ["Tamil-Brahmi / Vatteluttu / Tamil traditions"], "script_family_id": "sf-brahmic", "geographic_region": "Southern India", "unicode_status": "PARTIAL_OR_UNENCODED", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "script-nagari", "canonical_name": "Nagari", "alternate_names": ["Nāgarī", "Nandinagari comparanda"], "script_family_id": "sf-brahmic", "geographic_region": "Indic / Deccan", "unicode_status": "PARTIAL_OR_UNENCODED", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "script-early-devanagari", "canonical_name": "Early Devanagari", "alternate_names": ["Devanāgarī"], "script_family_id": "sf-brahmic", "unicode_status": "ENCODED_WITH_VARIANTS", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" },
+    { "id": "script-brahmic-comparanda", "canonical_name": "Related Brahmic Comparanda", "alternate_names": [], "script_family_id": "sf-brahmic", "unicode_status": "PARTIAL_OR_UNENCODED", "status": "RESEARCH_PENDING", "reviewer_status": "DRAFT" }
+  ],
+  "historical_periods": [
+    {
+      "id": "period-8th-10th-ce-discovery-window",
+      "canonical_name": "8th–10th Century CE Research Discovery Window",
+      "start_year_min": 700,
+      "start_year_max": 800,
+      "end_year_min": 900,
+      "end_year_max": 1000,
+      "chronology_system": "CE",
+      "geographic_scope": "Karnataka / Deccan",
+      "description": "Configurable research discovery window only — NOT asserted as the verified date of any specific Siri Bhoovalaya passage or matrix.",
+      "reviewer_status": "DRAFT"
+    }
+  ],
+  "regions": [
+    {
+      "id": "region-karnataka-deccan",
+      "canonical_name": "Historical Karnataka / Deccan",
+      "alternate_names": ["Kuntala", "Karṇāṭa"],
+      "geographic_type": "CULTURAL_LINGUISTIC_REGION",
+      "modern_comparator": "Karnataka and adjoining Deccan regions, India",
+      "historical_description": "Broad historical research region kept distinct from modern political boundaries.",
+      "reviewer_status": "DRAFT"
+    }
+  ]
+}

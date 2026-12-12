@@ -2,7 +2,7 @@
 
 from siri_bhoovalaya.db.models import Matrix, MatrixCell, Page, ProcessingJob
 from siri_bhoovalaya.db.session import get_session_factory
-from siri_bhoovalaya.graph.repository import reconcile_graph_outbox
+from siri_bhoovalaya.knowledge.graph.projections.postgres_to_graph import reconcile_all_graph_outbox
 from siri_bhoovalaya.logging_config import get_logger
 from siri_bhoovalaya.services.digitization import (
     process_page_digitization,
@@ -150,6 +150,6 @@ def reprocess_matrix_cells_task(
 def reconcile_graph_outbox_task(batch_size: int = 200) -> dict:
     db = get_session_factory()()
     try:
-        return reconcile_graph_outbox(db, batch_size=batch_size)
+        return reconcile_all_graph_outbox(db, batch_size=batch_size)
     finally:
         db.close()

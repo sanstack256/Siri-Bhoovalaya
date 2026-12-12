@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     minio_bucket_derived: str = Field(default="sb-derived")
     minio_bucket_exports: str = Field(default="sb-exports")
 
+    # Optional Qdrant vector retrieval (inactive by default until corpus justifies activation)
+    qdrant_enabled: bool = Field(default=False)
+    qdrant_url: str = Field(default="http://localhost:6333")
+    qdrant_collection: str = Field(default="siri_bhoovalaya_passages")
+
     # API & Processing limits
     cors_origins: str = Field(default="http://localhost:3000")
     max_upload_size_bytes: int = Field(default=104_857_600)  # 100 MiB
