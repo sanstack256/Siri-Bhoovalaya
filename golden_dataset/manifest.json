@@ -1,0 +1,7 @@
+{
+  "dataset_version": "1.0.0",
+  "schema_version": "1",
+  "split_policy": "document_or_page_level_only",
+  "contains_synthetic_data": false,
+  "samples": []
+}

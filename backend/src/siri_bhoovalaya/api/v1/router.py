@@ -1,0 +1,14 @@
+"""API v1 router aggregating all Stage 1 endpoints."""
+
+from fastapi import APIRouter
+
+from siri_bhoovalaya.api.v1 import artifacts, health, jobs, matrices, overview, pages, projects
+
+api_router = APIRouter(prefix="/api/v1")
+api_router.include_router(health.router)
+api_router.include_router(overview.router)
+api_router.include_router(projects.router)
+api_router.include_router(artifacts.router)
+api_router.include_router(pages.router)
+api_router.include_router(matrices.router)
+api_router.include_router(jobs.router)
