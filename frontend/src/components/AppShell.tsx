@@ -20,6 +20,7 @@ import {
   Library,
   Share2,
   Database,
+  Compass,
 } from "lucide-react";
 
 const DIGITIZATION_NAV = [
@@ -27,6 +28,7 @@ const DIGITIZATION_NAV = [
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/digitization", label: "Digitization", icon: ScanLine },
   { href: "/matrix-explorer", label: "Matrix Explorer", icon: Grid3X3 },
+  { href: "/decode", label: "Decode Workspace", icon: Compass },
   { href: "/processing-history", label: "Processing History", icon: History },
 ];
 
@@ -101,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="p-4 border-t border-[var(--border-neutral)]">
           <div className="text-[11px] text-[var(--text-secondary)] font-mono-tech">
-            Stage 1–2 · Digitization & Graph
+            Stage 1–3 · Decoding Core
           </div>
           <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
             Evidence-first archival pipeline

@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from siri_bhoovalaya.api.v1 import (
     artifacts,
+    decode_api,
     graph_api,
     health,
     jobs,
@@ -24,3 +25,4 @@ api_router.include_router(matrices.router)
 api_router.include_router(jobs.router)
 api_router.include_router(knowledge.router)
 api_router.include_router(graph_api.router)
+api_router.include_router(decode_api.router)
