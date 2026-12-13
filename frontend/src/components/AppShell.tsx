@@ -21,6 +21,9 @@ import {
   Share2,
   Database,
   Compass,
+  FileSearch,
+  BookText,
+  ShieldCheck,
 } from "lucide-react";
 
 const DIGITIZATION_NAV = [
@@ -30,6 +33,12 @@ const DIGITIZATION_NAV = [
   { href: "/matrix-explorer", label: "Matrix Explorer", icon: Grid3X3 },
   { href: "/decode", label: "Decode Workspace", icon: Compass },
   { href: "/processing-history", label: "Processing History", icon: History },
+];
+
+const RESEARCH_NAV = [
+  { href: "/reference-pdf", label: "Reference PDF", icon: FileSearch },
+  { href: "/poems", label: "Poem Corpus", icon: BookText },
+  { href: "/research", label: "Research & Verify", icon: ShieldCheck },
 ];
 
 const KNOWLEDGE_NAV = [
@@ -44,7 +53,7 @@ const KNOWLEDGE_NAV = [
 
 const SYSTEM_NAV = [{ href: "/settings", label: "Settings", icon: Settings }];
 
-const NAV_ITEMS = [...DIGITIZATION_NAV, ...KNOWLEDGE_NAV, ...SYSTEM_NAV];
+const NAV_ITEMS = [...DIGITIZATION_NAV, ...RESEARCH_NAV, ...KNOWLEDGE_NAV, ...SYSTEM_NAV];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -76,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <nav className="flex-1 p-3 flex flex-col gap-1" aria-label="Main navigation">
+        <nav className="flex-1 p-3 flex flex-col gap-1 overflow-y-auto" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
@@ -103,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="p-4 border-t border-[var(--border-neutral)]">
           <div className="text-[11px] text-[var(--text-secondary)] font-mono-tech">
-            Stage 1–3 · Decoding Core
+            Stage 1–4 · Research Core
           </div>
           <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
             Evidence-first archival pipeline

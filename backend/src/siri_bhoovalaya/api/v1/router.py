@@ -13,6 +13,7 @@ from siri_bhoovalaya.api.v1 import (
     overview,
     pages,
     projects,
+    stage4_api,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -26,3 +27,4 @@ api_router.include_router(jobs.router)
 api_router.include_router(knowledge.router)
 api_router.include_router(graph_api.router)
 api_router.include_router(decode_api.router)
+api_router.include_router(stage4_api.router)

@@ -10,10 +10,21 @@ from siri_bhoovalaya.db.models import GraphProjectionOutbox
 from siri_bhoovalaya.graph.repository import FalkorGraphRepository, enqueue_graph_projection
 from siri_bhoovalaya.knowledge.graph.repositories.knowledge_repository import KnowledgeGraphRepository
 from siri_bhoovalaya.logging_config import get_logger
+from siri_bhoovalaya.stage4.graph import Stage4GraphRepository
 
 logger = get_logger(__name__)
 
 TRUSTED_REVIEW_STATUSES = {"APPROVED", "SOURCE_VERIFIED", "EXPERT_REVIEWED"}
+
+STAGE4_OPERATIONS = {
+    "S4_UPSERT_REF_DOC": "upsert_reference_document",
+    "S4_UPSERT_REF_PAGE": "upsert_reference_page",
+    "S4_UPSERT_EXEMPLAR": "upsert_matrix_exemplar",
+    "S4_UPSERT_POEM_DOC": "upsert_poem_document",
+    "S4_UPSERT_POEM_VERSE": "upsert_poem_verse",
+    "S4_UPSERT_MATRIX_POEM_LINK": "upsert_matrix_poem_link",
+    "S4_UPSERT_HYPOTHESIS": "upsert_hypothesis_graph",
+}
 
 STAGE2_OPERATIONS = {
     "K_UPSERT_LANGUAGE_FAMILY": "upsert_language_family",
@@ -61,9 +72,10 @@ def enqueue_knowledge_projection(
 def reconcile_all_graph_outbox(
     db: Session, batch_size: int = 200, graph_name: str | None = None
 ) -> dict:
-    """Reconcile both Stage 1 and Stage 2 pending/failed outbox entries into FalkorDB."""
+    """Reconcile Stages 1, 2, 3, and 4 pending/failed outbox entries into FalkorDB."""
     stage1_repo = FalkorGraphRepository(graph_name=graph_name)
     stage2_repo = KnowledgeGraphRepository(graph_name=graph_name)
+    stage4_repo = Stage4GraphRepository(graph_name=graph_name)
 
     entries = (
         db.query(GraphProjectionOutbox)
@@ -79,6 +91,9 @@ def reconcile_all_graph_outbox(
         try:
             if entry.operation in STAGE2_OPERATIONS:
                 method = getattr(stage2_repo, STAGE2_OPERATIONS[entry.operation])
+                method(**(entry.payload_json or {}))
+            elif entry.operation in STAGE4_OPERATIONS:
+                method = getattr(stage4_repo, STAGE4_OPERATIONS[entry.operation])
                 method(**(entry.payload_json or {}))
             else:
                 stage1_repo.apply_outbox_entry(entry)

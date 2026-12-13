@@ -12,8 +12,8 @@ import structlog
 from siri_bhoovalaya import __version__
 from siri_bhoovalaya.api.v1.router import api_router
 from siri_bhoovalaya.config import get_settings
-from siri_bhoovalaya.decode.graph import initialize_stage3_graph_schema
 from siri_bhoovalaya.logging_config import configure_observability, get_logger
+from siri_bhoovalaya.stage4.graph import initialize_stage4_graph_schema
 from siri_bhoovalaya.storage.minio_adapter import get_storage
 
 configure_observability()
@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
         logger.warning("startup_minio_init_warning", error=str(exc))
 
     try:
-        initialize_stage3_graph_schema()
+        initialize_stage4_graph_schema()
     except Exception as exc:  # noqa: BLE001
         logger.warning("startup_falkordb_init_warning", error=str(exc))
 
