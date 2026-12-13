@@ -28,7 +28,9 @@ from siri_bhoovalaya.decode.bandhas.registry import get_bandha_registry
 from siri_bhoovalaya.decode.kannada_composer import (
     REFERENCE_1_64_SOURCE_ID,
     compose_kannada_aksharas,
+    is_valid_numeric_symbol,
     seed_reference_1_64_mappings,
+    validate_kannada_unicode,
 )
 from siri_bhoovalaya.decode.orchestrator import _compute_matrix_version_content_hash
 from siri_bhoovalaya.decode.specification import (
@@ -350,7 +352,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "submatrix_key_id": body.submatrix_key_id,
             **(body.params or {}),
         },
-        policy_version="digital-traversal-v2",
+        policy_version="digital-traversal-v3",
     )
     cached = cache.get_decode_memory(cache_key)
     if cached is not None:
@@ -436,10 +438,14 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 "character": sym.human_transcription,
             }
 
+        is_numerical_matrix = "NUMERICAL" in (m.matrix_type or "").upper()
         path_steps: list[dict[str, Any]] = []
         extracted_seq: list[str | None] = []
         decoded_chars: list[str | None] = []
+        phonetic_seq: list[str | None] = []
+        decoding_diagnostics: list[dict[str, Any]] = []
         seen_coords: set[tuple[int, int]] = set()
+        out_of_domain_numbers: set[int] = set()
         unmapped_numbers: set[int] = set()
         empty_cells = 0
         unverified_in_path = 0
@@ -457,37 +463,102 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             rev_stat = cell_obj.review_status if cell_obj else "MISSING"
             if rev_stat not in ("ACCEPTED", "CORRECTED", "APPROVED"):
                 unverified_in_path += 1
-            if not val:
+            if not val or not val.strip():
                 empty_cells += 1
                 m_info = {"status": "EMPTY_CELL", "phonetic_unit": None, "mula_varna": None, "character": None}
+                decoding_diagnostics.append(
+                    {
+                        "step": idx,
+                        "row": r_pt,
+                        "col": c_pt,
+                        "raw_value": val,
+                        "error_code": "EMPTY_CELL",
+                        "message": f"Empty or unreadable cell at (R{r_pt}, C{c_pt}) on step #{idx}.",
+                    }
+                )
             else:
                 v_clean = val.strip()
                 try:
                     num = int(v_clean)
-                    if num in approved_npm_map:
+                    if not is_valid_numeric_symbol(num):
+                        out_of_domain_numbers.add(num)
+                        m_info = {
+                            "status": "OUT_OF_DOMAIN_NUMERIC",
+                            "numeric_value": num,
+                            "phonetic_unit": None,
+                            "mula_varna": None,
+                            "character": None,
+                        }
+                        decoding_diagnostics.append(
+                            {
+                                "step": idx,
+                                "row": r_pt,
+                                "col": c_pt,
+                                "raw_value": v_clean,
+                                "error_code": "OUT_OF_DOMAIN_NUMERIC",
+                                "message": (
+                                    f"Value {num} at (R{r_pt}, C{c_pt}) on step #{idx} is outside the "
+                                    f"supported Siri Bhoovalaya 1–64 symbol domain."
+                                ),
+                            }
+                        )
+                    elif num in approved_npm_map:
                         m_info = approved_npm_map[num]
                     elif num in approved_sym_map:
                         m_info = approved_sym_map[num]
                     else:
                         unmapped_numbers.add(num)
                         m_info = {
-                            "status": "UNMAPPED_OR_UNAPPROVED",
+                            "status": "UNMAPPED_IN_DOMAIN",
                             "numeric_value": num,
                             "phonetic_unit": None,
                             "mula_varna": None,
                             "character": None,
                         }
+                        decoding_diagnostics.append(
+                            {
+                                "step": idx,
+                                "row": r_pt,
+                                "col": c_pt,
+                                "raw_value": v_clean,
+                                "error_code": "UNMAPPED_IN_DOMAIN",
+                                "message": f"Numeric symbol {num} at (R{r_pt}, C{c_pt}) on step #{idx} lacks an approved mapping.",
+                            }
+                        )
                 except ValueError:
-                    m_info = {
-                        "status": "DIRECT_CHARACTER",
-                        "numeric_value": None,
-                        "phonetic_unit": None,
-                        "mula_varna": None,
-                        "character": v_clean,
-                    }
+                    if is_numerical_matrix:
+                        m_info = {
+                            "status": "NON_NUMERIC_OCR_NOISE",
+                            "numeric_value": None,
+                            "phonetic_unit": None,
+                            "mula_varna": None,
+                            "character": None,
+                        }
+                        decoding_diagnostics.append(
+                            {
+                                "step": idx,
+                                "row": r_pt,
+                                "col": c_pt,
+                                "raw_value": v_clean,
+                                "error_code": "NON_NUMERIC_OCR_NOISE",
+                                "message": (
+                                    f"Non-numeric OCR token '{v_clean}' at (R{r_pt}, C{c_pt}) on step #{idx} "
+                                    f"in a numerical Cakra matrix."
+                                ),
+                            }
+                        )
+                    else:
+                        m_info = {
+                            "status": "DIRECT_CHARACTER",
+                            "numeric_value": None,
+                            "phonetic_unit": None,
+                            "mula_varna": None,
+                            "character": v_clean,
+                        }
 
             extracted_seq.append(val)
             decoded_chars.append(m_info.get("character"))
+            phonetic_seq.append(m_info.get("phonetic_unit"))
             path_steps.append(
                 {
                     "step": idx,
@@ -505,23 +576,24 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 }
             )
 
-        compose_tokens: list[str] = []
-        has_any_decoded_char = False
-        for step in path_steps:
-            ch = step.get("decoded_character")
-            if ch:
-                compose_tokens.append(ch)
-                has_any_decoded_char = True
-            else:
-                raw_v = step.get("value")
-                compose_tokens.append(f"[?{raw_v}]" if raw_v else "[?]")
+        # NEVER inject diagnostic placeholders ([?280], [?0], [?]) into original-language Kannada text.
+        # Pass `None` as a clean segment boundary so invalid tokens never corrupt Kannada composition.
+        compose_tokens: list[str | None] = [step.get("decoded_character") or None for step in path_steps]
+        has_any_decoded_char = any(tok is not None for tok in compose_tokens)
         composed_text = compose_kannada_aksharas(compose_tokens) if has_any_decoded_char else None
+        unicode_validation = validate_kannada_unicode(composed_text or "")
 
         blockers: list[str] = []
+        if out_of_domain_numbers:
+            sample_ood = sorted(out_of_domain_numbers)[:16]
+            blockers.append(
+                f"{len(out_of_domain_numbers)} distinct out-of-domain numeric value(s) outside 1–64 "
+                f"detected along the path (e.g. {sample_ood}) — flagged separately in decoding diagnostics."
+            )
         if unmapped_numbers:
             sample_unmapped = sorted(unmapped_numbers)[:16]
             blockers.append(
-                f"{len(unmapped_numbers)} distinct numeric symbol(s) in the traversed sequence lack an APPROVED 1–64 phonetic mapping (e.g. {sample_unmapped})."
+                f"{len(unmapped_numbers)} distinct numeric symbol(s) in 1–64 lack an APPROVED phonetic mapping (e.g. {sample_unmapped})."
             )
         if empty_cells > 0:
             blockers.append(f"{empty_cells} cell(s) along the traversal path have empty OCR/accepted values.")
@@ -533,7 +605,15 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
         if not composed_text and unmapped_numbers:
             decoding_status = "AWAITING_MAPPING_VERIFICATION"
             status_label = "Awaiting mapping verification"
-        elif composed_text and not unmapped_numbers and empty_cells == 0 and unverified_in_path == 0:
+        elif (
+            composed_text
+            and not out_of_domain_numbers
+            and not unmapped_numbers
+            and not decoding_diagnostics
+            and empty_cells == 0
+            and unverified_in_path == 0
+            and unicode_validation["is_valid"]
+        ):
             decoding_status = "COMPLETE"
             status_label = "Complete"
         elif composed_text:
@@ -583,8 +663,11 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "status_label": status_label,
             "path": path_steps,
             "extracted_sequence": extracted_seq,
+            "phonetic_sequence": phonetic_seq,
             "decoded_characters": decoded_chars,
             "composed_original_text": composed_text,
+            "unicode_validation": unicode_validation,
+            "decoding_diagnostics": decoding_diagnostics,
             "english_translation": trans["english_translation"],
             "translation_status": trans["translation_status"],
             "translation_notes": trans["language_uncertainty"],

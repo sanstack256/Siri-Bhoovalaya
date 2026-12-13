@@ -55,6 +55,23 @@ export interface TraversalStep {
   mapping_status?: string | null;
 }
 
+export interface DecodingDiagnostic {
+  step: number;
+  row: number;
+  col: number;
+  raw_value: string | null;
+  error_code: string;
+  message: string;
+}
+
+export interface UnicodeValidationReport {
+  is_valid: boolean;
+  nfc_normalized: boolean;
+  char_count: number;
+  issues: string[];
+  codepoints_sample: string[];
+}
+
 export interface TraversalExecuteResult {
   matrix_id: string;
   matrix_version_id: string;
@@ -78,8 +95,11 @@ export interface TraversalExecuteResult {
   status_label: string;
   path: TraversalStep[];
   extracted_sequence: Array<string | null>;
+  phonetic_sequence?: Array<string | null>;
   decoded_characters: Array<string | null>;
   composed_original_text: string | null;
+  unicode_validation?: UnicodeValidationReport;
+  decoding_diagnostics?: DecodingDiagnostic[];
   english_translation: string | null;
   translation_status: string;
   translation_notes: string | null;

@@ -495,17 +495,38 @@ export default function DigitalTraversalHomePage() {
 
           {/* SECTION B & C — DECODED ORIGINAL TEXT & ENGLISH TRANSLATION SIDE-BY-SIDE */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
-            <div className="min-w-0 p-4 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] space-y-1.5 overflow-hidden">
-              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Section B — Decoded Original Text
+            <div className="min-w-0 p-4 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] space-y-2 overflow-hidden">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
+                  Section B — Decoded Original Text (Kannada Unicode NFC)
+                </div>
+                {result.unicode_validation && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono-tech ${
+                      result.unicode_validation.is_valid
+                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        : "bg-red-50 text-red-800 border border-red-200"
+                    }`}
+                  >
+                    {result.unicode_validation.is_valid ? "Unicode NFC OK" : "Unicode Warning"}
+                  </span>
+                )}
               </div>
               {result.composed_original_text ? (
-                <div className="text-[17px] font-medium leading-relaxed max-h-[180px] overflow-y-auto break-all">
+                <div
+                  lang="kn"
+                  className="font-kannada text-[18px] font-normal leading-[1.8] max-h-[200px] overflow-y-auto"
+                >
                   {result.composed_original_text}
                 </div>
               ) : (
                 <div className="text-[13px] text-[var(--text-secondary)] break-words">
                   Original-language text not composed yet (approve 1–64 numeric-to-phonetic mappings or select the Kannada Character Cakra).
+                </div>
+              )}
+              {result.phonetic_sequence && result.phonetic_sequence.some(Boolean) && (
+                <div className="pt-1.5 border-t border-[var(--border-neutral)] text-[11px] font-mono-tech text-[var(--text-secondary)] max-h-[72px] overflow-y-auto break-words">
+                  Phonetic: {result.phonetic_sequence.filter(Boolean).join(" · ")}
                 </div>
               )}
             </div>
@@ -528,6 +549,33 @@ export default function DigitalTraversalHomePage() {
               </div>
             </div>
           </div>
+
+          {/* SEPARATE DECODING DIAGNOSTICS (never injected into Kannada original text) */}
+          {result.decoding_diagnostics && result.decoding_diagnostics.length > 0 && (
+            <div className="p-3.5 rounded-[8px] bg-red-50/70 border border-red-200 text-red-950 space-y-2 text-[12px] min-w-0 overflow-hidden">
+              <div className="font-semibold">
+                Unresolved / Out-of-Domain Token Diagnostics ({result.decoding_diagnostics.length} cell
+                {result.decoding_diagnostics.length === 1 ? "" : "s"} — excluded from Kannada text)
+              </div>
+              <div className="max-h-[140px] overflow-y-auto space-y-1 font-mono-tech text-[11px]">
+                {result.decoding_diagnostics.map((d, i) => (
+                  <div
+                    key={`${d.step}-${i}`}
+                    onClick={() => {
+                      setPlaying(false);
+                      setActiveStepIdx(Math.max(0, d.step - 1));
+                    }}
+                    className="flex flex-wrap items-center gap-2 px-2 py-1 rounded bg-white/80 border border-red-100 cursor-pointer hover:bg-red-100/50"
+                  >
+                    <span className="font-semibold">Step #{d.step}</span>
+                    <span>(R{d.row}, C{d.col})</span>
+                    <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-900">{d.error_code}</span>
+                    <span>raw: {d.raw_value ?? "EMPTY"}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* SECTION E — EXPANDABLE TRACEABILITY (scroll-contained, click row to highlight cell) */}
           <div className="border-t border-[var(--border-neutral)] pt-3 min-w-0">

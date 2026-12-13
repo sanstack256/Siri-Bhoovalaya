@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, IBM_Plex_Mono } from "next/font/google";
+import { Inter, IBM_Plex_Mono, Noto_Sans_Kannada } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
@@ -16,6 +16,13 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+const notoSansKannada = Noto_Sans_Kannada({
+  subsets: ["kannada", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-kannada",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Siri Bhoovalaya Intelligence System",
   description:
@@ -28,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${notoSansKannada.variable}`}>
       <body>
         <AppShell>{children}</AppShell>
       </body>

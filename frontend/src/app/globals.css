@@ -47,7 +47,16 @@ body {
 }
 
 .font-mono-tech {
-  font-family: var(--font-ibm-plex-mono), "Noto Sans Kannada", ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-ibm-plex-mono), var(--font-kannada), "Noto Sans Kannada", ui-monospace, SFMono-Regular, monospace;
+}
+
+.font-kannada {
+  font-family: var(--font-kannada), "Noto Sans Kannada", "Tunga", "Kedage", sans-serif;
+  letter-spacing: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: optimizeLegibility;
 }
 
 /* Exact Typography Scale */

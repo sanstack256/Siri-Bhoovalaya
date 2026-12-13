@@ -65,6 +65,14 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     # Verify real Kannada orthographic decoding matches Adhyaya 1 Verse 1 (PDF p.67 / printed p.104):
     assert d1["composed_original_text"] is not None
     assert d1["composed_original_text"].startswith("ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ")
+    # Zero diagnostic placeholders ([?280], [?0], [?83], [?]) may EVER leak into original Kannada text!
+    assert "[?" not in d1["composed_original_text"]
+    assert d1["unicode_validation"]["is_valid"] is True
+    assert d1["unicode_validation"]["nfc_normalized"] is True
+    # Out-of-domain OCR values like 0 and 280 must be reported separately in decoding_diagnostics
+    diag_codes = {d["error_code"] for d in d1["decoding_diagnostics"]}
+    assert "OUT_OF_DOMAIN_NUMERIC" in diag_codes
+    assert any(d["raw_value"] in ("0", "280", "83") for d in d1["decoding_diagnostics"])
     assert d1["english_translation"] is None  # Never fabricated when provider unconfigured!
 
     # 5. Repeatability & deterministic Redis cache hit

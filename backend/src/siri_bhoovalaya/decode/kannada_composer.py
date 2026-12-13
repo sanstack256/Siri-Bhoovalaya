@@ -1,19 +1,24 @@
-"""Source-grounded Siri Bhoovalaya 1–64 Kannada Symbol Table & Orthographic Akshara Composer.
+"""Source-grounded Siri Bhoovalaya 1–64 Kannada Symbol Table, Domain Validation & Unicode Composer.
 
 All 64 symbol mappings are transcribed directly from the supplied reference PDF:
   File: WhatsApp Image 2026-12-13 at 19.49.pdf (SHA-256: 44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023)
   Page: PDF page 1 / Printed page 38 — Heading: "64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು"
 
-Orthographic composition follows standard Unicode Kannada (U+0C80–U+0CFF) akshara rules:
-  - Consonant + virama (U+0CCD) + inherent vowel 'ಅ' -> Consonant (virama dropped)
-  - Consonant + virama (U+0CCD) + vowel (ಆ..ಔ) -> Consonant + dependent vowel sign (matra)
-  - Consonant + virama (U+0CCD) + Consonant -> Conjunct cluster (virama preserved)
-  - Unmapped/unreadable tokens are NEVER silently dropped; they are preserved explicitly as [?token].
+Strict decoding integrity rules:
+  - Supported numeric symbol domain is strictly 1..64.
+  - Out-of-domain values (e.g., 0, 83, 280), empty cells, or unmapped values are NEVER silently
+    converted into Kannada characters and NEVER injected as diagnostic placeholders ([?280], [?0], [?])
+    into the original-language Kannada text.
+  - Invalid/unresolved tokens act as clean segment boundaries and are returned separately in
+    structured decoding diagnostics with exact traversal step and (row, col) matrix coordinates.
+  - Orthographic composition follows Unicode Kannada (U+0C80–U+0CFF) NFC normalization rules.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
+import unicodedata
 import uuid
 from sqlalchemy.orm import Session
 
@@ -21,9 +26,19 @@ from siri_bhoovalaya.db.knowledge_models import NumericPhoneticMapping, Source
 
 REFERENCE_PDF_SHA256 = "44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023"
 REFERENCE_1_64_SOURCE_ID = "src-ref-pdf-p1-1-64-table"
+
+VALID_NUMERIC_MIN = 1
+VALID_NUMERIC_MAX = 64
+
 VIRAMA = "\u0ccd"
 ZWNJ = "\u200c"
 ZWJ = "\u200d"
+
+# Unicode Kannada combining mark ranges for validation
+_KANNADA_MATRA_RANGE = set(range(0x0CBE, 0x0CCD)) | {0x0CD5, 0x0CD6, 0x0CE2, 0x0CE3}
+_KANNADA_YOGAVAHA_SET = {0x0C82, 0x0C83, 0x0CF1, 0x0CF2}
+_KANNADA_CONSONANT_RANGE = set(range(0x0C95, 0x0CBA))
+_DIAGNOSTIC_PLACEHOLDER_RE = re.compile(r"\[\?[^\]]*\]|\[EMPTY\]|\[UNMAPPED\]")
 
 
 @dataclass(frozen=True)
@@ -141,28 +156,100 @@ _INDEPENDENT_VOWEL_TO_MATRA: dict[str, str] = {
 }
 
 
-def compose_kannada_aksharas(tokens: list[str]) -> str:
-    """Deterministically compose Kannada consonant+virama and vowel tokens into proper Kannada aksharas.
+def is_valid_numeric_symbol(num: int) -> bool:
+    """Return True iff `num` lies within the supported 1..64 Siri Bhoovalaya symbol domain."""
+    return VALID_NUMERIC_MIN <= num <= VALID_NUMERIC_MAX
 
-    Example:
-        ['ಅ', 'ಷ್', 'ಟ್', 'ಅ', 'ಮ್', 'ಅ', 'ಹ್', 'ಆ', 'ಪ್', 'ರ್', 'ಆ', 'ತ್', 'ಇ', 'ಹ್', 'ಆ', 'ರ್', 'ಯ್', 'ಅ']
-        -> 'ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ'
+
+def compose_kannada_aksharas(tokens: list[str | None]) -> str:
+    """Deterministically compose Kannada consonant+virama and vowel tokens into NFC Unicode Kannada.
+
+    A `None` entry represents an unresolved/invalid/empty source cell and acts as a clean segment
+    boundary (single space) so that:
+      1. A consonant+virama preceding an invalid cell NEVER illegally joins with a vowel after it.
+      2. No diagnostic placeholder ([?280], [?0], [?]) ever leaks into original-language text.
     """
-    out: list[str] = []
+    segments: list[str] = []
+    cur: list[str] = []
+
     for raw_tok in tokens:
-        if not raw_tok:
-            continue
-        tok = raw_tok.replace(ZWNJ, "").replace(ZWJ, "").strip()
-        if not tok:
+        if raw_tok is None:
+            if cur:
+                segments.append("".join(cur))
+                cur = []
             continue
 
-        # If previous emitted buffer ends with a Kannada virama (U+0CCD) and current token is an independent vowel
-        if out and out[-1].endswith(VIRAMA) and tok in _INDEPENDENT_VOWEL_TO_MATRA:
-            matra = _INDEPENDENT_VOWEL_TO_MATRA[tok]
-            out[-1] = out[-1][:-1] + matra
+        tok = unicodedata.normalize("NFC", raw_tok).strip()
+        if not tok:
+            if cur:
+                segments.append("".join(cur))
+                cur = []
+            continue
+
+        # Normalize explicit ZWNJ/ZWJ after virama only when forming a vowel matra or conjunct
+        prev_clean = cur[-1].rstrip(ZWNJ + ZWJ) if cur else ""
+        tok_no_joiner = tok.replace(ZWNJ, "").replace(ZWJ, "")
+
+        if cur and prev_clean.endswith(VIRAMA) and tok_no_joiner in _INDEPENDENT_VOWEL_TO_MATRA:
+            # Consonant + virama + independent vowel -> Consonant + dependent matra (or inherent 'a')
+            matra = _INDEPENDENT_VOWEL_TO_MATRA[tok_no_joiner]
+            cur[-1] = prev_clean[:-1] + matra
+        elif cur and prev_clean.endswith(VIRAMA) and tok_no_joiner and ord(tok_no_joiner[0]) in _KANNADA_CONSONANT_RANGE:
+            # Consonant + virama + consonant -> Kannada conjunct cluster (strip ZWNJ so HarfBuzz shapes ottakshara)
+            cur[-1] = prev_clean
+            cur.append(tok_no_joiner)
         else:
-            out.append(tok)
-    return "".join(out)
+            cur.append(tok_no_joiner)
+
+    if cur:
+        segments.append("".join(cur))
+
+    return unicodedata.normalize("NFC", " ".join(segments))
+
+
+def validate_kannada_unicode(text: str) -> dict:
+    """Validate that composed original-language Kannada text is well-formed NFC Unicode.
+
+    Checks:
+      - Unicode NFC normalization.
+      - Zero diagnostic placeholders ([?280], [?0], [?], [EMPTY], [UNMAPPED]).
+      - Zero U+FFFD replacement characters or ASCII control characters.
+      - Valid combining-mark ordering (no orphan dependent vowel signs, no double virama).
+    """
+    issues: list[str] = []
+    nfc_ok = text == unicodedata.normalize("NFC", text)
+    if not nfc_ok:
+        issues.append("Text is not in Unicode NFC normal form.")
+
+    if _DIAGNOSTIC_PLACEHOLDER_RE.search(text):
+        issues.append("Diagnostic placeholder token detected inside original-language text.")
+
+    if "\ufffd" in text:
+        issues.append("Unicode replacement character (U+FFFD) detected.")
+
+    prev_cp: int | None = None
+    for idx, ch in enumerate(text):
+        cp = ord(ch)
+        if cp < 0x20 and ch not in ("\n", "\r", "\t"):
+            issues.append(f"Control character U+{cp:04X} at index {idx}.")
+        if cp in _KANNADA_MATRA_RANGE:
+            if prev_cp is None or prev_cp == 0x20 or prev_cp in _KANNADA_MATRA_RANGE or prev_cp == ord(VIRAMA):
+                issues.append(
+                    f"Malformed Kannada dependent vowel sign U+{cp:04X} at index {idx} "
+                    f"(preceded by {f'U+{prev_cp:04X}' if prev_cp is not None else 'START'})."
+                )
+        if cp == ord(VIRAMA):
+            if prev_cp is None or prev_cp == 0x20 or prev_cp == ord(VIRAMA):
+                issues.append(f"Malformed Kannada virama U+0CCD at index {idx}.")
+        prev_cp = cp
+
+    return {
+        "is_valid": len(issues) == 0,
+        "nfc_normalized": nfc_ok,
+        "char_count": len(text),
+        "issues": issues,
+        "codepoints_sample": [f"U+{ord(c):04X}" for c in text[:24]],
+    }
 
 
 def seed_reference_1_64_mappings(db: Session) -> dict:
