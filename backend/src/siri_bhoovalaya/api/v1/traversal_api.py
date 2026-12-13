@@ -25,6 +25,11 @@ from siri_bhoovalaya.db.models import Matrix, MatrixCell, MatrixVersion
 from siri_bhoovalaya.db.session import get_db
 from siri_bhoovalaya.decode.bandhas.base import CATEGORY_DOCUMENTED_HISTORICAL, direction_between
 from siri_bhoovalaya.decode.bandhas.registry import get_bandha_registry
+from siri_bhoovalaya.decode.kannada_composer import (
+    REFERENCE_1_64_SOURCE_ID,
+    compose_kannada_aksharas,
+    seed_reference_1_64_mappings,
+)
 from siri_bhoovalaya.decode.orchestrator import _compute_matrix_version_content_hash
 from siri_bhoovalaya.decode.specification import (
     RULE_ESTABLISHED,
@@ -322,6 +327,13 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
         .filter(NumericPhoneticMapping.review_status == "APPROVED")
         .count()
     )
+    if approved_npm_count < 64:
+        seed_reference_1_64_mappings(db)
+        approved_npm_count = (
+            db.query(NumericPhoneticMapping)
+            .filter(NumericPhoneticMapping.review_status == "APPROVED")
+            .count()
+        )
 
     # Deterministic Redis cache lookup
     cache = get_fabric_cache()
@@ -338,7 +350,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "submatrix_key_id": body.submatrix_key_id,
             **(body.params or {}),
         },
-        policy_version="digital-traversal-v1",
+        policy_version="digital-traversal-v2",
     )
     cached = cache.get_decode_memory(cache_key)
     if cached is not None:
@@ -391,11 +403,15 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             )
 
         # Pre-load approved mappings once for fast O(1) lookup across up to 729 cells
+        # Prefer primary 1-64 reference table entries when multiple approved rows exist
         approved_npm_map: dict[int, dict[str, Any]] = {}
         for npm in (
             db.query(NumericPhoneticMapping)
             .filter(NumericPhoneticMapping.review_status == "APPROVED")
-            .order_by(NumericPhoneticMapping.version.desc())
+            .order_by(
+                (NumericPhoneticMapping.source_id == REFERENCE_1_64_SOURCE_ID).desc(),
+                NumericPhoneticMapping.version.desc(),
+            )
             .all()
         ):
             if npm.numeric_value not in approved_npm_map:
@@ -489,8 +505,17 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 }
             )
 
-        non_null_chars = [ch for ch in decoded_chars if ch]
-        composed_text = "".join(non_null_chars) if non_null_chars else None
+        compose_tokens: list[str] = []
+        has_any_decoded_char = False
+        for step in path_steps:
+            ch = step.get("decoded_character")
+            if ch:
+                compose_tokens.append(ch)
+                has_any_decoded_char = True
+            else:
+                raw_v = step.get("value")
+                compose_tokens.append(f"[?{raw_v}]" if raw_v else "[?]")
+        composed_text = compose_kannada_aksharas(compose_tokens) if has_any_decoded_char else None
 
         blockers: list[str] = []
         if unmapped_numbers:

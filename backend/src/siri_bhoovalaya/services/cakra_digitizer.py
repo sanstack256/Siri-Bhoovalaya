@@ -28,6 +28,7 @@ from siri_bhoovalaya.db.models import (
     Page,
     Project,
 )
+from siri_bhoovalaya.decode.kannada_composer import seed_reference_1_64_mappings
 from siri_bhoovalaya.services.annotation_detector import detect_visual_annotations
 from siri_bhoovalaya.services.image_pipeline import run_preprocessing_pipeline
 from siri_bhoovalaya.services.matrix_detector import (
@@ -76,6 +77,7 @@ def digitize_reference_cakras_to_db(
     dpi: int = 160,
 ) -> list[dict]:
     """Idempotently extract real Cakra grids from the offline PDF into native PostgreSQL tables."""
+    seed_reference_1_64_mappings(db)
     resolved = _resolve_pdf_path(pdf_path)
     with open(resolved, "rb") as f:
         pdf_bytes = f.read()

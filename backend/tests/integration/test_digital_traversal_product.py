@@ -62,6 +62,9 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     assert (d1["path"][26]["row"], d1["path"][26]["col"]) == (2, 13)
     assert (d1["path"][27]["row"], d1["path"][27]["col"]) == (3, 13)
     assert len({(s["row"], s["col"]) for s in d1["path"]}) == 729
+    # Verify real Kannada orthographic decoding matches Adhyaya 1 Verse 1 (PDF p.67 / printed p.104):
+    assert d1["composed_original_text"] is not None
+    assert d1["composed_original_text"].startswith("ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ")
     assert d1["english_translation"] is None  # Never fabricated when provider unconfigured!
 
     # 5. Repeatability & deterministic Redis cache hit
