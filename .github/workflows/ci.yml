@@ -93,7 +93,7 @@ jobs:
           MINIO_SECRET_KEY: ci_minio_secret_key
         run: |
           alembic upgrade head
-          pytest -v
+          pytest -v --tb=short
 
   frontend-build-and-test:
     name: Frontend Typecheck, Vitest & Production Build

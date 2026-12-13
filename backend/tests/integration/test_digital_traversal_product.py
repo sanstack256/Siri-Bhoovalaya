@@ -74,13 +74,27 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     assert d1_rep["integrity_hash"] == d1["integrity_hash"]
     assert d1_rep["cache_hit"] is True
 
-    # 6. SHRENI_BANDHA (27 cells) and NAVAMANKA_BANDHA (81 cells) from different starting positions
+    # 6. SHRENI_BANDHA (27 cells) and NAVAMANKA_BANDHA (81 cells) from different starting positions & directions
     r_shreni = client.post(
         "/api/v1/traversal/execute",
         json={"matrix_id": cakra["id"], "start_row": 14, "start_col": 14, "method_id": "SHRENI_BANDHA"},
     )
     assert r_shreni.status_code == 200
     assert len(r_shreni.json()["path"]) == 27
+
+    r_shreni_sw = client.post(
+        "/api/v1/traversal/execute",
+        json={
+            "matrix_id": cakra["id"],
+            "start_row": 14,
+            "start_col": 14,
+            "method_id": "SHRENI_BANDHA",
+            "params": {"direction": "SOUTH_WEST"},
+        },
+    )
+    assert r_shreni_sw.status_code == 200
+    assert len(r_shreni_sw.json()["path"]) == 27
+    assert [(s["row"], s["col"]) for s in r_shreni_sw.json()["path"][:3]] == [(14, 14), (15, 13), (16, 12)]
 
     r_nav = client.post(
         "/api/v1/traversal/execute",

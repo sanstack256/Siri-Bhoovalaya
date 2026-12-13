@@ -138,6 +138,7 @@ export const traversalApi = {
     start_row: number;
     start_col: number;
     method_id?: string;
+    params?: Record<string, unknown>;
   }) =>
     tReq<TraversalExecuteResult>("/traversal/execute", {
       method: "POST",

@@ -9,6 +9,7 @@ Never fabricates missing cell values: uncertain or blank cells are explicitly ma
 or ILLEGIBLE with their exact OCR confidence preserved.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
 import os
@@ -224,31 +225,40 @@ def digitize_reference_cakras_to_db(
         db.add(mv)
         db.flush()
 
+        def _ocr_single_cell(cell_info):
+            bbox = cell_info.bbox_rectified
+            crop_png = cell_info.enhanced_crop_png or cell_info.original_crop_png
+            if crop_png:
+                ocr_res = ocr.recognize_cell(crop_png, mode=ocr_mode)
+                return (
+                    (ocr_res.raw_text or "").strip() or None,
+                    float(ocr_res.confidence or 0.0),
+                    ocr_res.to_candidate_dicts(),
+                    ocr_res,
+                )
+            x, y, w, h = int(bbox["x"]), int(bbox["y"]), int(bbox["w"]), int(bbox["h"])
+            crop = prep["enhanced_bgr"][max(0, y) : max(1, y + h), max(0, x) : max(1, x + w)]
+            ok_enc, buf = cv2.imencode(".png", crop)
+            if ok_enc and crop.size > 0:
+                ocr_res = ocr.recognize_cell(buf.tobytes(), mode=ocr_mode)
+                return (
+                    (ocr_res.raw_text or "").strip() or None,
+                    float(ocr_res.confidence or 0.0),
+                    ocr_res.to_candidate_dicts(),
+                    ocr_res,
+                )
+            return None, 0.0, [], None
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            ocr_outputs = list(pool.map(_ocr_single_cell, recon.cells))
+
         populated = 0
         unresolved = 0
         cells_list: list[MatrixCell] = []
-        for cell_info in recon.cells:
+        for cell_info, (raw_text, conf, cand_json, ocr_res) in zip(recon.cells, ocr_outputs, strict=True):
             r1 = int(cell_info.row_number)
             c1 = int(cell_info.column_number)
             bbox = cell_info.bbox_rectified
-            crop_png = cell_info.enhanced_crop_png or cell_info.original_crop_png
-            raw_text = None
-            conf = 0.0
-            cand_json = []
-            if crop_png:
-                ocr_res = ocr.recognize_cell(crop_png, mode=ocr_mode)
-                raw_text = (ocr_res.raw_text or "").strip() or None
-                conf = float(ocr_res.confidence or 0.0)
-                cand_json = ocr_res.to_candidate_dicts()
-            else:
-                x, y, w, h = int(bbox["x"]), int(bbox["y"]), int(bbox["w"]), int(bbox["h"])
-                crop = prep["enhanced_bgr"][max(0, y) : max(1, y + h), max(0, x) : max(1, x + w)]
-                ok_enc, buf = cv2.imencode(".png", crop)
-                if ok_enc and crop.size > 0:
-                    ocr_res = ocr.recognize_cell(buf.tobytes(), mode=ocr_mode)
-                    raw_text = (ocr_res.raw_text or "").strip() or None
-                    conf = float(ocr_res.confidence or 0.0)
-                    cand_json = ocr_res.to_candidate_dicts()
 
             if raw_text:
                 populated += 1
@@ -272,7 +282,7 @@ def digitize_reference_cakras_to_db(
             db.flush()
             cells_list.append(cell)
 
-            if raw_text or cand_json:
+            if ocr_res is not None and (raw_text or cand_json):
                 db.add(
                     CellObservation(
                         id=str(uuid.uuid4()),

@@ -10,6 +10,15 @@ from siri_bhoovalaya.decode.bandhas.base import (
 )
 
 
+_DIRECTION_DELTAS: dict[str, tuple[int, int, int, int]] = {
+    # (step_dr, step_dc, cycle_dr, cycle_dc) — all exact bijections on odd square 27x27 / 9x9 grids
+    "NORTH_EAST": (-1, 1, 2, -1),  # Source-verified PDF p.44-45, p.51, p.59
+    "SOUTH_WEST": (1, -1, -2, 1),  # Exact reverse of source-verified anti-diagonal
+    "SOUTH_EAST": (1, 1, -2, -1),  # Main-diagonal NW -> SE toroidal sweep
+    "NORTH_WEST": (-1, -1, 2, 1),  # Main-diagonal SE -> NW toroidal sweep
+}
+
+
 class CakraBandhaPlugin(BandhaPlugin):
     """Full 27x27 Cakra toroidal anti-diagonal sweep (exact bijection over all 729 cells)."""
 
@@ -29,13 +38,19 @@ class CakraBandhaPlugin(BandhaPlugin):
         return {
             "type": "object",
             "properties": {
+                "direction": {
+                    "type": "string",
+                    "enum": ["NORTH_EAST", "SOUTH_WEST", "SOUTH_EAST", "NORTH_WEST"],
+                    "default": "NORTH_EAST",
+                    "description": "Diagonal progression direction (NORTH_EAST is source-verified on PDF p.44-45/51/59).",
+                },
                 "max_cycles": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 27,
                     "default": 27,
-                    "description": "Number of 27-cell anti-diagonal cycles to execute (default 27 = full 729-cell Cakra).",
-                }
+                    "description": "Number of 27-cell diagonal cycles to execute (default 27 = full 729-cell Cakra).",
+                },
             },
             "additionalProperties": False,
         }
@@ -50,15 +65,16 @@ class CakraBandhaPlugin(BandhaPlugin):
     ) -> list[tuple[int, int]]:
         r0, c0 = start
         p = params or {}
-        max_cycles = int(p.get("max_cycles", rows))
-        max_cycles = max(1, min(max_cycles, rows))
+        direction = str(p.get("direction", "NORTH_EAST")).upper()
+        step_dr, step_dc, cyc_dr, cyc_dc = _DIRECTION_DELTAS.get(direction, _DIRECTION_DELTAS["NORTH_EAST"])
+        max_cycles = max(1, min(int(p.get("max_cycles", rows)), rows))
         coords: list[tuple[int, int]] = []
         for k in range(max_cycles):
-            r_start = ((r0 - 1 + 2 * k) % rows) + 1
-            c_start = ((c0 - 1 - k) % cols) + 1
+            r_start = ((r0 - 1 + cyc_dr * k) % rows) + 1
+            c_start = ((c0 - 1 + cyc_dc * k) % cols) + 1
             for j in range(cols):
-                r = ((r_start - 1 - j) % rows) + 1
-                c = ((c_start - 1 + j) % cols) + 1
+                r = ((r_start - 1 + step_dr * j) % rows) + 1
+                c = ((c_start - 1 + step_dc * j) % cols) + 1
                 coords.append((r, c))
         return coords
 
@@ -91,13 +107,18 @@ class ShreniBandhaPlugin(BandhaPlugin):
         return {
             "type": "object",
             "properties": {
+                "direction": {
+                    "type": "string",
+                    "enum": ["NORTH_EAST", "SOUTH_WEST", "SOUTH_EAST", "NORTH_WEST"],
+                    "default": "NORTH_EAST",
+                },
                 "line_count": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 27,
                     "default": 1,
-                    "description": "Number of consecutive 27-cell anti-diagonal lines (default 1).",
-                }
+                    "description": "Number of consecutive 27-cell diagonal lines (default 1).",
+                },
             },
             "additionalProperties": False,
         }
@@ -112,14 +133,16 @@ class ShreniBandhaPlugin(BandhaPlugin):
     ) -> list[tuple[int, int]]:
         r0, c0 = start
         p = params or {}
+        direction = str(p.get("direction", "NORTH_EAST")).upper()
+        step_dr, step_dc, cyc_dr, cyc_dc = _DIRECTION_DELTAS.get(direction, _DIRECTION_DELTAS["NORTH_EAST"])
         lines = max(1, min(int(p.get("line_count", 1)), rows))
         coords: list[tuple[int, int]] = []
         for k in range(lines):
-            r_start = ((r0 - 1 + 2 * k) % rows) + 1
-            c_start = ((c0 - 1 - k) % cols) + 1
+            r_start = ((r0 - 1 + cyc_dr * k) % rows) + 1
+            c_start = ((c0 - 1 + cyc_dc * k) % cols) + 1
             for j in range(cols):
-                r = ((r_start - 1 - j) % rows) + 1
-                c = ((c_start - 1 + j) % cols) + 1
+                r = ((r_start - 1 + step_dr * j) % rows) + 1
+                c = ((c_start - 1 + step_dc * j) % cols) + 1
                 coords.append((r, c))
         return coords
 
@@ -150,7 +173,13 @@ class NavamankaBandhaPlugin(BandhaPlugin):
     def parameter_schema(self) -> dict:
         return {
             "type": "object",
-            "properties": {},
+            "properties": {
+                "direction": {
+                    "type": "string",
+                    "enum": ["NORTH_EAST", "SOUTH_WEST", "SOUTH_EAST", "NORTH_WEST"],
+                    "default": "NORTH_EAST",
+                },
+            },
             "additionalProperties": False,
         }
 
@@ -163,17 +192,20 @@ class NavamankaBandhaPlugin(BandhaPlugin):
         params: dict | None = None,
     ) -> list[tuple[int, int]]:
         r0, c0 = start
+        p = params or {}
+        direction = str(p.get("direction", "NORTH_EAST")).upper()
+        step_dr, step_dc, cyc_dr, cyc_dc = _DIRECTION_DELTAS.get(direction, _DIRECTION_DELTAS["NORTH_EAST"])
         block_r = (r0 - 1) // 9
         block_c = (c0 - 1) // 9
         lr0 = (r0 - 1) % 9
         lc0 = (c0 - 1) % 9
         coords: list[tuple[int, int]] = []
         for k in range(9):
-            lr_start = (lr0 + 2 * k) % 9
-            lc_start = (lc0 - k) % 9
+            lr_start = (lr0 + cyc_dr * k) % 9
+            lc_start = (lc0 + cyc_dc * k) % 9
             for j in range(9):
-                lr = (lr_start - j) % 9
-                lc = (lc_start + j) % 9
+                lr = (lr_start + step_dr * j) % 9
+                lc = (lc_start + step_dc * j) % 9
                 coords.append((block_r * 9 + lr + 1, block_c * 9 + lc + 1))
         return coords
 
