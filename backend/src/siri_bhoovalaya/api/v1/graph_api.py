@@ -109,15 +109,34 @@ def graph_phonetic_relationships(
     return KnowledgeGraphQueries().get_phonetic_relationships(mula_varna_id, limit=limit)
 
 
+@router.get("/numeric/{numeric_value}")
+def graph_numeric_mapping_subgraph(
+    numeric_value: int,
+    limit: int = Query(default=60, ge=1, le=150),
+) -> dict:
+    return KnowledgeGraphQueries().get_numeric_mapping_subgraph(numeric_value, limit=limit)
+
+
 @router.get("/explore")
 def graph_explore(
     seed_label: str | None = Query(default=None),
     seed_id: str | None = Query(default=None),
+    period_id: str | None = Query(default=None),
+    language_id: str | None = Query(default=None),
+    script_id: str | None = Query(default=None),
+    label_filter: str | None = Query(default=None),
     depth: int = Query(default=1, ge=1, le=2),
     limit: int = Query(default=80, ge=1, le=150),
 ) -> dict:
     return KnowledgeGraphQueries().explore_graph(
-        seed_label=seed_label, seed_id=seed_id, depth=depth, limit=limit
+        seed_label=seed_label,
+        seed_id=seed_id,
+        depth=depth,
+        limit=limit,
+        period_id=period_id,
+        language_id=language_id,
+        script_id=script_id,
+        label_filter=label_filter,
     )
 
 

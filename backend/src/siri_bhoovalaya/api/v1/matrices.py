@@ -19,7 +19,9 @@ from siri_bhoovalaya.schemas.matrix import (
     MatrixApproveRequest,
     MatrixCellResponse,
     MatrixCellsResponse,
+    MatrixDimensionAdjustRequest,
     MatrixListResponse,
+    MatrixRejectRequest,
     MatrixReprocessRequest,
     MatrixResponse,
     MatrixSummaryStats,
@@ -28,9 +30,12 @@ from siri_bhoovalaya.schemas.matrix import (
 )
 from siri_bhoovalaya.services.matrix_validator import validate_matrix_structure
 from siri_bhoovalaya.services.review import (
+    adjust_matrix_dimensions_create_version,
     apply_cell_corrections,
     approve_matrix_create_immutable_version,
+    compare_matrix_versions,
     get_active_version,
+    reject_matrix_reconstruction,
 )
 from siri_bhoovalaya.services.spatial import compute_position_features
 from siri_bhoovalaya.storage.minio_adapter import get_storage
@@ -317,6 +322,60 @@ def patch_matrix_cells(
         "updated_count": len(updated),
         "updated_cell_ids": [c.id for c in updated],
     }
+
+
+@router.get("/{matrix_id}/versions/compare")
+def compare_versions(
+    matrix_id: str,
+    v1: int = Query(ge=1),
+    v2: int = Query(ge=1),
+    db: Session = Depends(get_db),
+) -> dict:
+    matrix = db.query(Matrix).filter(Matrix.id == matrix_id).first()
+    if matrix is None:
+        raise HTTPException(status_code=404, detail="Matrix not found.")
+    try:
+        return compare_matrix_versions(db, matrix, v1, v2)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.patch("/{matrix_id}/dimensions", response_model=MatrixVersionResponse)
+def adjust_matrix_dimensions(
+    matrix_id: str,
+    payload: MatrixDimensionAdjustRequest,
+    db: Session = Depends(get_db),
+) -> MatrixVersionResponse:
+    matrix = db.query(Matrix).filter(Matrix.id == matrix_id).first()
+    if matrix is None:
+        raise HTTPException(status_code=404, detail="Matrix not found.")
+    new_ver = adjust_matrix_dimensions_create_version(
+        db=db,
+        matrix=matrix,
+        new_rows=payload.rows,
+        new_columns=payload.columns,
+        reviewer_id=payload.reviewer_id,
+        reason=payload.reason,
+    )
+    return MatrixVersionResponse.model_validate(new_ver)
+
+
+@router.post("/{matrix_id}/reject", response_model=MatrixResponse)
+def reject_matrix(
+    matrix_id: str,
+    payload: MatrixRejectRequest,
+    db: Session = Depends(get_db),
+) -> MatrixResponse:
+    matrix = db.query(Matrix).filter(Matrix.id == matrix_id).first()
+    if matrix is None:
+        raise HTTPException(status_code=404, detail="Matrix not found.")
+    updated = reject_matrix_reconstruction(
+        db=db,
+        matrix=matrix,
+        reviewer_id=payload.reviewer_id,
+        reason=payload.reason,
+    )
+    return _to_matrix_response(db, updated)
 
 
 @router.post("/{matrix_id}/approve", response_model=MatrixVersionResponse)

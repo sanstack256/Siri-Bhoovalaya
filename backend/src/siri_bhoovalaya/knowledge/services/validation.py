@@ -12,6 +12,71 @@ def validate_date_interval(label: str, d_min: int | None, d_max: int | None) -> 
     return errors
 
 
+def evaluate_chronological_compatibility(
+    period_a_min: int | None,
+    period_a_max: int | None,
+    period_b_min: int | None,
+    period_b_max: int | None,
+    *,
+    label_a: str = "Range A",
+    label_b: str = "Range B",
+) -> dict:
+    """Evaluate historical chronological compatibility between two uncertain date intervals.
+
+    Handles open/nullable endpoints honestly: NEVER asserts incompatibility when dating evidence
+    is missing (null), and returns overlap span or chronological gap in years.
+    """
+    if (period_a_min is None and period_a_max is None) or (
+        period_b_min is None and period_b_max is None
+    ):
+        return {
+            "compatible": None,
+            "status": "INSUFFICIENT_DATING_EVIDENCE",
+            "overlap_years": None,
+            "gap_years": None,
+            "explanation": (
+                f"Cannot establish chronological compatibility between {label_a} and {label_b}: "
+                "one or both records have undated/nullable chronological bounds."
+            ),
+        }
+
+    a_lo = period_a_min if period_a_min is not None else period_a_max
+    a_hi = period_a_max if period_a_max is not None else period_a_min
+    b_lo = period_b_min if period_b_min is not None else period_b_max
+    b_hi = period_b_max if period_b_max is not None else period_b_min
+    assert a_lo is not None and a_hi is not None and b_lo is not None and b_hi is not None
+
+    overlap_start = max(a_lo, b_lo)
+    overlap_end = min(a_hi, b_hi)
+    if overlap_start <= overlap_end:
+        return {
+            "compatible": True,
+            "status": "CHRONOLOGICALLY_COMPATIBLE",
+            "overlap_start": overlap_start,
+            "overlap_end": overlap_end,
+            "overlap_years": overlap_end - overlap_start,
+            "gap_years": 0,
+            "explanation": (
+                f"{label_a} ({a_lo}..{a_hi}) overlaps {label_b} ({b_lo}..{b_hi}) "
+                f"across {overlap_start}..{overlap_end}."
+            ),
+        }
+
+    gap = overlap_start - overlap_end
+    return {
+        "compatible": False,
+        "status": "CHRONOLOGICALLY_DISJOINT",
+        "overlap_start": None,
+        "overlap_end": None,
+        "overlap_years": 0,
+        "gap_years": gap,
+        "explanation": (
+            f"{label_a} ({a_lo}..{a_hi}) and {label_b} ({b_lo}..{b_hi}) do not overlap "
+            f"(chronological separation of {gap} years)."
+        ),
+    }
+
+
 def validate_witness_dates(
     comp_min: int | None,
     comp_max: int | None,
@@ -19,14 +84,24 @@ def validate_witness_dates(
     ms_max: int | None,
     ed_min: int | None,
     ed_max: int | None,
+    *,
+    insc_min: int | None = None,
+    insc_max: int | None = None,
+    pub_min: int | None = None,
+    pub_max: int | None = None,
+    comm_min: int | None = None,
+    comm_max: int | None = None,
 ) -> dict:
-    """Validate separate composition, manuscript, and edition date dimensions."""
+    """Validate separate composition, manuscript, inscription, edition, publication, and commentary date dimensions."""
     errors: list[str] = []
     warnings: list[str] = []
 
     errors.extend(validate_date_interval("Composition date", comp_min, comp_max))
     errors.extend(validate_date_interval("Manuscript date", ms_min, ms_max))
     errors.extend(validate_date_interval("Edition date", ed_min, ed_max))
+    errors.extend(validate_date_interval("Inscription date", insc_min, insc_max))
+    errors.extend(validate_date_interval("Publication date", pub_min, pub_max))
+    errors.extend(validate_date_interval("Commentary date", comm_min, comm_max))
 
     if comp_min is not None and ms_max is not None and ms_max < comp_min:
         warnings.append(
@@ -39,6 +114,10 @@ def validate_witness_dates(
     if comp_min is not None and ed_max is not None and ed_max < comp_min:
         warnings.append(
             f"Edition date ({ed_max}) precedes composition date ({comp_min}); verify chronology."
+        )
+    if comp_min is not None and comm_max is not None and comm_max < comp_min:
+        warnings.append(
+            f"Modern commentary max date ({comm_max}) precedes composition min date ({comp_min}); verify chronology."
         )
 
     return {"valid": len(errors) == 0, "errors": errors, "warnings": warnings}

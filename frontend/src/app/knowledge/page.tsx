@@ -12,6 +12,7 @@ import {
   Share2,
   Download,
   RefreshCw,
+  Hash,
 } from "lucide-react";
 import { knowledgeApi, type KnowledgeOverview } from "@/lib/knowledgeApi";
 
@@ -52,6 +53,30 @@ export default function HistoricalKnowledgeDashboard() {
 
   const cards = stats
     ? [
+        {
+          label: "1–64 Reference Entries",
+          value: stats.reference_64_entries ?? 0,
+          href: "/knowledge/reference-64",
+          icon: Hash,
+        },
+        {
+          label: "1–64 Approved",
+          value: stats.reference_64_approved ?? 0,
+          href: "/knowledge/reference-64",
+          icon: Hash,
+        },
+        {
+          label: "Numeric Mappings",
+          value: stats.numeric_mappings ?? 0,
+          href: "/knowledge/phonetics",
+          icon: AudioLines,
+        },
+        {
+          label: "Graphemes",
+          value: stats.graphemes ?? 0,
+          href: "/knowledge/phonetics",
+          icon: Type,
+        },
         { label: "Languages", value: stats.languages, href: "/knowledge/languages", icon: Languages },
         { label: "Language Varieties", value: stats.language_varieties, href: "/knowledge/languages", icon: Languages },
         { label: "Scripts", value: stats.scripts, href: "/knowledge/scripts", icon: Type },
@@ -90,6 +115,10 @@ export default function HistoricalKnowledgeDashboard() {
             <Download className="w-3.5 h-3.5" />
             {importing ? "Importing…" : "Import Initial Research Categories"}
           </button>
+          <Link href="/knowledge/reference-64" className="btn-secondary btn-compact">
+            <Hash className="w-3.5 h-3.5" />
+            1–64 Reference
+          </Link>
           <Link href="/knowledge/graph" className="btn-primary btn-compact">
             <Share2 className="w-3.5 h-3.5" />
             Open Knowledge Graph

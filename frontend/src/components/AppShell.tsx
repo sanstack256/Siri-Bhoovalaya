@@ -25,6 +25,7 @@ import {
   BookText,
   ShieldCheck,
   Activity,
+  Hash,
 } from "lucide-react";
 
 const DIGITIZATION_NAV = [
@@ -44,6 +45,7 @@ const RESEARCH_NAV = [
 
 const KNOWLEDGE_NAV = [
   { href: "/knowledge", label: "Historical Knowledge", icon: Database },
+  { href: "/knowledge/reference-64", label: "1–64 Reference", icon: Hash },
   { href: "/knowledge/languages", label: "Languages", icon: Languages },
   { href: "/knowledge/scripts", label: "Scripts & Glyphs", icon: Type },
   { href: "/knowledge/phonetics", label: "Phonetic Catalogue", icon: AudioLines },

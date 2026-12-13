@@ -249,3 +249,275 @@ def approve_matrix_create_immutable_version(
     db.refresh(new_version)
     reconcile_graph_outbox(db, batch_size=1000)
     return new_version
+
+
+def reject_matrix_reconstruction(
+    db: Session,
+    matrix: Matrix,
+    reviewer_id: str,
+    reason: str,
+) -> Matrix:
+    """Reject a proposed matrix reconstruction while preserving full immutable audit history."""
+    old_state = {"status": matrix.status, "active_version": matrix.active_version}
+    matrix.status = "REJECTED"
+    db.add(
+        ReviewEvent(
+            id=str(uuid.uuid4()),
+            entity_type="Matrix",
+            entity_id=matrix.id,
+            old_json=old_state,
+            new_json={"status": "REJECTED", "active_version": matrix.active_version},
+            reviewer_id=reviewer_id,
+            reason=reason,
+        )
+    )
+    enqueue_graph_projection(
+        db,
+        "Matrix",
+        matrix.id,
+        "UPSERT_MATRIX",
+        {
+            "matrix_id": matrix.id,
+            "page_id": matrix.page_id,
+            "rows": matrix.rows,
+            "columns": matrix.columns,
+            "active_version": matrix.active_version,
+            "matrix_type": matrix.matrix_type,
+            "validation_status": "REJECTED",
+        },
+    )
+    db.commit()
+    db.refresh(matrix)
+    reconcile_graph_outbox(db, batch_size=100)
+    return matrix
+
+
+def adjust_matrix_dimensions_create_version(
+    db: Session,
+    matrix: Matrix,
+    new_rows: int,
+    new_columns: int,
+    reviewer_id: str,
+    reason: str | None = None,
+) -> MatrixVersion:
+    """Create a new immutable MatrixVersion with updated rows/columns.
+
+    NEVER silently renumbers existing cells: every existing (row_number, column_number) inside
+    the new bounds keeps its exact coordinate, observations, crops, and review status; newly
+    added coordinates are created as empty UNREVIEWED placeholders pending inspection.
+    """
+    current_ver = get_active_version(db, matrix)
+    existing_cells = (
+        db.query(MatrixCell)
+        .filter(MatrixCell.matrix_version_id == current_ver.id)
+        .all()
+    )
+    by_coord = {(c.row_number, c.column_number): c for c in existing_cells}
+
+    next_ver_num = matrix.active_version + 1
+    tx = dict(current_ver.transform_json or {})
+    tx["dimension_adjustment"] = {
+        "previous_rows": matrix.rows,
+        "previous_columns": matrix.columns,
+        "new_rows": new_rows,
+        "new_columns": new_columns,
+        "adjusted_by": reviewer_id,
+        "reason": reason,
+    }
+    new_ver = MatrixVersion(
+        id=str(uuid.uuid4()),
+        matrix_id=matrix.id,
+        version_number=next_ver_num,
+        transform_json=tx,
+        recognition_model_version=current_ver.recognition_model_version,
+        created_by=reviewer_id,
+        approved_at=None,
+    )
+    db.add(new_ver)
+    db.flush()
+
+    for r in range(1, new_rows + 1):
+        for c in range(1, new_columns + 1):
+            prev_cell = by_coord.get((r, c))
+            new_cell_id = str(uuid.uuid4())
+            if prev_cell is not None:
+                db.add(
+                    MatrixCell(
+                        id=new_cell_id,
+                        matrix_version_id=new_ver.id,
+                        row_number=r,
+                        column_number=c,
+                        row_index=r - 1,
+                        column_index=c - 1,
+                        bbox_json=prev_cell.bbox_json,
+                        polygon_json=prev_cell.polygon_json,
+                        original_coords_json=prev_cell.original_coords_json,
+                        rectified_coords_json=prev_cell.rectified_coords_json,
+                        raw_ocr=prev_cell.raw_ocr,
+                        accepted_value=prev_cell.accepted_value,
+                        confidence=prev_cell.confidence,
+                        segmentation_confidence=prev_cell.segmentation_confidence,
+                        crop_uri=prev_cell.crop_uri,
+                        enhanced_crop_uri=prev_cell.enhanced_crop_uri,
+                        context_crop_uri=prev_cell.context_crop_uri,
+                        review_status=prev_cell.review_status,
+                    )
+                )
+                for obs in prev_cell.observations:
+                    db.add(
+                        CellObservation(
+                            id=str(uuid.uuid4()),
+                            matrix_cell_id=new_cell_id,
+                            model_name=obs.model_name,
+                            model_version=obs.model_version,
+                            preprocessing_recipe=obs.preprocessing_recipe,
+                            candidate_json=obs.candidate_json,
+                            raw_text=obs.raw_text,
+                            confidence=obs.confidence,
+                            crop_uri=obs.crop_uri,
+                            review_status=prev_cell.review_status,
+                        )
+                    )
+            else:
+                db.add(
+                    MatrixCell(
+                        id=new_cell_id,
+                        matrix_version_id=new_ver.id,
+                        row_number=r,
+                        column_number=c,
+                        row_index=r - 1,
+                        column_index=c - 1,
+                        raw_ocr=None,
+                        accepted_value=None,
+                        confidence=None,
+                        segmentation_confidence=None,
+                        review_status="UNREVIEWED",
+                    )
+                )
+
+    old_state = {
+        "rows": matrix.rows,
+        "columns": matrix.columns,
+        "active_version": matrix.active_version,
+        "status": matrix.status,
+    }
+    matrix.rows = new_rows
+    matrix.columns = new_columns
+    matrix.active_version = next_ver_num
+    matrix.status = "PENDING_REVIEW"
+
+    db.add(
+        ReviewEvent(
+            id=str(uuid.uuid4()),
+            entity_type="Matrix",
+            entity_id=matrix.id,
+            old_json=old_state,
+            new_json={
+                "rows": new_rows,
+                "columns": new_columns,
+                "active_version": next_ver_num,
+                "status": "PENDING_REVIEW",
+            },
+            reviewer_id=reviewer_id,
+            reason=reason or f"Adjusted matrix dimensions from {old_state['rows']}x{old_state['columns']} to {new_rows}x{new_columns}.",
+        )
+    )
+    db.commit()
+    db.refresh(new_ver)
+    return new_ver
+
+
+def compare_matrix_versions(
+    db: Session, matrix: Matrix, v1_num: int, v2_num: int
+) -> dict:
+    """Compare two immutable MatrixVersion snapshots cell by cell."""
+    ver1 = (
+        db.query(MatrixVersion)
+        .filter(MatrixVersion.matrix_id == matrix.id, MatrixVersion.version_number == v1_num)
+        .first()
+    )
+    ver2 = (
+        db.query(MatrixVersion)
+        .filter(MatrixVersion.matrix_id == matrix.id, MatrixVersion.version_number == v2_num)
+        .first()
+    )
+    if ver1 is None or ver2 is None:
+        raise LookupError(f"Requested matrix version(s) v{v1_num} / v{v2_num} not found.")
+
+    c1 = {
+        (c.row_number, c.column_number): c
+        for c in db.query(MatrixCell).filter(MatrixCell.matrix_version_id == ver1.id).all()
+    }
+    c2 = {
+        (c.row_number, c.column_number): c
+        for c in db.query(MatrixCell).filter(MatrixCell.matrix_version_id == ver2.id).all()
+    }
+
+    all_coords = sorted(set(c1.keys()) | set(c2.keys()))
+    diffs: list[dict] = []
+    for r, c in all_coords:
+        a = c1.get((r, c))
+        b = c2.get((r, c))
+        if a is None and b is not None:
+            diffs.append(
+                {
+                    "row_number": r,
+                    "column_number": c,
+                    "change_type": "ADDED",
+                    "v1_value": None,
+                    "v2_value": b.accepted_value or b.raw_ocr,
+                    "v1_status": None,
+                    "v2_status": b.review_status,
+                }
+            )
+        elif a is not None and b is None:
+            diffs.append(
+                {
+                    "row_number": r,
+                    "column_number": c,
+                    "change_type": "REMOVED",
+                    "v1_value": a.accepted_value or a.raw_ocr,
+                    "v2_value": None,
+                    "v1_status": a.review_status,
+                    "v2_status": None,
+                }
+            )
+        elif a is not None and b is not None:
+            val_changed = a.accepted_value != b.accepted_value
+            status_changed = a.review_status != b.review_status
+            bbox_changed = a.bbox_json != b.bbox_json
+            if val_changed or status_changed or bbox_changed:
+                diffs.append(
+                    {
+                        "row_number": r,
+                        "column_number": c,
+                        "change_type": "MODIFIED",
+                        "v1_value": a.accepted_value,
+                        "v2_value": b.accepted_value,
+                        "v1_raw_ocr": a.raw_ocr,
+                        "v2_raw_ocr": b.raw_ocr,
+                        "v1_status": a.review_status,
+                        "v2_status": b.review_status,
+                        "bbox_changed": bbox_changed,
+                        "v1_bbox": a.bbox_json,
+                        "v2_bbox": b.bbox_json,
+                    }
+                )
+
+    return {
+        "matrix_id": matrix.id,
+        "v1": {
+            "version_number": ver1.version_number,
+            "created_by": ver1.created_by,
+            "approved_at": ver1.approved_at.isoformat() if ver1.approved_at else None,
+            "cell_count": len(c1),
+        },
+        "v2": {
+            "version_number": ver2.version_number,
+            "created_by": ver2.created_by,
+            "approved_at": ver2.approved_at.isoformat() if ver2.approved_at else None,
+            "cell_count": len(c2),
+        },
+        "changed_cell_count": len(diffs),
+        "diffs": diffs[:500],
+    }

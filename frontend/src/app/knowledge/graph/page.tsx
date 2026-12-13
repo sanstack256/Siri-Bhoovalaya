@@ -10,17 +10,35 @@ const NODE_COLORS: Record<string, string> = {
   LanguageVariety: "#62699C",
   Script: "#30365F",
   ScriptCharacter: "#62699C",
+  Grapheme: "#5B6399",
   GlyphVariant: "#B96835",
+  GlyphExemplar: "#C87A45",
+  NumericValue: "#1E6F5C",
+  SymbolReferenceEntry: "#289672",
+  NumericPhoneticMapping: "#29BB89",
+  PhoneticUnit: "#3B5998",
+  MulaVarna: "#8E44AD",
   HistoricalWitness: "#B96835",
   Source: "#252735",
   HistoricalClaim: "#9D542B",
   HistoricalPeriod: "#747581",
   Region: "#454A80",
+  ReviewRecord: "#4E6E81",
 };
 
 export default function KnowledgeGraphExplorerPage() {
   const [graph, setGraph] = useState<GraphExploreResponse | null>(null);
   const [depth, setDepth] = useState(1);
+  const [labelFilter, setLabelFilter] = useState("");
+  const [languageId, setLanguageId] = useState("");
+  const [scriptId, setScriptId] = useState("");
+  const [periodId, setPeriodId] = useState("");
+  const [numericLookup, setNumericLookup] = useState("");
+
+  const [languages, setLanguages] = useState<Array<Record<string, unknown>>>([]);
+  const [scripts, setScripts] = useState<Array<Record<string, unknown>>>([]);
+  const [periods, setPeriods] = useState<Array<Record<string, unknown>>>([]);
+
   const [selectedNode, setSelectedNode] = useState<{
     key: string;
     label: string;
@@ -30,20 +48,47 @@ export default function KnowledgeGraphExplorerPage() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback(async (seedLabel?: string, seedId?: string) => {
-    setLoading(true);
-    try {
-      const res = await knowledgeApi.exploreGraph({
-        seedLabel,
-        seedId,
-        depth,
-        limit: 80,
-      });
-      setGraph(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [depth]);
+  useEffect(() => {
+    Promise.all([
+      knowledgeApi.listLanguages(),
+      knowledgeApi.listScripts(),
+      knowledgeApi.listPeriods(),
+    ]).then(([l, s, p]) => {
+      setLanguages(l.items);
+      setScripts(s.items);
+      setPeriods(p.items);
+    });
+  }, []);
+
+  const load = useCallback(
+    async (seedLabel?: string, seedId?: string) => {
+      setLoading(true);
+      try {
+        if (!seedLabel && numericLookup.trim()) {
+          const num = Number(numericLookup.trim());
+          if (!Number.isNaN(num) && num >= 1) {
+            const res = await knowledgeApi.exploreNumericSubgraph(num);
+            setGraph(res);
+            return;
+          }
+        }
+        const res = await knowledgeApi.exploreGraph({
+          seedLabel,
+          seedId,
+          periodId: !seedLabel && periodId ? periodId : undefined,
+          languageId: !seedLabel && languageId ? languageId : undefined,
+          scriptId: !seedLabel && scriptId ? scriptId : undefined,
+          labelFilter: !seedLabel && labelFilter ? labelFilter : undefined,
+          depth,
+          limit: 80,
+        });
+        setGraph(res);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [depth, periodId, languageId, scriptId, labelFilter, numericLookup]
+  );
 
   useEffect(() => {
     load();
@@ -55,7 +100,6 @@ export default function KnowledgeGraphExplorerPage() {
     await load();
   };
 
-  // Deterministic circular layout for bounded FalkorDB subgraph
   const positioned = useMemo(() => {
     if (!graph) return new Map<string, { x: number; y: number }>();
     const map = new Map<string, { x: number; y: number }>();
@@ -86,7 +130,8 @@ export default function KnowledgeGraphExplorerPage() {
         <div>
           <h1 className="text-main-heading">FalkorDB Knowledge Graph Explorer</h1>
           <p className="text-secondary-ui mt-1">
-            Bounded, source-provenance traversal over approved historical languages, scripts, witnesses, sources, and claims.
+            Bounded, provenance-backed traversal across approved Numeric Values, 1–64 Reference Entries,
+            Mula-Varnas, Phonetic Units, Scripts, Languages, Witnesses, Sources, and Claims.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -109,6 +154,83 @@ export default function KnowledgeGraphExplorerPage() {
         </div>
       </div>
 
+      {/* Period / Language / Script / Entity / Numeric Filters */}
+      <div className="panel-compact grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <select
+          className="input-standard text-[12px]"
+          value={periodId}
+          onChange={(e) => {
+            setPeriodId(e.target.value);
+            setNumericLookup("");
+          }}
+        >
+          <option value="">Filter by Period…</option>
+          {periods.map((p) => (
+            <option key={String(p.id)} value={String(p.id)}>
+              {String(p.canonical_name)}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input-standard text-[12px]"
+          value={languageId}
+          onChange={(e) => {
+            setLanguageId(e.target.value);
+            setNumericLookup("");
+          }}
+        >
+          <option value="">Filter by Language…</option>
+          {languages.map((l) => (
+            <option key={String(l.id)} value={String(l.id)}>
+              {String(l.canonical_name)}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input-standard text-[12px]"
+          value={scriptId}
+          onChange={(e) => {
+            setScriptId(e.target.value);
+            setNumericLookup("");
+          }}
+        >
+          <option value="">Filter by Script…</option>
+          {scripts.map((s) => (
+            <option key={String(s.id)} value={String(s.id)}>
+              {String(s.canonical_name)}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input-standard text-[12px]"
+          value={labelFilter}
+          onChange={(e) => {
+            setLabelFilter(e.target.value);
+            setNumericLookup("");
+          }}
+        >
+          <option value="">Filter by Entity Type…</option>
+          <option value="NumericValue">NumericValue</option>
+          <option value="SymbolReferenceEntry">SymbolReferenceEntry</option>
+          <option value="NumericPhoneticMapping">NumericPhoneticMapping</option>
+          <option value="MulaVarna">MulaVarna</option>
+          <option value="PhoneticUnit">PhoneticUnit</option>
+          <option value="Grapheme">Grapheme</option>
+          <option value="Script">Script</option>
+          <option value="Language">Language</option>
+          <option value="HistoricalClaim">HistoricalClaim</option>
+        </select>
+        <input
+          className="input-standard text-[12px] font-mono-tech"
+          type="number"
+          min={1}
+          max={64}
+          placeholder="Numeric # (1–64) subgraph"
+          value={numericLookup}
+          onChange={(e) => setNumericLookup(e.target.value)}
+        />
+      </div>
+
       {notice && (
         <div className="panel-compact bg-[var(--brand-surface-light)] border-[var(--brand-border)] text-[var(--brand-text-deep)] text-[12px] font-mono-tech">
           {notice}
@@ -128,7 +250,8 @@ export default function KnowledgeGraphExplorerPage() {
             <div className="p-8 text-secondary-ui">Querying FalkorDB…</div>
           ) : !graph || graph.nodes.length === 0 ? (
             <div className="p-10 text-center text-secondary-ui">
-              No approved historical relationships projected into FalkorDB yet. Approve records in Languages, Scripts, Witnesses, or Sources to explore their graph.
+              No approved relationships matched this filter in FalkorDB yet. Approve records in 1–64 Reference,
+              Phonetics, Languages, Scripts, Witnesses, or Sources to project them here.
             </div>
           ) : (
             <div className="bg-[var(--bg-page)] overflow-auto">
@@ -214,10 +337,11 @@ export default function KnowledgeGraphExplorerPage() {
 
         {/* Provenance Inspector Panel */}
         <div className="panel-compact flex flex-col gap-3">
-          <h2 className="text-subheading">Node & Provenance Panel</h2>
+          <h2 className="text-subheading">Node & Provenance Inspector</h2>
           {!selectedNode ? (
             <p className="text-secondary-ui">
-              Click any node in the FalkorDB graph to inspect its database identifier, connected edges, and source provenance.
+              Click any node in the FalkorDB graph to inspect its database identifier, connected relationships,
+              and source provenance.
             </p>
           ) : (
             <>
@@ -248,6 +372,9 @@ export default function KnowledgeGraphExplorerPage() {
                     </div>
                     {e.source_id && (
                       <div className="text-[var(--accent-hover)]">Source: {e.source_id}</div>
+                    )}
+                    {e.reviewer_status && (
+                      <div className="text-[var(--text-secondary)]">Status: {e.reviewer_status}</div>
                     )}
                   </div>
                 ))}

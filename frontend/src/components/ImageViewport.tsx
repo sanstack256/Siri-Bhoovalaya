@@ -7,6 +7,8 @@ import type { Region } from "@/lib/types";
 interface ImageViewportProps {
   originalUrl: string;
   processedUrl?: string | null;
+  colorAnalysisUrl?: string | null;
+  overlayUrl?: string | null;
   width: number;
   height: number;
   regions?: Region[];
@@ -18,6 +20,8 @@ interface ImageViewportProps {
 export function ImageViewport({
   originalUrl,
   processedUrl,
+  colorAnalysisUrl,
+  overlayUrl,
   width,
   height,
   regions = [],
@@ -25,7 +29,9 @@ export function ImageViewport({
   highlightPolygon = null,
   title,
 }: ImageViewportProps) {
-  const [variant, setVariant] = useState<"original" | "processed">("original");
+  const [variant, setVariant] = useState<"original" | "processed" | "color_analysis" | "overlay">(
+    "original"
+  );
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -34,7 +40,13 @@ export function ImageViewport({
   const [showOverlays, setShowOverlays] = useState(true);
 
   const activeUrl =
-    variant === "processed" && processedUrl ? processedUrl : originalUrl;
+    variant === "processed" && processedUrl
+      ? processedUrl
+      : variant === "color_analysis" && colorAnalysisUrl
+        ? colorAnalysisUrl
+        : variant === "overlay" && overlayUrl
+          ? overlayUrl
+          : originalUrl;
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setDragging(true);
@@ -88,6 +100,32 @@ export function ImageViewport({
             >
               Processed
             </button>
+            {colorAnalysisUrl && (
+              <button
+                type="button"
+                onClick={() => setVariant("color_analysis")}
+                className={`px-2.5 h-[28px] text-[12px] font-medium ${
+                  variant === "color_analysis"
+                    ? "bg-[var(--brand-primary)] text-white"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)]"
+                }`}
+              >
+                Color
+              </button>
+            )}
+            {overlayUrl && (
+              <button
+                type="button"
+                onClick={() => setVariant("overlay")}
+                className={`px-2.5 h-[28px] text-[12px] font-medium ${
+                  variant === "overlay"
+                    ? "bg-[var(--brand-primary)] text-white"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)]"
+                }`}
+              >
+                Annotations
+              </button>
+            )}
           </div>
           <button
             type="button"

@@ -69,7 +69,7 @@ def get_page_image(
     page_id: str,
     variant: str = Query(
         default="original",
-        pattern="^(original|processed|thumbnail|orientation_corrected|enhanced|grayscale|thresholded)$",
+        pattern="^(original|processed|thumbnail|orientation_corrected|geometrically_corrected|enhanced|grayscale|color_analysis|overlay|thresholded)$",
     ),
     db: Session = Depends(get_db),
 ) -> Response:

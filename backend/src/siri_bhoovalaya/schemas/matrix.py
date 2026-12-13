@@ -149,6 +149,18 @@ class MatrixApproveRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=1000)
 
 
+class MatrixRejectRequest(BaseModel):
+    reviewer_id: str = Field(default="researcher", min_length=1, max_length=128)
+    reason: str = Field(min_length=3, max_length=1000)
+
+
+class MatrixDimensionAdjustRequest(BaseModel):
+    rows: int = Field(ge=1, le=200)
+    columns: int = Field(ge=1, le=200)
+    reviewer_id: str = Field(default="researcher", min_length=1, max_length=128)
+    reason: str | None = Field(default=None, max_length=1000)
+
+
 class MatrixReprocessRequest(BaseModel):
     cell_ids: list[str] | None = None
     dpi: int | None = Field(default=None, ge=150, le=600)

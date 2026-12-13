@@ -39,6 +39,16 @@ STAGE2_INDEX_SPECS: list[tuple[str, str]] = [
     ("Passage", "id"),
     ("HistoricalClaim", "id"),
     ("Evidence", "id"),
+    ("NumericValue", "id"),
+    ("NumericValue", "numeric_value"),
+    ("SymbolReferenceEntry", "id"),
+    ("SymbolReferenceEntry", "numeric_value"),
+    ("Grapheme", "id"),
+    ("Grapheme", "canonical_symbol"),
+    ("NumericPhoneticMapping", "id"),
+    ("NumericPhoneticMapping", "numeric_value"),
+    ("GlyphExemplar", "id"),
+    ("ReviewRecord", "id"),
 ]
 
 RESERVED_STAGE3_TO_5_LABELS: tuple[str, ...] = (
@@ -75,8 +85,8 @@ def initialize_stage2_graph_schema(graph_name: str | None = None) -> dict:
     graph.query(
         """
         MERGE (m:SchemaMeta {id: 'siri_bhoovalaya_schema'})
-        SET m.version = $version,
-            m.stage = 2,
+        SET m.version = CASE WHEN m.version IS NOT NULL AND m.version > $version THEN m.version ELSE $version END,
+            m.stage = CASE WHEN m.stage IS NOT NULL AND m.stage > 2 THEN m.stage ELSE 2 END,
             m.updated_at = $updated_at
         RETURN m.version
         """,

@@ -26,14 +26,23 @@ export function CellInspector({
   const [cropVariant, setCropVariant] = useState<"original" | "enhanced" | "context">("original");
   const [manualValue, setManualValue] = useState("");
   const [reason, setReason] = useState("");
+  const [bboxX, setBboxX] = useState("");
+  const [bboxY, setBboxY] = useState("");
+  const [bboxW, setBboxW] = useState("");
+  const [bboxH, setBboxH] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setManualValue(cell?.accepted_value ?? cell?.raw_ocr ?? "");
+    const b = cell?.bbox_json;
+    setBboxX(b ? String(Math.round(b.x)) : "");
+    setBboxY(b ? String(Math.round(b.y)) : "");
+    setBboxW(b ? String(Math.round(b.w)) : "");
+    setBboxH(b ? String(Math.round(b.h)) : "");
     setReason("");
     setMessage(null);
-  }, [cell?.id, cell?.accepted_value, cell?.raw_ocr]);
+  }, [cell?.id, cell?.accepted_value, cell?.raw_ocr, cell?.bbox_json]);
 
   if (!cell) {
     return (
@@ -55,6 +64,15 @@ export function CellInspector({
     setSaving(true);
     setMessage(null);
     try {
+      const parsedBbox =
+        bboxX !== "" && bboxY !== "" && bboxW !== "" && bboxH !== ""
+          ? {
+              x: Number(bboxX),
+              y: Number(bboxY),
+              w: Math.max(1, Number(bboxW)),
+              h: Math.max(1, Number(bboxH)),
+            }
+          : undefined;
       await api.patchMatrixCells(matrixId, {
         reviewer_id: "researcher",
         reason: reason.trim() || undefined,
@@ -68,6 +86,7 @@ export function CellInspector({
                   ? null
                   : manualValue.trim() || null,
             review_status: reviewStatus,
+            bbox_json: parsedBbox,
           },
         ],
       });
@@ -224,6 +243,12 @@ export function CellInspector({
           onChange={(e) => setReason(e.target.value)}
           placeholder="Optional review note / justification"
         />
+        <div className="grid grid-cols-4 gap-1.5 pt-1">
+          <input className="input-standard text-[11px] font-mono-tech" type="number" placeholder="x" value={bboxX} onChange={(e) => setBboxX(e.target.value)} title="Cell boundary X" />
+          <input className="input-standard text-[11px] font-mono-tech" type="number" placeholder="y" value={bboxY} onChange={(e) => setBboxY(e.target.value)} title="Cell boundary Y" />
+          <input className="input-standard text-[11px] font-mono-tech" type="number" placeholder="w" value={bboxW} onChange={(e) => setBboxW(e.target.value)} title="Cell boundary width" />
+          <input className="input-standard text-[11px] font-mono-tech" type="number" placeholder="h" value={bboxH} onChange={(e) => setBboxH(e.target.value)} title="Cell boundary height" />
+        </div>
       </div>
 
       {/* Review Actions */}

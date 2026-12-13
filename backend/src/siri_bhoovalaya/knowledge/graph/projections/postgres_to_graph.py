@@ -45,6 +45,9 @@ STAGE2_OPERATIONS = {
     "K_UPSERT_PASSAGE": "upsert_passage",
     "K_UPSERT_CLAIM": "upsert_claim",
     "K_UPSERT_EVIDENCE": "upsert_evidence_relationship",
+    "K_UPSERT_GRAPHEME": "upsert_grapheme",
+    "K_UPSERT_REFERENCE_ENTRY": "upsert_reference_entry",
+    "K_UPSERT_NUMERIC_MAPPING": "upsert_numeric_phonetic_mapping",
 }
 
 

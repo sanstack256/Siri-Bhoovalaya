@@ -15,8 +15,14 @@ ALLOWED_EXPLORE_LABELS = {
     "ScriptFamily",
     "ScriptCharacter",
     "GlyphVariant",
+    "Grapheme",
     "PhoneticUnit",
     "MulaVarna",
+    "NumericValue",
+    "SymbolReferenceEntry",
+    "NumericPhoneticMapping",
+    "GlyphExemplar",
+    "ReviewRecord",
     "HistoricalPeriod",
     "Region",
     "Genre",
@@ -377,16 +383,91 @@ class KnowledgeGraphQueries:
             ],
         }
 
-    # Bounded Graph Explorer for Frontend Visualization
+    # Query 9 — Numeric value symbolic & phonetic mapping subgraph
+    def get_numeric_mapping_subgraph(self, numeric_value: int, limit: int = 60) -> dict:
+        lim = max(1, min(limit, 150))
+        num_id = f"numeric:{numeric_value}"
+        rows, ms = self._ro(
+            """
+            MATCH (nv:NumericValue {id: $nid})-[r1]-(m)
+            OPTIONAL MATCH (m)-[r2]->(t)
+            RETURN labels(nv)[0], nv.id, coalesce(nv.canonical_name, nv.id),
+                   type(r1),
+                   labels(m)[0], m.id, coalesce(m.canonical_name, m.title, m.id),
+                   coalesce(r1.source_id, ''), coalesce(r1.reviewer_status, ''),
+                   type(r2),
+                   labels(t)[0], t.id, coalesce(t.canonical_name, t.title, t.id),
+                   coalesce(r2.source_id, ''), coalesce(r2.reviewer_status, '')
+            LIMIT $lim
+            """,
+            {"nid": num_id, "lim": lim},
+        )
+        nodes_map: dict[str, dict] = {}
+        edges: list[dict] = []
+        seen_edges: set[tuple[str, str, str]] = set()
+        for row in rows:
+            s_key = f"{row[0]}:{row[1]}"
+            m_key = f"{row[4]}:{row[5]}"
+            nodes_map[s_key] = {"key": s_key, "label": row[0], "id": row[1], "title": str(row[2])[:80]}
+            nodes_map[m_key] = {"key": m_key, "label": row[4], "id": row[5], "title": str(row[6])[:80]}
+            ek1 = (s_key, m_key, row[3])
+            if ek1 not in seen_edges:
+                seen_edges.add(ek1)
+                edges.append(
+                    {
+                        "id": f"e-{len(edges)}",
+                        "source": s_key,
+                        "target": m_key,
+                        "type": row[3],
+                        "source_id": row[7] or None,
+                        "reviewer_status": row[8] or None,
+                    }
+                )
+            if row[9] and row[10] and row[11]:
+                t_key = f"{row[10]}:{row[11]}"
+                nodes_map[t_key] = {"key": t_key, "label": row[10], "id": row[11], "title": str(row[12])[:80]}
+                ek2 = (m_key, t_key, row[9])
+                if ek2 not in seen_edges:
+                    seen_edges.add(ek2)
+                    edges.append(
+                        {
+                            "id": f"e-{len(edges)}",
+                            "source": m_key,
+                            "target": t_key,
+                            "type": row[9],
+                            "source_id": row[13] or None,
+                            "reviewer_status": row[14] or None,
+                        }
+                    )
+        return {
+            "numeric_value": numeric_value,
+            "latency_ms": ms,
+            "nodes": list(nodes_map.values()),
+            "edges": edges,
+        }
+
+    # Bounded Graph Explorer for Frontend Visualization (with Period / Language / Script / Label filters)
     def explore_graph(
         self,
         seed_label: str | None = None,
         seed_id: str | None = None,
         depth: int = 1,
         limit: int = 80,
+        period_id: str | None = None,
+        language_id: str | None = None,
+        script_id: str | None = None,
+        label_filter: str | None = None,
     ) -> dict:
         bounded_limit = max(1, min(limit, 150))
         bounded_depth = max(1, min(depth, 2))
+        if not seed_label and not seed_id:
+            if period_id:
+                seed_label, seed_id = "HistoricalPeriod", period_id
+            elif language_id:
+                seed_label, seed_id = "Language", language_id
+            elif script_id:
+                seed_label, seed_id = "Script", script_id
+
         if seed_label and seed_label in ALLOWED_EXPLORE_LABELS and seed_id:
             if bounded_depth == 1:
                 cypher = f"""
@@ -407,6 +488,17 @@ class KnowledgeGraphQueries:
                 LIMIT $lim
                 """
             rows, ms = self._ro(cypher, {"sid": seed_id, "lim": bounded_limit})
+        elif label_filter and label_filter in ALLOWED_EXPLORE_LABELS:
+            cypher = f"""
+            MATCH (n:{label_filter})-[r]-(m)
+            WHERE NOT 'SchemaMeta' IN labels(m) AND NOT 'Cell' IN labels(m)
+            RETURN labels(n)[0], n.id, coalesce(n.canonical_name, n.title, n.claim_text, n.id),
+                   type(r),
+                   labels(m)[0], m.id, coalesce(m.canonical_name, m.title, m.claim_text, m.id),
+                   coalesce(r.source_id, ''), coalesce(r.reviewer_status, '')
+            LIMIT $lim
+            """
+            rows, ms = self._ro(cypher, {"lim": bounded_limit})
         else:
             rows, ms = self._ro(
                 """

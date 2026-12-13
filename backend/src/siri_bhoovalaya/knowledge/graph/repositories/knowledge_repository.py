@@ -342,6 +342,7 @@ class KnowledgeGraphRepository:
         phonetic_unit_id: str,
         script_character_id: str | None,
         source_id: str | None,
+        language_variety_id: str | None = None,
         mapping_version: str = "v1",
         confidence: float | None = None,
         review_status: str = "APPROVED",
@@ -367,6 +368,25 @@ class KnowledgeGraphRepository:
                     "review_status": review_status,
                 },
             )
+            if language_variety_id:
+                self._write(
+                    """
+                    MERGE (mv:MulaVarna {id: $mv_id})
+                    MERGE (lv:LanguageVariety {id: $lv_id})
+                    MERGE (mv)-[r:REALIZED_IN_LANGUAGE {id: $id}]->(lv)
+                    SET r.source_id = $source_id,
+                        r.mapping_version = $mapping_version,
+                        r.reviewer_status = $review_status
+                    """,
+                    {
+                        "id": id,
+                        "mv_id": mula_varna_id,
+                        "lv_id": language_variety_id,
+                        "source_id": source_id or "",
+                        "mapping_version": mapping_version,
+                        "review_status": review_status,
+                    },
+                )
         if script_character_id:
             self._write(
                 """
@@ -464,6 +484,7 @@ class KnowledgeGraphRepository:
         author: str | None = None,
         publication_year: int | None = None,
         source_quality: str = "TIER_C",
+        source_category: str = "UNVERIFIED_COMMENTARY",
         licence: str = "UNSPECIFIED",
         verification_status: str = "APPROVED",
     ) -> None:
@@ -475,6 +496,7 @@ class KnowledgeGraphRepository:
                 s.author = $author,
                 s.publication_year = $pub_year,
                 s.source_quality = $source_quality,
+                s.source_category = $source_category,
                 s.licence = $licence,
                 s.verification_status = $verification_status
             RETURN s.id
@@ -486,6 +508,7 @@ class KnowledgeGraphRepository:
                 "author": author or "",
                 "pub_year": publication_year if publication_year is not None else 0,
                 "source_quality": source_quality,
+                "source_category": source_category,
                 "licence": licence,
                 "verification_status": verification_status,
             },
@@ -812,4 +835,396 @@ class KnowledgeGraphRepository:
                 SET r.evidence_type = $rel_type, r.page_or_folio = $folio, r.notes = $notes, r.reviewer_status = $reviewer_status
                 """,
                 {"id": id, "claim_id": claim_id, "source_id": source_id, "rel_type": rel_type, "folio": page_or_folio or "", "notes": notes or "", "reviewer_status": reviewer_status},
+            )
+
+    # --- Grapheme, 1–64 Reference Entry & Numeric-Phonetic Mappings ---
+    def upsert_grapheme(
+        self,
+        id: str,
+        canonical_symbol: str,
+        script_id: str | None = None,
+        unicode_sequence: str | None = None,
+        grapheme_category: str = "AKSHARA",
+        reviewer_status: str = "APPROVED",
+    ) -> None:
+        self._write(
+            """
+            MERGE (g:Grapheme {id: $id})
+            SET g.canonical_symbol = $canonical_symbol,
+                g.canonical_name = $canonical_symbol,
+                g.unicode_sequence = $unicode_sequence,
+                g.grapheme_category = $grapheme_category,
+                g.reviewer_status = $reviewer_status
+            RETURN g.id
+            """,
+            {
+                "id": id,
+                "canonical_symbol": canonical_symbol,
+                "unicode_sequence": unicode_sequence or "",
+                "grapheme_category": grapheme_category,
+                "reviewer_status": reviewer_status,
+            },
+        )
+        if script_id:
+            self._write(
+                """
+                MERGE (s:Script {id: $sid})
+                MERGE (g:Grapheme {id: $gid})
+                MERGE (s)-[r:HAS_GRAPHEME]->(g)
+                SET r.reviewer_status = $reviewer_status
+                """,
+                {"sid": script_id, "gid": id, "reviewer_status": reviewer_status},
+            )
+
+    def upsert_reference_entry(
+        self,
+        id: str,
+        table_id: str,
+        numeric_value: int,
+        human_transcription: str | None = None,
+        phonetic_interpretation: str | None = None,
+        glyph_crop_uri: str | None = None,
+        script_id: str | None = None,
+        grapheme_id: str | None = None,
+        script_character_id: str | None = None,
+        phonetic_unit_id: str | None = None,
+        mula_varna_id: str | None = None,
+        source_id: str | None = None,
+        version: int = 1,
+        reviewer_id: str | None = None,
+        mapping_status: str = "APPROVED",
+    ) -> None:
+        num_node_id = f"numeric:{numeric_value}"
+        label_title = f"#{numeric_value}: {human_transcription or phonetic_interpretation or 'UNRESOLVED'}"
+        self._write(
+            """
+            MERGE (nv:NumericValue {id: $num_id})
+            SET nv.numeric_value = $num_val,
+                nv.canonical_name = $num_label
+            MERGE (e:SymbolReferenceEntry {id: $id})
+            SET e.table_id = $table_id,
+                e.numeric_value = $num_val,
+                e.canonical_name = $title,
+                e.human_transcription = $trans,
+                e.phonetic_interpretation = $phon,
+                e.glyph_crop_uri = $crop_uri,
+                e.version = $version,
+                e.reviewer_status = $status
+            MERGE (nv)-[r:HAS_REFERENCE_ENTRY {entry_id: $id}]->(e)
+            SET r.source_id = $source_id,
+                r.reviewer_status = $status
+            RETURN e.id
+            """,
+            {
+                "num_id": num_node_id,
+                "num_val": int(numeric_value),
+                "num_label": f"Number {numeric_value}",
+                "id": id,
+                "table_id": table_id,
+                "title": label_title,
+                "trans": human_transcription or "",
+                "phon": phonetic_interpretation or "",
+                "crop_uri": glyph_crop_uri or "",
+                "version": int(version),
+                "status": mapping_status,
+                "source_id": source_id or "",
+            },
+        )
+        if glyph_crop_uri:
+            ex_id = f"exemplar:{id}"
+            self._write(
+                """
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (ex:GlyphExemplar {id: $ex_id})
+                SET ex.canonical_name = $ex_name,
+                    ex.glyph_image_uri = $crop_uri,
+                    ex.numeric_value = $num_val
+                MERGE (e)-[:HAS_EXEMPLAR]->(ex)
+                """,
+                {
+                    "eid": id,
+                    "ex_id": ex_id,
+                    "ex_name": f"PDF p.1 Glyph #{numeric_value}",
+                    "crop_uri": glyph_crop_uri,
+                    "num_val": int(numeric_value),
+                },
+            )
+            if source_id:
+                self._write(
+                    """
+                    MERGE (ex:GlyphExemplar {id: $ex_id})
+                    MERGE (s:Source {id: $sid})
+                    MERGE (ex)-[:FROM_SOURCE_IMAGE]->(s)
+                    """,
+                    {"ex_id": ex_id, "sid": source_id},
+                )
+        if phonetic_unit_id:
+            self._write(
+                """
+                MERGE (nv:NumericValue {id: $num_id})
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (pu:PhoneticUnit {id: $puid})
+                MERGE (e)-[r1:MAPS_TO_PHONETIC_UNIT]->(pu)
+                SET r1.source_id = $source_id, r1.reviewer_status = $status
+                MERGE (nv)-[r2:MAPS_TO_PHONETIC_UNIT {entry_id: $eid}]->(pu)
+                SET r2.source_id = $source_id, r2.reviewer_status = $status
+                """,
+                {"num_id": num_node_id, "eid": id, "puid": phonetic_unit_id, "source_id": source_id or "", "status": mapping_status},
+            )
+        if mula_varna_id:
+            self._write(
+                """
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (mv:MulaVarna {id: $mvid})
+                MERGE (e)-[r:MAPS_TO_MULA_VARNA]->(mv)
+                SET r.source_id = $source_id, r.reviewer_status = $status
+                """,
+                {"eid": id, "mvid": mula_varna_id, "source_id": source_id or "", "status": mapping_status},
+            )
+        if grapheme_id:
+            self._write(
+                """
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (g:Grapheme {id: $gid})
+                MERGE (e)-[r:MAPS_TO_GRAPHEME]->(g)
+                SET r.source_id = $source_id, r.reviewer_status = $status
+                """,
+                {"eid": id, "gid": grapheme_id, "source_id": source_id or "", "status": mapping_status},
+            )
+        if script_character_id:
+            self._write(
+                """
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (sc:ScriptCharacter {id: $scid})
+                MERGE (e)-[r:MAPS_TO_SCRIPT_CHARACTER]->(sc)
+                SET r.source_id = $source_id, r.reviewer_status = $status
+                """,
+                {"eid": id, "scid": script_character_id, "source_id": source_id or "", "status": mapping_status},
+            )
+        if script_id:
+            self._write(
+                """
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (sc:Script {id: $sid})
+                MERGE (e)-[:IN_SCRIPT]->(sc)
+                """,
+                {"eid": id, "sid": script_id},
+            )
+        if source_id:
+            self._write(
+                """
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (s:Source {id: $sid})
+                MERGE (e)-[r:SUPPORTED_BY]->(s)
+                SET r.reviewer_status = $status
+                """,
+                {"eid": id, "sid": source_id, "status": mapping_status},
+            )
+        if reviewer_id:
+            rev_id = f"review:{id}:v{version}"
+            self._write(
+                """
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (rr:ReviewRecord {id: $rid})
+                SET rr.canonical_name = $rname,
+                    rr.reviewer_id = $reviewer_id,
+                    rr.review_status = $status,
+                    rr.version = $version
+                MERGE (e)-[:HAS_REVIEW]->(rr)
+                """,
+                {
+                    "eid": id,
+                    "rid": rev_id,
+                    "rname": f"v{version} {mapping_status} by {reviewer_id}",
+                    "reviewer_id": reviewer_id,
+                    "status": mapping_status,
+                    "version": int(version),
+                },
+            )
+
+    def upsert_numeric_phonetic_mapping(
+        self,
+        id: str,
+        numeric_value: int,
+        mapping_type: str = "ONE_TO_ONE",
+        reference_entry_id: str | None = None,
+        mula_varna_id: str | None = None,
+        phonetic_unit_id: str | None = None,
+        grapheme_id: str | None = None,
+        script_character_id: str | None = None,
+        glyph_variant_id: str | None = None,
+        language_variety_id: str | None = None,
+        transliteration: str | None = None,
+        orthographic_representation: str | None = None,
+        source_id: str | None = None,
+        historical_period_id: str | None = None,
+        supersedes_mapping_id: str | None = None,
+        version: int = 1,
+        reviewer_id: str | None = None,
+        review_status: str = "APPROVED",
+    ) -> None:
+        num_node_id = f"numeric:{numeric_value}"
+        title = f"#{numeric_value} → {transliteration or orthographic_representation or mapping_type} (v{version})"
+        self._write(
+            """
+            MERGE (nv:NumericValue {id: $num_id})
+            SET nv.numeric_value = $num_val,
+                nv.canonical_name = $num_label
+            MERGE (m:NumericPhoneticMapping {id: $id})
+            SET m.numeric_value = $num_val,
+                m.canonical_name = $title,
+                m.mapping_type = $mapping_type,
+                m.transliteration = $translit,
+                m.orthographic_representation = $ortho,
+                m.version = $version,
+                m.reviewer_status = $status
+            MERGE (nv)-[r:HAS_PHONETIC_MAPPING {mapping_id: $id}]->(m)
+            SET r.source_id = $source_id,
+                r.reviewer_status = $status
+            RETURN m.id
+            """,
+            {
+                "num_id": num_node_id,
+                "num_val": int(numeric_value),
+                "num_label": f"Number {numeric_value}",
+                "id": id,
+                "title": title,
+                "mapping_type": mapping_type,
+                "translit": transliteration or "",
+                "ortho": orthographic_representation or "",
+                "version": int(version),
+                "status": review_status,
+                "source_id": source_id or "",
+            },
+        )
+        if phonetic_unit_id:
+            self._write(
+                """
+                MERGE (nv:NumericValue {id: $num_id})
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (pu:PhoneticUnit {id: $puid})
+                MERGE (m)-[r1:MAPS_TO_PHONETIC_UNIT]->(pu)
+                SET r1.source_id = $source_id, r1.reviewer_status = $status
+                MERGE (nv)-[r2:MAPS_TO_PHONETIC_UNIT {mapping_id: $mid}]->(pu)
+                SET r2.source_id = $source_id, r2.reviewer_status = $status
+                """,
+                {"num_id": num_node_id, "mid": id, "puid": phonetic_unit_id, "source_id": source_id or "", "status": review_status},
+            )
+        if mula_varna_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (mv:MulaVarna {id: $mvid})
+                MERGE (m)-[r:MAPS_TO_MULA_VARNA]->(mv)
+                SET r.source_id = $source_id, r.reviewer_status = $status
+                """,
+                {"mid": id, "mvid": mula_varna_id, "source_id": source_id or "", "status": review_status},
+            )
+            if phonetic_unit_id:
+                self._write(
+                    """
+                    MERGE (pu:PhoneticUnit {id: $puid})
+                    MERGE (mv:MulaVarna {id: $mvid})
+                    MERGE (pu)-[r:CORRESPONDS_TO_MULA_VARNA {mapping_id: $mid}]->(mv)
+                    SET r.source_id = $source_id, r.reviewer_status = $status
+                    """,
+                    {"mid": id, "puid": phonetic_unit_id, "mvid": mula_varna_id, "source_id": source_id or "", "status": review_status},
+                )
+            if language_variety_id:
+                self._write(
+                    """
+                    MERGE (mv:MulaVarna {id: $mvid})
+                    MERGE (lv:LanguageVariety {id: $lvid})
+                    MERGE (mv)-[r:REALIZED_IN_LANGUAGE {mapping_id: $mid}]->(lv)
+                    SET r.source_id = $source_id, r.reviewer_status = $status
+                    """,
+                    {"mid": id, "mvid": mula_varna_id, "lvid": language_variety_id, "source_id": source_id or "", "status": review_status},
+                )
+        if grapheme_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (g:Grapheme {id: $gid})
+                MERGE (m)-[r:MAPS_TO_GRAPHEME]->(g)
+                SET r.source_id = $source_id, r.reviewer_status = $status
+                """,
+                {"mid": id, "gid": grapheme_id, "source_id": source_id or "", "status": review_status},
+            )
+        if script_character_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (sc:ScriptCharacter {id: $scid})
+                MERGE (m)-[r:MAPS_TO_SCRIPT_CHARACTER]->(sc)
+                SET r.source_id = $source_id, r.reviewer_status = $status
+                """,
+                {"mid": id, "scid": script_character_id, "source_id": source_id or "", "status": review_status},
+            )
+        if glyph_variant_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (gv:GlyphVariant {id: $gvid})
+                MERGE (m)-[r:REALIZED_AS_GLYPH]->(gv)
+                SET r.source_id = $source_id, r.reviewer_status = $status
+                """,
+                {"mid": id, "gvid": glyph_variant_id, "source_id": source_id or "", "status": review_status},
+            )
+        if reference_entry_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (e:SymbolReferenceEntry {id: $eid})
+                MERGE (m)-[:GROUNDED_IN_REFERENCE]->(e)
+                """,
+                {"mid": id, "eid": reference_entry_id},
+            )
+        if source_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (s:Source {id: $sid})
+                MERGE (m)-[r:SUPPORTED_BY]->(s)
+                SET r.reviewer_status = $status
+                """,
+                {"mid": id, "sid": source_id, "status": review_status},
+            )
+        if historical_period_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (p:HistoricalPeriod {id: $pid})
+                MERGE (m)-[:APPLICABLE_DURING]->(p)
+                """,
+                {"mid": id, "pid": historical_period_id},
+            )
+        if supersedes_mapping_id:
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (old:NumericPhoneticMapping {id: $old_id})
+                MERGE (m)-[:SUPERSEDES]->(old)
+                """,
+                {"mid": id, "old_id": supersedes_mapping_id},
+            )
+        if reviewer_id:
+            rev_id = f"review:{id}:v{version}"
+            self._write(
+                """
+                MERGE (m:NumericPhoneticMapping {id: $mid})
+                MERGE (rr:ReviewRecord {id: $rid})
+                SET rr.canonical_name = $rname,
+                    rr.reviewer_id = $reviewer_id,
+                    rr.review_status = $status,
+                    rr.version = $version
+                MERGE (m)-[:HAS_REVIEW]->(rr)
+                """,
+                {
+                    "mid": id,
+                    "rid": rev_id,
+                    "rname": f"v{version} {review_status} by {reviewer_id}",
+                    "reviewer_id": reviewer_id,
+                    "status": review_status,
+                    "version": int(version),
+                },
             )

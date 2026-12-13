@@ -18,15 +18,20 @@ from siri_bhoovalaya.db.models import (
 )
 from siri_bhoovalaya.graph.repository import enqueue_graph_projection, reconcile_graph_outbox
 from siri_bhoovalaya.logging_config import get_logger
+from siri_bhoovalaya.services.annotation_detector import detect_visual_annotations
 from siri_bhoovalaya.services.image_pipeline import (
     decode_image,
     encode_png,
+    extract_printed_page_number_and_header,
     run_preprocessing_pipeline,
 )
-from siri_bhoovalaya.services.matrix_detector import reconstruct_matrix_from_region
+from siri_bhoovalaya.services.matrix_detector import (
+    detect_matrix_candidate_regions,
+    reconstruct_matrix_from_region,
+)
 from siri_bhoovalaya.services.matrix_validator import validate_matrix_structure
 from siri_bhoovalaya.services.ocr.tesseract_adapter import get_ocr_adapter
-from siri_bhoovalaya.services.page_classifier import classify_page_and_detect_regions
+from siri_bhoovalaya.services.page_classifier import classify_page_from_evidence
 from siri_bhoovalaya.services.pdf_renderer import render_image_as_pages, render_pdf_pages
 from siri_bhoovalaya.storage.minio_adapter import get_storage
 
@@ -92,20 +97,25 @@ def process_page_digitization(
         db.query(Region).filter(Region.page_id == page.id).delete()
         db.commit()
 
-    # 1. PREPROCESSING
+    # 1. PREPROCESSING (preserving all 7 distinct representations!)
     if job:
         transition_job_state(db, job, "PREPROCESSING", progress=max(job.progress, 0.35))
     t0 = time.perf_counter()
     orig_bytes = storage.get_bytes(page.original_uri)
     orig_bgr = decode_image(orig_bytes)
-    prep = run_preprocessing_pipeline(orig_bgr, parent_artifact_ref=page.original_uri)
+    prep = run_preprocessing_pipeline(orig_bgr, parent_uri=page.original_uri)
     metrics["preprocessing_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    # 1b. VISUAL COLOR & ANNOTATION DETECTION (strictly separated from semantic interpretation!)
+    annotations = detect_visual_annotations(
+        prep["color_analysis_bgr"], run_external_label_ocr=True
+    )
 
     base_prefix = f"artifacts/{page.artifact_id}/pages/{page.page_number}"
     orient_obj = storage.put_bytes(
         settings.minio_bucket_derived,
         f"{base_prefix}/orientation_corrected.png",
-        encode_png(prep["orientation_corrected_bgr"]),
+        encode_png(prep["geometrically_corrected_bgr"]),
         content_type="image/png",
     )
     enh_obj = storage.put_bytes(
@@ -120,6 +130,18 @@ def process_page_digitization(
         encode_png(prep["grayscale"]),
         content_type="image/png",
     )
+    color_obj = storage.put_bytes(
+        settings.minio_bucket_derived,
+        f"{base_prefix}/color_analysis.png",
+        encode_png(prep["color_analysis_bgr"]),
+        content_type="image/png",
+    )
+    overlay_obj = storage.put_bytes(
+        settings.minio_bucket_derived,
+        f"{base_prefix}/annotation_overlay.png",
+        encode_png(annotations["overlay_bgr"]),
+        content_type="image/png",
+    )
     thresh_obj = storage.put_bytes(
         settings.minio_bucket_derived,
         f"{base_prefix}/thresholded.png",
@@ -127,29 +149,60 @@ def process_page_digitization(
         content_type="image/png",
     )
 
-    page.processed_uri = enh_obj.uri
+    page.processed_uri = orient_obj.uri
     page.derived_uris_json = {
         "original": page.original_uri,
         "orientation_corrected": orient_obj.uri,
+        "geometrically_corrected": orient_obj.uri,
         "enhanced": enh_obj.uri,
         "grayscale": gray_obj.uri,
+        "color_analysis": color_obj.uri,
+        "overlay": overlay_obj.uri,
         "thresholded": thresh_obj.uri,
     }
-    page.quality_json = prep["quality"]
+    quality_with_meta = dict(prep["quality"])
+    quality_with_meta["cardinal_rotation_cw"] = prep["cardinal_rotation_cw"]
+    quality_with_meta["reversibility_ok"] = prep["reversibility_ok"]
+    quality_with_meta["reversibility_max_error_px"] = prep["reversibility_max_error_px"]
+    quality_with_meta["annotations_summary"] = {
+        "yellow_bands": len(annotations["yellow_bands"]),
+        "highlighted_cells": len(annotations["highlighted_cells"]),
+        "chromatic_regions": annotations["total_chromatic_regions"],
+        "diagonal_lines": len(annotations["diagonal_markings"]),
+        "connecting_paths": len(annotations["connecting_paths"]),
+        "external_labels": len(annotations["external_labels"]),
+        "traversal_indicators": len(annotations["numbered_traversal_indicators"]),
+    }
+    page.quality_json = quality_with_meta
     page.transforms_json = prep["transforms"]
     page.status = "PREPROCESSED"
     db.commit()
 
-    # 2. CLASSIFYING & DETECTING ARTIFACTS
+    # 2. CLASSIFYING & DETECTING ARTIFACTS (purely evidence-based, zero page-index hardcoding!)
     if job:
         transition_job_state(db, job, "CLASSIFYING", progress=max(job.progress, 0.48))
     t1 = time.perf_counter()
-    classification = classify_page_and_detect_regions(
-        prep["enhanced_bgr"], prep["thresholded"]
+    _, _, header_text = extract_printed_page_number_and_header(
+        orig_bgr, prep["geometrically_corrected_bgr"], prep["cardinal_rotation_cw"]
+    )
+    matrix_candidates = detect_matrix_candidate_regions(
+        prep["geometrically_corrected_bgr"],
+        prep["color_analysis_bgr"],
+        prep["thresholded"],
+        annotations=annotations,
+    )
+    classification = classify_page_from_evidence(
+        prep["geometrically_corrected_bgr"],
+        prep["color_analysis_bgr"],
+        prep["thresholded"],
+        annotations=annotations,
+        matrix_candidates=matrix_candidates,
+        header_text=header_text,
+        run_body_ocr=True,
     )
     metrics["classification_ms"] = round((time.perf_counter() - t1) * 1000.0, 2)
 
-    page.page_category = classification.category
+    page.page_category = classification.page_category
     page.category_confidence = classification.confidence
 
     if job:
@@ -211,11 +264,11 @@ def process_page_digitization(
             (r, r.bbox_json) for r in existing_regions if r.bbox_json is not None
         ]
 
-    # 3. RECONSTRUCTING MATRIX & SEGMENTING CELLS
+    # 3. RECONSTRUCTING MATRIX & SEGMENTING CELLS (Hybrid glyph + line engine!)
     grid_regions = [
         (r, bx)
         for r, bx in persisted_regions
-        if r.region_type in ("CAKRA_MATRIX", "NUMERICAL_SYMBOL_TABLE")
+        if r.region_type in ("CAKRA_MATRIX", "NUMERICAL_SYMBOL_TABLE", "COLUMNAR_ARRANGEMENT")
     ]
     existing_matrices = db.query(Matrix).filter(Matrix.page_id == page.id).all()
     created_matrix_ids: list[str] = [m.id for m in existing_matrices]
@@ -225,13 +278,20 @@ def process_page_digitization(
             transition_job_state(db, job, "RECONSTRUCTING_MATRIX", progress=max(job.progress, 0.66))
 
         t2 = time.perf_counter()
+        ocr_mode = classification.ocr_mode_recommendation
         for m_idx, (region_row, bbox) in enumerate(grid_regions):
+            rmeta = region_row.metadata_json or {}
             reconstructed = reconstruct_matrix_from_region(
                 original_page_bgr=orig_bgr,
-                preprocessed_bgr=prep["orientation_corrected_bgr"],
+                preprocessed_bgr=prep["geometrically_corrected_bgr"],
                 thresholded_inv=prep["thresholded"],
                 region_bbox=bbox,
                 page_mapper=prep["coordinate_mapper"],
+                region_quad=rmeta.get("quad"),
+                color_analysis_bgr=prep["color_analysis_bgr"],
+                is_yellow_framed=bool(rmeta.get("is_yellow_framed")),
+                matrix_type_hint=classification.layout_classification or rmeta.get("layout_hint"),
+                extract_crops=True,
             )
             if reconstructed is None:
                 continue
@@ -246,6 +306,12 @@ def process_page_digitization(
                 reconstructed.rectified_png,
                 content_type="image/png",
             )
+            mat_overlay_obj = storage.put_bytes(
+                settings.minio_bucket_derived,
+                f"{base_prefix}/matrices/{matrix_id}/overlay.png",
+                reconstructed.overlay_png,
+                content_type="image/png",
+            )
 
             matrix_row = Matrix(
                 id=matrix_id,
@@ -258,7 +324,7 @@ def process_page_digitization(
                 status="PENDING_REVIEW",
                 validation_status="PENDING_REVIEW",
                 rectified_uri=rect_obj.uri,
-                source_quad_json=reconstructed.source_quad,
+                source_quad_json=reconstructed.source_quad_original,
             )
             db.add(matrix_row)
 
@@ -267,12 +333,22 @@ def process_page_digitization(
                 matrix_id=matrix_id,
                 version_number=1,
                 transform_json={
-                    "coordinate_mapper": reconstructed.coordinate_mapper.to_dict(),
+                    "transform_matrix_3x3": reconstructed.transform_matrix_3x3,
+                    "source_quad_processed": reconstructed.source_quad_processed,
+                    "source_quad_original": reconstructed.source_quad_original,
                     "row_separators": reconstructed.row_separators,
                     "col_separators": reconstructed.col_separators,
-                    "spacing_regularity": reconstructed.spacing_regularity,
+                    "row_centers": reconstructed.row_centers,
+                    "col_centers": reconstructed.col_centers,
+                    "reconstruction_method": reconstructed.reconstruction_method,
+                    "spacing_stats": reconstructed.spacing_stats,
+                    "glyph_clipping_rate": reconstructed.glyph_clipping_rate,
+                    "reversibility_max_error_px": reconstructed.reversibility_max_error_px,
+                    "matrix_overlay_uri": mat_overlay_obj.uri,
+                    "ocr_mode": ocr_mode,
+                    "visual_annotations": annotations["annotations"][:120],
                 },
-                recognition_model_version=f"tesseract:{ocr._get_version()}",
+                recognition_model_version=f"tesseract+cv:{ocr._get_version()}",
                 created_by="system",
                 approved_at=None,  # Never auto-approve unverified results
             )
@@ -301,7 +377,11 @@ def process_page_digitization(
                     content_type="image/png",
                 )
 
-                ocr_res = ocr.recognize_cell(cell.enhanced_crop_png, mode="numeric")
+                # Use color-preserving original crop for multi-candidate OCR (LAB lightness handles coloured cells!)
+                ocr_res = ocr.recognize_cell(
+                    cell.original_crop_png or cell.enhanced_crop_png,
+                    mode=ocr_mode,
+                )
                 cell_id = str(uuid.uuid4())
                 cell_row = MatrixCell(
                     id=cell_id,
@@ -310,10 +390,19 @@ def process_page_digitization(
                     column_number=cell.column_number,
                     row_index=cell.row_index,
                     column_index=cell.column_index,
-                    bbox_json=cell.bbox,
-                    polygon_json=cell.polygon,
-                    original_coords_json=cell.original_coords,
-                    rectified_coords_json=cell.rectified_coords,
+                    bbox_json=cell.bbox_rectified,
+                    polygon_json=cell.polygon_rectified,
+                    original_coords_json={
+                        "bbox": cell.bbox_original,
+                        "polygon": cell.polygon_original,
+                    },
+                    rectified_coords_json={
+                        "bbox": cell.bbox_rectified,
+                        "polygon": cell.polygon_rectified,
+                        "dominant_bg_hex": cell.dominant_bg_hex,
+                        "glyph_count": cell.glyph_count,
+                        "is_empty_cell": cell.is_empty_cell,
+                    },
                     raw_ocr=ocr_res.raw_text,
                     accepted_value=None,  # Must remain unapproved until human review
                     confidence=ocr_res.confidence,
@@ -325,13 +414,20 @@ def process_page_digitization(
                 )
                 db.add(cell_row)
 
+                cand_payload = ocr_res.to_candidate_dicts()
+                if ocr_res.uncertainty_explanation:
+                    # Attach uncertainty metadata cleanly on observation recipe/candidates without altering schema
+                    recipe_str = f"{ocr_res.preprocessing_recipe} | uncertainty: {ocr_res.uncertainty_explanation}"[:250]
+                else:
+                    recipe_str = ocr_res.preprocessing_recipe[:250]
+
                 obs_row = CellObservation(
                     id=str(uuid.uuid4()),
                     matrix_cell_id=cell_id,
                     model_name=ocr_res.engine_name,
                     model_version=ocr_res.model_version,
-                    preprocessing_recipe=ocr_res.preprocessing_recipe,
-                    candidate_json=ocr_res.to_candidate_dicts(),
+                    preprocessing_recipe=recipe_str,
+                    candidate_json=cand_payload,
                     raw_text=ocr_res.raw_text,
                     confidence=ocr_res.confidence,
                     crop_uri=orig_crop_obj.uri,
@@ -343,7 +439,7 @@ def process_page_digitization(
                     {
                         "row_number": cell.row_number,
                         "column_number": cell.column_number,
-                        "bbox_json": cell.bbox,
+                        "bbox_json": cell.bbox_rectified,
                         "crop_uri": orig_crop_obj.uri,
                     }
                 )
@@ -374,10 +470,14 @@ def process_page_digitization(
                 columns=reconstructed.columns,
                 cells=cell_dicts_for_validation,
                 reversibility_ok=reconstructed.reversibility_ok,
-                irregular_spacing_warnings=reconstructed.warnings,
+                irregular_spacing_warnings=reconstructed.irregular_spacing_warnings,
             )
+            val_dict = report.to_dict()
+            val_dict["reconstruction_method"] = reconstructed.reconstruction_method
+            val_dict["glyph_clipping_rate"] = reconstructed.glyph_clipping_rate
+            val_dict["reversibility_max_error_px"] = reconstructed.reversibility_max_error_px
             matrix_row.validation_status = report.status
-            matrix_row.validation_json = report.to_dict()
+            matrix_row.validation_json = val_dict
 
             enqueue_graph_projection(
                 db,

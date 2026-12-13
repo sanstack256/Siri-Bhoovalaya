@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
+import { CheckCircle2, GitCompare, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Matrix, MatrixCell, MatrixValidation, MatrixVersion, Page } from "@/lib/types";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -26,6 +26,14 @@ function MatrixExplorerInner() {
   const [loading, setLoading] = useState(true);
   const [approving, setApproving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [editRows, setEditRows] = useState("");
+  const [editCols, setEditCols] = useState("");
+  const [versionDiff, setVersionDiff] = useState<{
+    v1: number;
+    v2: number;
+    changed_count: number;
+    diffs: Array<Record<string, unknown>>;
+  } | null>(null);
 
   const loadMatrices = useCallback(async () => {
     setLoading(true);
@@ -52,6 +60,8 @@ function MatrixExplorerInner() {
       api.getMatrixValidation(selectedMatrixId),
     ]);
     setMatrix(m);
+    setEditRows(String(m.rows));
+    setEditCols(String(m.columns));
     setVersions(vers);
     setValidation(val);
 
@@ -89,6 +99,56 @@ function MatrixExplorerInner() {
     } finally {
       setApproving(false);
     }
+  };
+
+  const handleReject = async () => {
+    if (!matrix) return;
+    const reason = window.prompt("Reason for rejecting this matrix reconstruction:");
+    if (!reason || !reason.trim()) return;
+    setApproving(true);
+    setNotice(null);
+    try {
+      const newVer = await api.rejectMatrix(matrix.id, "researcher", reason.trim());
+      setSelectedVersion(newVer.version_number);
+      setNotice(`Recorded rejection in immutable Version v${newVer.version_number}.`);
+      await loadSelectedMatrix();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Failed to reject matrix.");
+    } finally {
+      setApproving(false);
+    }
+  };
+
+  const handleUpdateDimensions = async () => {
+    if (!matrix) return;
+    const r = Number(editRows);
+    const c = Number(editCols);
+    if (!r || !c || r < 1 || c < 1) return;
+    setApproving(true);
+    setNotice(null);
+    try {
+      const newVer = await api.updateMatrixDimensions(matrix.id, {
+        rows: r,
+        columns: c,
+        reviewer_id: "researcher",
+        reason: `Dimensions adjusted to ${r}x${c} via Matrix Explorer (preserving existing 1-based cell coordinates)`,
+      });
+      setSelectedVersion(newVer.version_number);
+      setNotice(`Adjusted dimensions to ${r}×${c} in immutable Version v${newVer.version_number}.`);
+      await loadSelectedMatrix();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Failed to adjust dimensions.");
+    } finally {
+      setApproving(false);
+    }
+  };
+
+  const handleCompareVersions = async () => {
+    if (!matrix || versions.length < 2) return;
+    const v2 = selectedVersion ?? matrix.active_version;
+    const v1 = Math.max(1, v2 - 1);
+    const res = await api.compareMatrixVersions(matrix.id, v1, v2);
+    setVersionDiff(res);
   };
 
   return (
@@ -139,15 +199,65 @@ function MatrixExplorerInner() {
             Refresh
           </button>
           {matrix && (
-            <button
-              type="button"
-              disabled={approving}
-              onClick={handleApprove}
-              className="btn-accent btn-compact"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {approving ? "Approving…" : "Approve New Version"}
-            </button>
+            <>
+              <div className="flex items-center gap-1">
+                <input
+                  className="input-standard !w-[54px] text-[12px] font-mono-tech text-center"
+                  type="number"
+                  min={1}
+                  max={64}
+                  value={editRows}
+                  onChange={(e) => setEditRows(e.target.value)}
+                  title="Matrix rows"
+                />
+                <span className="text-[12px] text-[var(--text-secondary)]">×</span>
+                <input
+                  className="input-standard !w-[54px] text-[12px] font-mono-tech text-center"
+                  type="number"
+                  min={1}
+                  max={64}
+                  value={editCols}
+                  onChange={(e) => setEditCols(e.target.value)}
+                  title="Matrix columns"
+                />
+                <button
+                  type="button"
+                  disabled={approving}
+                  onClick={handleUpdateDimensions}
+                  className="btn-secondary btn-compact"
+                >
+                  Apply Dims
+                </button>
+              </div>
+              {versions.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={handleCompareVersions}
+                  className="btn-secondary btn-compact"
+                >
+                  <GitCompare className="w-3.5 h-3.5" />
+                  Diff Prev
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={approving}
+                onClick={handleReject}
+                className="btn-secondary btn-compact"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                Reject
+              </button>
+              <button
+                type="button"
+                disabled={approving}
+                onClick={handleApprove}
+                className="btn-accent btn-compact"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {approving ? "Approving…" : "Approve New Version"}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -155,6 +265,25 @@ function MatrixExplorerInner() {
       {notice && (
         <div className="panel-compact bg-[var(--brand-surface-light)] border-[var(--brand-border)] text-[var(--brand-text-deep)] text-[13px]">
           {notice}
+        </div>
+      )}
+
+      {versionDiff && (
+        <div className="panel-compact flex flex-col gap-2">
+          <div className="flex items-center justify-between text-[12px] font-semibold">
+            <span>
+              Version Comparison: v{versionDiff.v1} → v{versionDiff.v2} ({versionDiff.changed_count} cell differences)
+            </span>
+            <button type="button" onClick={() => setVersionDiff(null)} className="text-[var(--text-secondary)]">
+              Close
+            </button>
+          </div>
+          {versionDiff.diffs.slice(0, 12).map((d, idx) => (
+            <div key={idx} className="text-[11px] font-mono-tech text-[var(--text-secondary)]">
+              R{String(d.row_number)} C{String(d.column_number)}: {String(d.v1_value ?? "—")} ({String(d.v1_status)}) →{" "}
+              {String(d.v2_value ?? "—")} ({String(d.v2_status)})
+            </div>
+          ))}
         </div>
       )}
 
@@ -229,6 +358,8 @@ function MatrixExplorerInner() {
                       ? api.pageImageUrl(page.id, "processed")
                       : null
                   }
+                  colorAnalysisUrl={api.pageImageUrl(page.id, "color_analysis")}
+                  overlayUrl={api.pageImageUrl(page.id, "overlay")}
                   width={page.width}
                   height={page.height}
                   regions={page.regions}

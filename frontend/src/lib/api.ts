@@ -110,7 +110,14 @@ export const api = {
     }),
   pageImageUrl: (
     pageId: string,
-    variant: "original" | "processed" | "thumbnail" | "grayscale" | "thresholded" = "original"
+    variant:
+      | "original"
+      | "processed"
+      | "thumbnail"
+      | "grayscale"
+      | "thresholded"
+      | "color_analysis"
+      | "overlay" = "original"
   ) => `${API_BASE}/pages/${pageId}/image?variant=${variant}`,
 
   listMatrices: (params?: { page_id?: string; artifact_id?: string }) => {
@@ -178,6 +185,29 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reviewer_id: reviewerId, reason }),
     }),
+  rejectMatrix: (matrixId: string, reviewerId = "researcher", reason: string) =>
+    request<MatrixVersion>(`/matrices/${matrixId}/reject`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviewer_id: reviewerId, reason }),
+    }),
+  updateMatrixDimensions: (
+    matrixId: string,
+    payload: { rows: number; columns: number; reviewer_id?: string; reason?: string }
+  ) =>
+    request<MatrixVersion>(`/matrices/${matrixId}/dimensions`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  compareMatrixVersions: (matrixId: string, v1: number, v2: number) =>
+    request<{
+      matrix_id: string;
+      v1: number;
+      v2: number;
+      changed_count: number;
+      diffs: Array<Record<string, unknown>>;
+    }>(`/matrices/${matrixId}/versions/compare?v1=${v1}&v2=${v2}`),
   reprocessMatrix: (matrixId: string, cellIds?: string[]) =>
     request<{ job_id: string }>(`/matrices/${matrixId}/reprocess`, {
       method: "POST",

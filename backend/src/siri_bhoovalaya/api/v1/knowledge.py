@@ -1,6 +1,7 @@
 """Stage 2 Historical Knowledge Base REST API endpoints."""
 
 from datetime import datetime, timezone
+import os
 import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import func
@@ -12,20 +13,26 @@ from siri_bhoovalaya.db.knowledge_models import (
     Genre,
     GeoRegion,
     GlyphVariant,
+    Grapheme,
     HistoricalClaim,
     HistoricalPeriod,
     HistoricalWitness,
     KnowledgeRecordVersion,
     Language,
+    LanguageFamily,
     LanguageVariety,
     MulaVarna,
+    NumericPhoneticMapping,
     Passage,
     PhoneticRealization,
     PhoneticUnit,
     Script,
     ScriptCharacter,
+    ScriptFamily,
     SeedImportBatch,
     Source,
+    SymbolReferenceEntry,
+    SymbolReferenceTable,
 )
 from siri_bhoovalaya.db.models import GraphProjectionOutbox
 from siri_bhoovalaya.db.session import get_db
@@ -33,14 +40,24 @@ from siri_bhoovalaya.knowledge.graph.projections.postgres_to_graph import (
     enqueue_knowledge_projection,
     reconcile_all_graph_outbox,
 )
+from siri_bhoovalaya.knowledge.services.glyph_visual_comparison import (
+    compare_glyph_descriptors,
+    extract_glyph_visual_descriptor,
+)
+from siri_bhoovalaya.knowledge.services.hybrid_search import hybrid_historical_search
 from siri_bhoovalaya.knowledge.services.normalization import normalize_passage_text
 from siri_bhoovalaya.knowledge.services.qdrant_adapter import QdrantRetrievalAdapter
+from siri_bhoovalaya.knowledge.services.reference_1_64 import (
+    digitize_1_64_reference_from_pdf,
+    review_reference_entry_create_version,
+)
 from siri_bhoovalaya.knowledge.services.seed_import import (
     execute_idempotent_seed_import,
     load_default_seed_file,
     validate_seed_payload,
 )
 from siri_bhoovalaya.knowledge.services.validation import (
+    evaluate_chronological_compatibility,
     find_duplicate_language_candidates,
     find_duplicate_script_candidates,
     find_duplicate_source_candidates,
@@ -48,10 +65,13 @@ from siri_bhoovalaya.knowledge.services.validation import (
     validate_witness_dates,
 )
 from siri_bhoovalaya.schemas.knowledge import (
+    ChronologyEvaluateRequest,
     ClaimCreate,
     EvidenceCreate,
     GeoRegionCreate,
+    GlyphCompareRequest,
     GlyphVariantCreate,
+    GraphemeCreate,
     HistoricalPeriodCreate,
     HistoricalWitnessCreate,
     KnowledgeOverviewResponse,
@@ -59,9 +79,14 @@ from siri_bhoovalaya.schemas.knowledge import (
     LanguageUpdate,
     LanguageVarietyCreate,
     MulaVarnaCreate,
+    NumericPhoneticMappingCreate,
+    NumericPhoneticMappingReviewRequest,
+    NumericPhoneticMappingSupersedeRequest,
     PassageCreate,
     PhoneticRealizationCreate,
     PhoneticUnitCreate,
+    Reference64DigitizeRequest,
+    Reference64EntryReviewRequest,
     ReviewDecisionRequest,
     ScriptCharacterCreate,
     ScriptCreate,
@@ -137,8 +162,30 @@ def knowledge_overview(db: Session = Depends(get_db)) -> KnowledgeOverviewRespon
         scripts=db.query(func.count(Script.id)).scalar() or 0,
         script_characters=db.query(func.count(ScriptCharacter.id)).scalar() or 0,
         glyph_variants=db.query(func.count(GlyphVariant.id)).scalar() or 0,
+        graphemes=db.query(func.count(Grapheme.id)).scalar() or 0,
         phonetic_units=db.query(func.count(PhoneticUnit.id)).scalar() or 0,
         mula_varnas=db.query(func.count(MulaVarna.id)).scalar() or 0,
+        reference_64_entries=(
+            db.query(func.count(SymbolReferenceEntry.id))
+            .filter(SymbolReferenceEntry.is_current.is_(True))
+            .scalar()
+            or 0
+        ),
+        reference_64_approved=(
+            db.query(func.count(SymbolReferenceEntry.id))
+            .filter(
+                SymbolReferenceEntry.is_current.is_(True),
+                SymbolReferenceEntry.mapping_status == "APPROVED",
+            )
+            .scalar()
+            or 0
+        ),
+        numeric_mappings=(
+            db.query(func.count(NumericPhoneticMapping.id))
+            .filter(NumericPhoneticMapping.review_status != "SUPERSEDED")
+            .scalar()
+            or 0
+        ),
         historical_periods=db.query(func.count(HistoricalPeriod.id)).scalar() or 0,
         regions=db.query(func.count(GeoRegion.id)).scalar() or 0,
         historical_witnesses=db.query(func.count(HistoricalWitness.id)).scalar() or 0,
@@ -177,6 +224,11 @@ def create_language(payload: LanguageCreate, db: Session = Depends(get_db)) -> d
         earliest_attestation_max=payload.earliest_attestation_max,
         latest_attestation_min=payload.latest_attestation_min,
         latest_attestation_max=payload.latest_attestation_max,
+        literary_tradition=payload.literary_tradition,
+        phonological_inventory_json=payload.phonological_inventory_json,
+        morphological_features_json=payload.morphological_features_json,
+        grammatical_features_json=payload.grammatical_features_json,
+        vocabulary_notes_json=payload.vocabulary_notes_json,
         description=payload.description,
         status=payload.status,
         reviewer_status="DRAFT",
@@ -402,8 +454,17 @@ async def upload_glyph_variant_image(
         content_type=validated.detected_mime,
     )
     gv.glyph_image_uri = stored.uri
+    try:
+        gv.visual_features = extract_glyph_visual_descriptor(data)
+    except Exception:  # noqa: BLE001
+        pass
     db.commit()
-    return {"id": gv.id, "glyph_image_uri": stored.uri, "sha256": stored.sha256}
+    return {
+        "id": gv.id,
+        "glyph_image_uri": stored.uri,
+        "sha256": stored.sha256,
+        "visual_features": gv.visual_features,
+    }
 
 
 @router.get("/glyph-variants/{variant_id}/image")
@@ -481,6 +542,619 @@ def create_phonetic_realization(payload: PhoneticRealizationCreate, db: Session 
     return {"item": _row_dict(pr)}
 
 
+@router.get("/phonetic-realizations")
+def list_phonetic_realizations(
+    mula_varna_id: str | None = Query(default=None),
+    phonetic_unit_id: str | None = Query(default=None),
+    language_variety_id: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    q = db.query(PhoneticRealization)
+    if mula_varna_id:
+        q = q.filter(PhoneticRealization.mula_varna_id == mula_varna_id)
+    if phonetic_unit_id:
+        q = q.filter(PhoneticRealization.phonetic_unit_id == phonetic_unit_id)
+    if language_variety_id:
+        q = q.filter(PhoneticRealization.language_variety_id == language_variety_id)
+    items = q.order_by(PhoneticRealization.created_at.desc()).limit(200).all()
+    return {"items": [_row_dict(x) for x in items], "total": len(items)}
+
+
+# --- Language & Script Families ---
+@router.get("/language-families")
+def list_language_families(db: Session = Depends(get_db)) -> dict:
+    items = db.query(LanguageFamily).order_by(LanguageFamily.canonical_name.asc()).all()
+    return {"items": [_row_dict(x) for x in items], "total": len(items)}
+
+
+@router.get("/script-families")
+def list_script_families(db: Session = Depends(get_db)) -> dict:
+    items = db.query(ScriptFamily).order_by(ScriptFamily.canonical_name.asc()).all()
+    return {"items": [_row_dict(x) for x in items], "total": len(items)}
+
+
+# --- Graphemes (Concept D) ---
+@router.post("/graphemes", status_code=status.HTTP_201_CREATED)
+def create_grapheme(payload: GraphemeCreate, db: Session = Depends(get_db)) -> dict:
+    g = Grapheme(id=payload.id or str(uuid.uuid4()), **payload.model_dump(exclude={"id"}))
+    db.add(g)
+    db.flush()
+    _record_version(db, "Grapheme", g.id, 1, None, _row_dict(g), "DRAFT", reason="Initial creation")
+    db.commit()
+    db.refresh(g)
+    _invalidate_knowledge_cache()
+    return {"item": _row_dict(g)}
+
+
+@router.get("/graphemes")
+def list_graphemes(
+    script_id: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    q = db.query(Grapheme)
+    if script_id:
+        q = q.filter(Grapheme.script_id == script_id)
+    if search:
+        pat = f"%{search.strip()}%"
+        q = q.filter(Grapheme.canonical_symbol.ilike(pat) | Grapheme.unicode_sequence.ilike(pat))
+    items = q.order_by(Grapheme.canonical_symbol.asc()).limit(250).all()
+    return {"items": [_row_dict(x) for x in items], "total": len(items)}
+
+
+# --- 1–64 Numbered Symbol Reference Table (PDF Page 1 First-Class Artifact) ---
+def _resolve_default_reference_pdf_path(explicit_path: str | None) -> str:
+    if explicit_path and os.path.exists(explicit_path):
+        return explicit_path
+    candidates = [
+        "/app/data/reference/WhatsApp Image 2026-12-13 at 19.49.pdf",
+        os.path.abspath("data/reference/WhatsApp Image 2026-12-13 at 19.49.pdf"),
+        os.path.abspath("../data/reference/WhatsApp Image 2026-12-13 at 19.49.pdf"),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    raise HTTPException(
+        status_code=404,
+        detail="Supplied 69-page reference PDF not found in workspace or container mount.",
+    )
+
+
+@router.post("/reference-64/digitize", status_code=status.HTTP_201_CREATED)
+def digitize_reference_64(
+    payload: Reference64DigitizeRequest,
+    db: Session = Depends(get_db),
+) -> dict:
+    pdf_path = _resolve_default_reference_pdf_path(payload.pdf_path)
+    try:
+        table = digitize_1_64_reference_from_pdf(
+            db,
+            pdf_path,
+            pdf_page_index=payload.pdf_page_index,
+            render_dpi=payload.render_dpi,
+            reference_document_id=payload.reference_document_id,
+            artifact_id=payload.artifact_id,
+            page_id=payload.page_id,
+            force_reprocess=payload.force_reprocess,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    entries = (
+        db.query(SymbolReferenceEntry)
+        .filter(
+            SymbolReferenceEntry.table_id == table.id,
+            SymbolReferenceEntry.is_current.is_(True),
+        )
+        .order_by(SymbolReferenceEntry.numeric_value.asc())
+        .all()
+    )
+    status_counts: dict[str, int] = {}
+    for e in entries:
+        status_counts[e.mapping_status] = status_counts.get(e.mapping_status, 0) + 1
+    _invalidate_knowledge_cache()
+    return {
+        "table": _row_dict(table),
+        "entry_count": len(entries),
+        "status_summary": status_counts,
+    }
+
+
+@router.get("/reference-64/tables")
+def list_reference_64_tables(db: Session = Depends(get_db)) -> dict:
+    tables = db.query(SymbolReferenceTable).order_by(SymbolReferenceTable.created_at.desc()).all()
+    return {"items": [_row_dict(t) for t in tables], "total": len(tables)}
+
+
+@router.get("/reference-64/tables/{table_id}/image")
+def get_reference_64_table_image(
+    table_id: str,
+    variant: str = Query(default="overlay", pattern="^(original|overlay)$"),
+    db: Session = Depends(get_db),
+) -> Response:
+    table = db.query(SymbolReferenceTable).filter(SymbolReferenceTable.id == table_id).first()
+    if table is None:
+        raise HTTPException(status_code=404, detail="1–64 reference table not found.")
+    uri = table.overlay_image_uri if variant == "overlay" else table.page_image_uri
+    if not uri:
+        raise HTTPException(status_code=404, detail=f"Table image variant '{variant}' unavailable.")
+    data = get_storage().get_bytes(uri)
+    return Response(content=data, media_type="image/png")
+
+
+@router.get("/reference-64/entries")
+def list_reference_64_entries(
+    table_id: str | None = Query(default=None),
+    mapping_status: str | None = Query(default=None),
+    include_history: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> dict:
+    target_table = None
+    if table_id:
+        target_table = db.query(SymbolReferenceTable).filter(SymbolReferenceTable.id == table_id).first()
+    else:
+        target_table = (
+            db.query(SymbolReferenceTable)
+            .order_by(SymbolReferenceTable.created_at.desc())
+            .first()
+        )
+    if target_table is None:
+        return {"table": None, "items": [], "total": 0, "status_summary": {}}
+
+    q = db.query(SymbolReferenceEntry).filter(SymbolReferenceEntry.table_id == target_table.id)
+    if not include_history:
+        q = q.filter(SymbolReferenceEntry.is_current.is_(True))
+    if mapping_status:
+        q = q.filter(SymbolReferenceEntry.mapping_status == mapping_status)
+    items = q.order_by(SymbolReferenceEntry.numeric_value.asc(), SymbolReferenceEntry.version.desc()).all()
+
+    all_current = (
+        db.query(SymbolReferenceEntry)
+        .filter(
+            SymbolReferenceEntry.table_id == target_table.id,
+            SymbolReferenceEntry.is_current.is_(True),
+        )
+        .all()
+    )
+    summary: dict[str, int] = {}
+    for row in all_current:
+        summary[row.mapping_status] = summary.get(row.mapping_status, 0) + 1
+
+    return {
+        "table": _row_dict(target_table),
+        "items": [_row_dict(x) for x in items],
+        "total": len(items),
+        "status_summary": summary,
+    }
+
+
+@router.get("/reference-64/entries/{entry_id}")
+def get_reference_64_entry(entry_id: str, db: Session = Depends(get_db)) -> dict:
+    entry = db.query(SymbolReferenceEntry).filter(SymbolReferenceEntry.id == entry_id).first()
+    if entry is None:
+        raise HTTPException(status_code=404, detail="1–64 reference entry not found.")
+    history = (
+        db.query(SymbolReferenceEntry)
+        .filter(
+            SymbolReferenceEntry.table_id == entry.table_id,
+            SymbolReferenceEntry.numeric_value == entry.numeric_value,
+        )
+        .order_by(SymbolReferenceEntry.version.desc())
+        .all()
+    )
+    linked_mappings = (
+        db.query(NumericPhoneticMapping)
+        .filter(NumericPhoneticMapping.numeric_value == entry.numeric_value)
+        .order_by(NumericPhoneticMapping.version.desc())
+        .all()
+    )
+    return {
+        "item": _row_dict(entry),
+        "version_history": [_row_dict(h) for h in history],
+        "numeric_mappings": [_row_dict(m) for m in linked_mappings],
+    }
+
+
+@router.get("/reference-64/entries/{entry_id}/crop")
+def get_reference_64_entry_crop(
+    entry_id: str,
+    variant: str = Query(default="glyph", pattern="^(glyph|enhanced|pair)$"),
+    db: Session = Depends(get_db),
+) -> Response:
+    entry = db.query(SymbolReferenceEntry).filter(SymbolReferenceEntry.id == entry_id).first()
+    if entry is None:
+        raise HTTPException(status_code=404, detail="1–64 reference entry not found.")
+    uri = {
+        "glyph": entry.glyph_crop_uri,
+        "enhanced": entry.enhanced_crop_uri,
+        "pair": entry.pair_crop_uri,
+    }.get(variant)
+    if not uri:
+        raise HTTPException(status_code=404, detail=f"Crop variant '{variant}' unavailable for this entry.")
+    data = get_storage().get_bytes(uri)
+    return Response(content=data, media_type="image/png")
+
+
+@router.post("/reference-64/entries/{entry_id}/review")
+def review_reference_64_entry(
+    entry_id: str,
+    payload: Reference64EntryReviewRequest,
+    db: Session = Depends(get_db),
+) -> dict:
+    try:
+        new_entry = review_reference_entry_create_version(
+            db,
+            entry_id,
+            mapping_status=payload.mapping_status,
+            reviewer_id=payload.reviewer_id,
+            human_transcription=payload.human_transcription,
+            phonetic_interpretation=payload.phonetic_interpretation,
+            alternative_interpretations=payload.alternative_interpretations,
+            script_id=payload.script_id,
+            grapheme_id=payload.grapheme_id,
+            script_character_id=payload.script_character_id,
+            phonetic_unit_id=payload.phonetic_unit_id,
+            mula_varna_id=payload.mula_varna_id,
+            source_evidence=payload.source_evidence,
+            review_notes=payload.review_notes,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _invalidate_knowledge_cache()
+    return {"item": _row_dict(new_entry), "superseded_entry_id": entry_id}
+
+
+# --- 9-Layer Versioned Numeric -> Phonetic / Mula-Varna / Grapheme Mappings ---
+@router.post("/numeric-mappings", status_code=status.HTTP_201_CREATED)
+def create_numeric_phonetic_mapping(
+    payload: NumericPhoneticMappingCreate,
+    db: Session = Depends(get_db),
+) -> dict:
+    mapping = NumericPhoneticMapping(
+        id=payload.id or str(uuid.uuid4()),
+        **payload.model_dump(exclude={"id"}),
+        review_status="UNRESOLVED",
+        version=1,
+    )
+    db.add(mapping)
+    db.flush()
+    _record_version(
+        db, "NumericPhoneticMapping", mapping.id, 1, None, _row_dict(mapping), "UNRESOLVED", reason="Initial mapping"
+    )
+    db.commit()
+    db.refresh(mapping)
+    _invalidate_knowledge_cache()
+    return {"item": _row_dict(mapping)}
+
+
+@router.get("/numeric-mappings")
+def list_numeric_phonetic_mappings(
+    numeric_value: int | None = Query(default=None, ge=1),
+    mapping_type: str | None = Query(default=None),
+    review_status: str | None = Query(default=None),
+    include_superseded: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> dict:
+    q = db.query(NumericPhoneticMapping)
+    if numeric_value is not None:
+        q = q.filter(NumericPhoneticMapping.numeric_value == numeric_value)
+    if mapping_type:
+        q = q.filter(NumericPhoneticMapping.mapping_type == mapping_type)
+    if review_status:
+        q = q.filter(NumericPhoneticMapping.review_status == review_status)
+    elif not include_superseded:
+        q = q.filter(NumericPhoneticMapping.review_status != "SUPERSEDED")
+    items = (
+        q.order_by(NumericPhoneticMapping.numeric_value.asc(), NumericPhoneticMapping.version.desc())
+        .limit(300)
+        .all()
+    )
+    return {"items": [_row_dict(x) for x in items], "total": len(items)}
+
+
+@router.post("/numeric-mappings/{mapping_id}/supersede", status_code=status.HTTP_201_CREATED)
+def supersede_numeric_phonetic_mapping(
+    mapping_id: str,
+    payload: NumericPhoneticMappingSupersedeRequest,
+    db: Session = Depends(get_db),
+) -> dict:
+    prev = db.query(NumericPhoneticMapping).filter(NumericPhoneticMapping.id == mapping_id).first()
+    if prev is None:
+        raise HTTPException(status_code=404, detail="Numeric-phonetic mapping not found.")
+    new_id = str(uuid.uuid4())
+    new_ver = prev.version + 1
+    new_mapping = NumericPhoneticMapping(
+        id=new_id,
+        numeric_value=prev.numeric_value,
+        reference_entry_id=prev.reference_entry_id,
+        mula_varna_id=payload.mula_varna_id if payload.mula_varna_id is not None else prev.mula_varna_id,
+        phonetic_unit_id=payload.phonetic_unit_id if payload.phonetic_unit_id is not None else prev.phonetic_unit_id,
+        grapheme_id=payload.grapheme_id if payload.grapheme_id is not None else prev.grapheme_id,
+        script_character_id=(
+            payload.script_character_id if payload.script_character_id is not None else prev.script_character_id
+        ),
+        glyph_variant_id=payload.glyph_variant_id if payload.glyph_variant_id is not None else prev.glyph_variant_id,
+        language_variety_id=(
+            payload.language_variety_id if payload.language_variety_id is not None else prev.language_variety_id
+        ),
+        transliteration=payload.transliteration if payload.transliteration is not None else prev.transliteration,
+        orthographic_representation=(
+            payload.orthographic_representation
+            if payload.orthographic_representation is not None
+            else prev.orthographic_representation
+        ),
+        mapping_type=payload.mapping_type or prev.mapping_type,
+        applicable_context=(
+            payload.applicable_context if payload.applicable_context is not None else prev.applicable_context
+        ),
+        source_id=payload.source_id if payload.source_id is not None else prev.source_id,
+        evidence_passage_id=(
+            payload.evidence_passage_id if payload.evidence_passage_id is not None else prev.evidence_passage_id
+        ),
+        page_or_folio=payload.page_or_folio if payload.page_or_folio is not None else prev.page_or_folio,
+        historical_period_id=(
+            payload.historical_period_id if payload.historical_period_id is not None else prev.historical_period_id
+        ),
+        confidence=payload.confidence if payload.confidence is not None else prev.confidence,
+        confidence_methodology=(
+            payload.confidence_methodology
+            if payload.confidence_methodology is not None
+            else prev.confidence_methodology
+        ),
+        review_status="HUMAN_REVIEWED",
+        version=new_ver,
+        supersedes_mapping_id=prev.id,
+        reviewer_id=payload.reviewer_id,
+        notes=payload.notes if payload.notes is not None else prev.notes,
+    )
+    prev_snap = _row_dict(prev)
+    prev.review_status = "SUPERSEDED"
+    db.add(new_mapping)
+    db.flush()
+    _record_version(
+        db,
+        "NumericPhoneticMapping",
+        new_mapping.id,
+        new_ver,
+        prev_snap,
+        _row_dict(new_mapping),
+        "HUMAN_REVIEWED",
+        editor_id=payload.reviewer_id,
+        reason=payload.notes or f"Superseded mapping {prev.id} (v{prev.version})",
+    )
+    db.commit()
+    db.refresh(new_mapping)
+    _invalidate_knowledge_cache()
+    return {"item": _row_dict(new_mapping), "superseded_mapping_id": prev.id}
+
+
+@router.post("/numeric-mappings/{mapping_id}/review")
+def review_numeric_phonetic_mapping(
+    mapping_id: str,
+    payload: NumericPhoneticMappingReviewRequest,
+    db: Session = Depends(get_db),
+) -> dict:
+    m = db.query(NumericPhoneticMapping).filter(NumericPhoneticMapping.id == mapping_id).first()
+    if m is None:
+        raise HTTPException(status_code=404, detail="Numeric-phonetic mapping not found.")
+    if payload.review_status == "APPROVED":
+        has_source = bool(m.source_id or m.evidence_passage_id or m.reference_entry_id)
+        if not has_source:
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot approve a numeric-phonetic mapping without traceable source evidence (source_id, evidence_passage_id, or reference_entry_id).",
+            )
+        has_target = any(
+            [
+                m.mula_varna_id,
+                m.phonetic_unit_id,
+                m.grapheme_id,
+                m.script_character_id,
+                m.transliteration,
+                m.orthographic_representation,
+            ]
+        )
+        if not has_target:
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot approve an empty numeric-phonetic mapping; link at least one phonetic/symbolic interpretation.",
+            )
+    prev = _row_dict(m)
+    m.review_status = payload.review_status
+    m.reviewer_id = payload.reviewer_id
+    db.flush()
+    _record_version(
+        db,
+        "NumericPhoneticMapping",
+        m.id,
+        m.version,
+        prev,
+        _row_dict(m),
+        payload.review_status,
+        editor_id=payload.reviewer_id,
+        reason=payload.reason,
+    )
+    if payload.review_status == "APPROVED":
+        enqueue_knowledge_projection(
+            db=db,
+            entity_type="NumericPhoneticMapping",
+            entity_id=m.id,
+            operation="K_UPSERT_NUMERIC_MAPPING",
+            payload=_build_projection_payload("NumericPhoneticMapping", m),
+            reviewer_status="APPROVED",
+        )
+    db.commit()
+    sync_res = reconcile_all_graph_outbox(db, batch_size=50)
+    _invalidate_knowledge_cache()
+    return {"item": _row_dict(m), "graph_sync": sync_res}
+
+
+# --- CV Visual Glyph Comparison & Similar Exemplar Retrieval ---
+def _load_glyph_entity(db: Session, entity_type: str, entity_id: str) -> tuple[dict, bytes | None, dict]:
+    storage = get_storage()
+    if entity_type == "reference_entry":
+        e = db.query(SymbolReferenceEntry).filter(SymbolReferenceEntry.id == entity_id).first()
+        if e is None:
+            raise HTTPException(status_code=404, detail=f"SymbolReferenceEntry {entity_id} not found.")
+        img_bytes = storage.get_bytes(e.glyph_crop_uri) if e.glyph_crop_uri else None
+        desc = e.visual_descriptor_json
+        if not desc and img_bytes:
+            desc = extract_glyph_visual_descriptor(img_bytes)
+            e.visual_descriptor_json = desc
+            db.commit()
+        meta = {
+            "entity_type": "reference_entry",
+            "id": e.id,
+            "label": f"1–64 #{e.numeric_value} ({e.human_transcription or e.raw_ocr or 'unreviewed'})",
+            "numeric_value": e.numeric_value,
+            "mapping_status": e.mapping_status,
+            "image_url": f"/api/v1/knowledge/reference-64/entries/{e.id}/crop?variant=glyph",
+        }
+        return desc or {"is_empty": True}, img_bytes, meta
+
+    gv = db.query(GlyphVariant).filter(GlyphVariant.id == entity_id).first()
+    if gv is None:
+        raise HTTPException(status_code=404, detail=f"GlyphVariant {entity_id} not found.")
+    img_bytes = storage.get_bytes(gv.glyph_image_uri) if gv.glyph_image_uri else None
+    desc = gv.visual_features
+    if not desc and img_bytes:
+        desc = extract_glyph_visual_descriptor(img_bytes)
+        gv.visual_features = desc
+        db.commit()
+    meta = {
+        "entity_type": "glyph_variant",
+        "id": gv.id,
+        "label": f"GlyphVariant {gv.variant_type} ({gv.shape_description or gv.id[:8]})",
+        "script_character_id": gv.script_character_id,
+        "review_status": gv.review_status,
+        "image_url": f"/api/v1/knowledge/glyph-variants/{gv.id}/image" if gv.glyph_image_uri else None,
+    }
+    return desc or {"is_empty": True}, img_bytes, meta
+
+
+@router.post("/glyphs/compare")
+def compare_two_glyphs(payload: GlyphCompareRequest, db: Session = Depends(get_db)) -> dict:
+    desc_a, bytes_a, meta_a = _load_glyph_entity(db, payload.entity_a_type, payload.entity_a_id)
+    desc_b, bytes_b, meta_b = _load_glyph_entity(db, payload.entity_b_type, payload.entity_b_id)
+    comparison = compare_glyph_descriptors(desc_a, desc_b, image_bytes_a=bytes_a, image_bytes_b=bytes_b)
+    return {
+        "glyph_a": meta_a,
+        "glyph_b": meta_b,
+        "comparison": comparison,
+    }
+
+
+@router.get("/glyphs/{entity_type}/{entity_id}/similar")
+def find_visually_similar_glyphs(
+    entity_type: str,
+    entity_id: str,
+    top_k: int = Query(default=8, ge=1, le=30),
+    db: Session = Depends(get_db),
+) -> dict:
+    if entity_type not in ("reference_entry", "glyph_variant"):
+        raise HTTPException(status_code=400, detail="entity_type must be 'reference_entry' or 'glyph_variant'.")
+    target_desc, _, target_meta = _load_glyph_entity(db, entity_type, entity_id)
+    candidates: list[dict] = []
+
+    for e in (
+        db.query(SymbolReferenceEntry)
+        .filter(
+            SymbolReferenceEntry.is_current.is_(True),
+            SymbolReferenceEntry.visual_descriptor_json.is_not(None),
+        )
+        .all()
+    ):
+        if entity_type == "reference_entry" and e.id == entity_id:
+            continue
+        comp = compare_glyph_descriptors(target_desc, e.visual_descriptor_json or {})
+        candidates.append(
+            {
+                "entity_type": "reference_entry",
+                "id": e.id,
+                "label": f"1–64 #{e.numeric_value} ({e.human_transcription or e.raw_ocr or 'unreviewed'})",
+                "numeric_value": e.numeric_value,
+                "image_url": f"/api/v1/knowledge/reference-64/entries/{e.id}/crop?variant=glyph",
+                **comp,
+            }
+        )
+
+    for gv in db.query(GlyphVariant).filter(GlyphVariant.visual_features.is_not(None)).all():
+        if entity_type == "glyph_variant" and gv.id == entity_id:
+            continue
+        comp = compare_glyph_descriptors(target_desc, gv.visual_features or {})
+        candidates.append(
+            {
+                "entity_type": "glyph_variant",
+                "id": gv.id,
+                "label": f"GlyphVariant {gv.variant_type} ({gv.shape_description or gv.id[:8]})",
+                "script_character_id": gv.script_character_id,
+                "image_url": f"/api/v1/knowledge/glyph-variants/{gv.id}/image" if gv.glyph_image_uri else None,
+                **comp,
+            }
+        )
+
+    candidates.sort(key=lambda x: x["overall_visual_similarity"], reverse=True)
+    return {
+        "target": target_meta,
+        "matches": candidates[:top_k],
+        "palaeographic_caution": (
+            "Visual matches are ranked by shape, spatial structure, and stroke topology only. "
+            "Visual similarity does NOT prove historical script descent or phonetic equivalence."
+        ),
+    }
+
+
+# --- Chronology Compatibility Evaluation ---
+@router.post("/chronology/evaluate")
+def evaluate_chronology(payload: ChronologyEvaluateRequest) -> dict:
+    return evaluate_chronological_compatibility(
+        payload.period_a_min,
+        payload.period_a_max,
+        payload.period_b_min,
+        payload.period_b_max,
+        label_a=payload.label_a,
+        label_b=payload.label_b,
+    )
+
+
+# --- Hybrid Historical Research & Search ---
+@router.get("/search")
+def search_historical_knowledge(
+    q: str = Query(..., min_length=1),
+    match_mode: str = Query(
+        default="all",
+        pattern="^(all|exact|normalized|transliteration|phonetic|script_character|vocabulary)$",
+    ),
+    language_id: str | None = Query(default=None),
+    script_id: str | None = Query(default=None),
+    period_min: int | None = Query(default=None),
+    period_max: int | None = Query(default=None),
+    region_id: str | None = Query(default=None),
+    source_id: str | None = Query(default=None),
+    source_category: str | None = Query(default=None),
+    review_status: str | None = Query(default=None),
+    include_graph: bool = Query(default=True),
+    limit: int = Query(default=40, ge=1, le=150),
+    db: Session = Depends(get_db),
+) -> dict:
+    return hybrid_historical_search(
+        db,
+        query=q,
+        match_mode=match_mode,
+        language_id=language_id,
+        script_id=script_id,
+        period_min=period_min,
+        period_max=period_max,
+        region_id=region_id,
+        source_id=source_id,
+        source_category=source_category,
+        review_status=review_status,
+        include_graph=include_graph,
+        limit=limit,
+    )
+
+
 # --- Historical Periods, Regions, Genres ---
 @router.post("/periods", status_code=status.HTTP_201_CREATED)
 def create_period(payload: HistoricalPeriodCreate, db: Session = Depends(get_db)) -> dict:
@@ -537,6 +1211,7 @@ def create_source(payload: SourceCreate, db: Session = Depends(get_db)) -> dict:
 def list_sources(
     search: str | None = Query(default=None),
     source_quality: str | None = Query(default=None),
+    source_category: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -547,6 +1222,8 @@ def list_sources(
         q = q.filter(Source.title.ilike(pat) | Source.author.ilike(pat))
     if source_quality:
         q = q.filter(Source.source_quality == source_quality)
+    if source_category:
+        q = q.filter(Source.source_category == source_category)
     total = q.count()
     items = q.order_by(Source.created_at.desc()).offset(offset).limit(limit).all()
     return {"items": [_row_dict(x) for x in items], "total": total, "limit": limit, "offset": offset}
@@ -571,6 +1248,12 @@ def create_witness(payload: HistoricalWitnessCreate, db: Session = Depends(get_d
         payload.manuscript_date_max,
         payload.edition_date_min,
         payload.edition_date_max,
+        insc_min=payload.inscription_date_min,
+        insc_max=payload.inscription_date_max,
+        pub_min=payload.publication_date_min,
+        pub_max=payload.publication_date_max,
+        comm_min=payload.commentary_date_min,
+        comm_max=payload.commentary_date_max,
     )
     if not date_check["valid"]:
         raise HTTPException(status_code=400, detail="; ".join(date_check["errors"]))
@@ -751,6 +1434,8 @@ _ENTITY_MODEL_MAP = {
     "PhoneticUnit": (PhoneticUnit, "review_status", "K_UPSERT_PHONETIC_UNIT"),
     "MulaVarna": (MulaVarna, "review_status", "K_UPSERT_MULA_VARNA"),
     "PhoneticRealization": (PhoneticRealization, "review_status", "K_UPSERT_PHONETIC_REALIZATION"),
+    "Grapheme": (Grapheme, "reviewer_status", "K_UPSERT_GRAPHEME"),
+    "NumericPhoneticMapping": (NumericPhoneticMapping, "review_status", "K_UPSERT_NUMERIC_MAPPING"),
     "HistoricalPeriod": (HistoricalPeriod, "reviewer_status", "K_UPSERT_PERIOD"),
     "Region": (GeoRegion, "reviewer_status", "K_UPSERT_REGION"),
     "Source": (Source, "verification_status", "K_UPSERT_SOURCE"),
@@ -815,8 +1500,39 @@ def _build_projection_payload(entity_type: str, obj) -> dict:
         return {
             "id": obj.id, "mula_varna_id": obj.mula_varna_id,
             "phonetic_unit_id": obj.phonetic_unit_id, "script_character_id": obj.script_character_id,
+            "language_variety_id": obj.language_variety_id,
             "source_id": obj.source_id, "mapping_version": obj.mapping_version,
             "confidence": obj.confidence, "review_status": obj.review_status,
+        }
+    if entity_type == "Grapheme":
+        return {
+            "id": obj.id,
+            "canonical_symbol": obj.canonical_symbol,
+            "script_id": obj.script_id,
+            "unicode_sequence": obj.unicode_sequence,
+            "grapheme_category": obj.grapheme_category,
+            "reviewer_status": obj.reviewer_status,
+        }
+    if entity_type == "NumericPhoneticMapping":
+        return {
+            "id": obj.id,
+            "numeric_value": obj.numeric_value,
+            "mapping_type": obj.mapping_type,
+            "reference_entry_id": obj.reference_entry_id,
+            "mula_varna_id": obj.mula_varna_id,
+            "phonetic_unit_id": obj.phonetic_unit_id,
+            "grapheme_id": obj.grapheme_id,
+            "script_character_id": obj.script_character_id,
+            "glyph_variant_id": obj.glyph_variant_id,
+            "language_variety_id": obj.language_variety_id,
+            "transliteration": obj.transliteration,
+            "orthographic_representation": obj.orthographic_representation,
+            "source_id": obj.source_id,
+            "historical_period_id": obj.historical_period_id,
+            "supersedes_mapping_id": obj.supersedes_mapping_id,
+            "version": obj.version,
+            "reviewer_id": obj.reviewer_id,
+            "review_status": obj.review_status,
         }
     if entity_type == "HistoricalPeriod":
         return {
@@ -835,8 +1551,8 @@ def _build_projection_payload(entity_type: str, obj) -> dict:
         return {
             "id": obj.id, "title": obj.title, "source_type": obj.source_type,
             "author": obj.author, "publication_year": obj.publication_year,
-            "source_quality": obj.source_quality, "licence": obj.licence,
-            "verification_status": obj.verification_status,
+            "source_quality": obj.source_quality, "source_category": obj.source_category,
+            "licence": obj.licence, "verification_status": obj.verification_status,
         }
     if entity_type == "HistoricalWitness":
         return {
@@ -888,6 +1604,13 @@ def review_knowledge_record(
     obj = db.query(model_cls).filter(model_cls.id == entity_id).first()
     if obj is None:
         raise HTTPException(status_code=404, detail=f"{entity_type} not found.")
+
+    if entity_type == "NumericPhoneticMapping" and payload.reviewer_status == "APPROVED":
+        if not (obj.source_id or obj.evidence_passage_id or obj.reference_entry_id):
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot approve a NumericPhoneticMapping without traceable source evidence.",
+            )
 
     prev = _row_dict(obj)
     setattr(obj, status_attr, payload.reviewer_status)
