@@ -72,7 +72,11 @@ def run_gold_dataset_evaluation(db: Session) -> dict:
     """
     # Load gold dataset manifest if mounted
     manifest = None
-    for cand in ("/app/golden_dataset/manifest.json", "golden_dataset/manifest.json"):
+    for cand in (
+        "/app/golden_dataset/manifest.json",
+        "../golden_dataset/manifest.json",
+        "golden_dataset/manifest.json",
+    ):
         if os.path.exists(cand):
             with open(cand, encoding="utf-8") as f:
                 manifest = json.load(f)

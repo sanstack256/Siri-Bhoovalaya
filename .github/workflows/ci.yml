@@ -46,32 +46,35 @@ jobs:
         env:
           REDIS_ARGS: "--requirepass ci_falkordb_password"
         ports: ["6380:6379"]
-      redis:
-        image: redis:7.4.2-alpine
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
-      minio:
-        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-        env:
-          MINIO_ROOT_USER: ci_minio_access
-          MINIO_ROOT_PASSWORD: ci_minio_secret_key
-        ports: ["9000:9000"]
-        options: >-
-          --entrypoint ""
     steps:
       - uses: actions/checkout@v4
+      - name: Start Redis & MinIO Services
+        run: |
+          docker run -d --name ci-redis -p 6379:6379 \
+            redis:7.4.2-alpine redis-server --requirepass ci_redis_password
+          docker run -d --name ci-minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=ci_minio_access \
+            -e MINIO_ROOT_PASSWORD=ci_minio_secret_key \
+            pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
+          for i in $(seq 1 30); do
+            if docker exec ci-redis redis-cli -a ci_redis_password ping 2>/dev/null | grep -q PONG && \
+               curl -sf http://localhost:9000/minio/health/live >/dev/null 2>&1; then
+              echo "Redis and MinIO are healthy"
+              break
+            fi
+            sleep 1
+          done
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install System OCR & OpenCV Deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-kan libgl1
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-kan libgl1 libglib2.0-0
       - name: Install Backend Package
         working-directory: backend
         run: pip install ".[dev]"
-      - name: Run Migrations & Unit/Adversarial Tests
+      - name: Run Migrations & Full Stage 1-5 Test Suite
         working-directory: backend
         env:
           POSTGRES_HOST: localhost
@@ -84,10 +87,13 @@ jobs:
           FALKORDB_PASSWORD: ci_falkordb_password
           REDIS_HOST: localhost
           REDIS_PORT: 6379
-          REDIS_PASSWORD: ""
+          REDIS_PASSWORD: ci_redis_password
+          MINIO_ENDPOINT: localhost:9000
+          MINIO_ACCESS_KEY: ci_minio_access
+          MINIO_SECRET_KEY: ci_minio_secret_key
         run: |
           alembic upgrade head
-          pytest -v tests/unit tests/adversarial
+          pytest -v
 
   frontend-build-and-test:
     name: Frontend Typecheck, Vitest & Production Build

@@ -356,7 +356,9 @@ def execute_idempotent_seed_import(
 def load_default_seed_file() -> dict:
     candidates = [
         Path("/app/data/seed/stage2_initial_catalogue.json"),
-        Path(__file__).resolve().parents[4] / "data" / "seed" / "stage2_initial_catalogue.json",
+        Path("../data/seed/stage2_initial_catalogue.json"),
+        Path("data/seed/stage2_initial_catalogue.json"),
+        Path(__file__).resolve().parents[5] / "data" / "seed" / "stage2_initial_catalogue.json",
     ]
     for path in candidates:
         if path.exists():

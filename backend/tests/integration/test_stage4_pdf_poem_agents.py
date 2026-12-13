@@ -48,6 +48,7 @@ from siri_bhoovalaya.storage.minio_adapter import get_storage
 EXPECTED_SHA256 = "44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023"
 PDF_CANDIDATE_PATHS = [
     "/app/data/reference/WhatsApp Image 2026-12-13 at 19.49.pdf",
+    "../data/reference/WhatsApp Image 2026-12-13 at 19.49.pdf",
     "data/reference/WhatsApp Image 2026-12-13 at 19.49.pdf",
 ]
 
