@@ -51,6 +51,7 @@ from siri_bhoovalaya.stage4.poem_corpus import (
     review_poem_verse,
     search_poems,
 )
+from siri_bhoovalaya.stage4.providers import get_model_registry_status, probe_configured_provider
 from siri_bhoovalaya.storage.minio_adapter import get_storage
 
 router = APIRouter(tags=["Stage 4 — PDF, Poem, Research & Verification"])
@@ -123,13 +124,31 @@ class CreateResearchWorkflowRequest(BaseModel):
     matrix_exemplar_id: str | None = None
     decode_run_id: str | None = None
     poem_document_id: str | None = None
+    position_id: str | None = None
+    matrix_version_id: str | None = None
+    bandha_version_id: str | None = None
+    mapping_version_id: str | None = None
+    use_stage2_mappings: bool = False
+    composition_rule_version_id: str | None = None
+    chapter_key_id: str | None = None
+    submatrix_key_id: str | None = None
+    bandha_params: dict | None = None
     candidate_query_override: str | None = None
     created_by: str = Field(default="researcher")
     budget_config: dict | None = None
     include_synthetic_poems: bool = False
     flag_post_hoc_revision: bool = False
     extra_assumptions: list[str] | None = None
+    pause_after_step: str | None = None
+    run_async: bool = False
     reconcile_graph: bool = True
+
+
+class WorkflowLifecycleActionRequest(BaseModel):
+    actor: str = Field(default="researcher", min_length=1)
+    reason: str | None = None
+    human_guidance: str | None = None
+    from_step: str | None = None
 
 
 class RecordDecisionRequest(BaseModel):
@@ -541,6 +560,18 @@ def api_list_research_workflows(
     return {"items": items, "total": total}
 
 
+@router.get("/models/status")
+def api_models_status():
+    """Return provider-independent LLM status and per-agent routing without exposing secrets."""
+    return get_model_registry_status()
+
+
+@router.post("/models/probe")
+def api_models_probe():
+    """Actively probe the configured external LLM provider endpoint."""
+    return probe_configured_provider()
+
+
 @router.post("/research/workflows", status_code=201)
 def api_create_research_workflow(body: CreateResearchWorkflowRequest, db: Session = Depends(get_db)):
     orch = ResearchWorkflowOrchestrator(db)
@@ -551,20 +582,126 @@ def api_create_research_workflow(body: CreateResearchWorkflowRequest, db: Sessio
             matrix_exemplar_id=body.matrix_exemplar_id,
             decode_run_id=body.decode_run_id,
             poem_document_id=body.poem_document_id,
+            position_id=body.position_id,
+            matrix_version_id=body.matrix_version_id,
+            bandha_version_id=body.bandha_version_id,
+            mapping_version_id=body.mapping_version_id,
+            use_stage2_mappings=body.use_stage2_mappings,
+            composition_rule_version_id=body.composition_rule_version_id,
+            chapter_key_id=body.chapter_key_id,
+            submatrix_key_id=body.submatrix_key_id,
+            bandha_params=body.bandha_params,
             candidate_query_override=body.candidate_query_override,
             created_by=body.created_by,
             budget_config=body.budget_config,
             include_synthetic_poems=body.include_synthetic_poems,
             flag_post_hoc_revision=body.flag_post_hoc_revision,
             extra_assumptions=body.extra_assumptions,
+            pause_after_step="PLAN_CREATED" if body.run_async else body.pause_after_step,
         )
-        if body.reconcile_graph:
+        if body.run_async:
+            from siri_bhoovalaya.workers.tasks import run_research_workflow_task
+
+            async_res = run_research_workflow_task.delay(wf.id, "PHASE_A_PERCEPTION")
+            wf.celery_task_id = async_res.id
+            db.commit()
+            db.refresh(wf)
+        elif body.reconcile_graph:
             reconcile_all_graph_outbox(db, batch_size=200)
         return {"item": _row_dict(wf)}
     except BudgetExceededError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except PermissionDeniedToolError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.post("/investigations", status_code=201)
+def api_launch_investigation(body: CreateResearchWorkflowRequest, db: Session = Depends(get_db)):
+    """Direct Section 14 position/matrix/Bandha/research-question investigation entrypoint."""
+    return api_create_research_workflow(body, db)
+
+
+@router.post("/research/workflows/{workflow_id}/pause")
+def api_pause_workflow(
+    workflow_id: str,
+    body: WorkflowLifecycleActionRequest | None = None,
+    db: Session = Depends(get_db),
+):
+    wf = db.query(ResearchWorkflow).filter(ResearchWorkflow.id == workflow_id).first()
+    if wf is None:
+        raise HTTPException(status_code=404, detail="ResearchWorkflow not found.")
+    orch = ResearchWorkflowOrchestrator(db)
+    try:
+        wf = orch.pause_workflow(
+            wf,
+            actor=body.actor if body else "researcher",
+            reason=(body.reason if body and body.reason else "Paused by user"),
+        )
+        return {"item": _row_dict(wf)}
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/research/workflows/{workflow_id}/resume")
+def api_resume_workflow(
+    workflow_id: str,
+    body: WorkflowLifecycleActionRequest | None = None,
+    db: Session = Depends(get_db),
+):
+    wf = db.query(ResearchWorkflow).filter(ResearchWorkflow.id == workflow_id).first()
+    if wf is None:
+        raise HTTPException(status_code=404, detail="ResearchWorkflow not found.")
+    orch = ResearchWorkflowOrchestrator(db)
+    try:
+        wf = orch.resume_workflow(
+            wf,
+            actor=body.actor if body else "researcher",
+            human_guidance=body.human_guidance if body else None,
+        )
+        reconcile_all_graph_outbox(db, batch_size=200)
+        return {"item": _row_dict(wf)}
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/research/workflows/{workflow_id}/retry")
+def api_retry_workflow(
+    workflow_id: str,
+    body: WorkflowLifecycleActionRequest | None = None,
+    db: Session = Depends(get_db),
+):
+    wf = db.query(ResearchWorkflow).filter(ResearchWorkflow.id == workflow_id).first()
+    if wf is None:
+        raise HTTPException(status_code=404, detail="ResearchWorkflow not found.")
+    orch = ResearchWorkflowOrchestrator(db)
+    try:
+        wf = orch.retry_workflow(
+            wf,
+            actor=body.actor if body else "researcher",
+            from_step=body.from_step if body else None,
+        )
+        reconcile_all_graph_outbox(db, batch_size=200)
+        return {"item": _row_dict(wf)}
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/research/workflows/{workflow_id}/cancel")
+def api_cancel_workflow(
+    workflow_id: str,
+    body: WorkflowLifecycleActionRequest | None = None,
+    db: Session = Depends(get_db),
+):
+    wf = db.query(ResearchWorkflow).filter(ResearchWorkflow.id == workflow_id).first()
+    if wf is None:
+        raise HTTPException(status_code=404, detail="ResearchWorkflow not found.")
+    orch = ResearchWorkflowOrchestrator(db)
+    wf = orch.cancel_workflow(
+        wf,
+        actor=body.actor if body else "researcher",
+        reason=(body.reason if body and body.reason else "Cancelled by user"),
+    )
+    return {"item": _row_dict(wf)}
 
 
 @router.get("/research/workflows/{workflow_id}")

@@ -153,3 +153,23 @@ def reconcile_graph_outbox_task(batch_size: int = 200) -> dict:
         return reconcile_all_graph_outbox(db, batch_size=batch_size)
     finally:
         db.close()
+
+
+@celery_app.task(bind=True, name="siri_bhoovalaya.run_research_workflow", queue="default", max_retries=1)
+def run_research_workflow_task(self, workflow_id: str, start_step: str | None = None) -> dict:
+    from siri_bhoovalaya.db.stage4_models import ResearchWorkflow
+    from siri_bhoovalaya.stage4.agents.orchestrator import ResearchWorkflowOrchestrator
+
+    db = get_session_factory()()
+    try:
+        wf = db.query(ResearchWorkflow).filter(ResearchWorkflow.id == workflow_id).first()
+        if wf is None:
+            raise LookupError(f"ResearchWorkflow {workflow_id} not found.")
+        wf.celery_task_id = self.request.id
+        db.flush()
+        orch = ResearchWorkflowOrchestrator(db)
+        wf = orch._execute_from_checkpoint(wf, start_step=start_step or (wf.checkpoint_json or {}).get("next_step") or "PLAN_CREATED")
+        reconcile_all_graph_outbox(db, batch_size=200)
+        return {"workflow_id": wf.id, "state": wf.state, "outcome": wf.outcome}
+    finally:
+        db.close()

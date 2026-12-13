@@ -166,6 +166,41 @@ class IntelligenceFabricCache:
             self._stats["historical_retrieval"]["sets"] += 1
 
     # ------------------------------------------------------------------
+    # Additional Stage 4/5 Cache Layers (Preprocessing, OCR, Graph, Evidence, Verification)
+    # ------------------------------------------------------------------
+    def preprocessing_key(self, *, page_id: str, recipe_version: str, params: dict) -> str:
+        digest = _sha256({"page_id": page_id, "recipe": recipe_version, "params": params})
+        return f"sb:fabric:preprocessing:v1:{digest}"
+
+    def ocr_memo_key(self, *, crop_sha256: str, engine: str, model_version: str) -> str:
+        digest = _sha256({"crop_sha256": crop_sha256, "engine": engine, "model_version": model_version})
+        return f"sb:fabric:ocr_memo:v1:{digest}"
+
+    def graph_query_key(self, *, query_name: str, params: dict, schema_version: int = 4) -> str:
+        digest = _sha256({"query_name": query_name, "params": params, "schema_version": schema_version})
+        return f"sb:fabric:graph_query:v1:{digest}"
+
+    def verification_key(self, *, hypothesis_id: str, evidence_hash: str, verifier_version: str) -> str:
+        digest = _sha256(
+            {"hypothesis_id": hypothesis_id, "evidence_hash": evidence_hash, "verifier_version": verifier_version}
+        )
+        return f"sb:fabric:verification:v1:{digest}"
+
+    def get_named_cache(self, bucket: str, key: str) -> dict | None:
+        val = self._get(key)
+        with self._lock:
+            if val is not None:
+                self._stats[bucket]["hits"] += 1
+            else:
+                self._stats[bucket]["misses"] += 1
+        return val if isinstance(val, dict) else None
+
+    def set_named_cache(self, bucket: str, key: str, payload: dict, tags: list[str], ttl_seconds: int = 3600) -> None:
+        self._set(key, payload, ttl_seconds=ttl_seconds, tags=tags)
+        with self._lock:
+            self._stats[bucket]["sets"] += 1
+
+    # ------------------------------------------------------------------
     # 7.6 Verified Decode Memory (full dependency key)
     # ------------------------------------------------------------------
     def decode_memory_key(
@@ -240,9 +275,21 @@ class IntelligenceFabricCache:
         tags_to_clear: list[str] = []
         if entity_id:
             tags_to_clear.append(f"{entity_type}:{entity_id}")
-        # Never invalidate OCR when only mapping/bandha changes!
+        # Never invalidate upstream OCR/preprocessing/reconstruction when only mapping or bandha changes,
+        # and never invalidate bandha_path when only matrix_cell changes!
         for d in downstream:
-            if d in ("bandha_path", "decode_run", "evidence_pack"):
+            if d in (
+                "bandha_path",
+                "decode_run",
+                "evidence_pack",
+                "verification_run",
+                "research_workflow",
+                "falkordb_projection",
+            ):
+                if entity_type in ("matrix_cell", "matrix_version") and d == "bandha_path":
+                    continue
+                if entity_type == "mapping_version" and d == "bandha_path":
+                    continue
                 tags_to_clear.append(d)
 
         deleted_keys: set[str] = set()

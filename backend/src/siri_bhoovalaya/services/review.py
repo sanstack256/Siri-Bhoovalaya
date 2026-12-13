@@ -11,6 +11,8 @@ from siri_bhoovalaya.db.models import (
     MatrixVersion,
     ReviewEvent,
 )
+from siri_bhoovalaya.fabric.cache import get_fabric_cache
+from siri_bhoovalaya.fabric.memory import invalidate_memory_for_dependency
 from siri_bhoovalaya.graph.repository import enqueue_graph_projection, reconcile_graph_outbox
 from siri_bhoovalaya.schemas.matrix import BatchCellCorrectionRequest
 
@@ -121,6 +123,13 @@ def apply_cell_corrections(
         )
         updated_cells.append(cell)
 
+    invalidate_memory_for_dependency(
+        db,
+        entity_type="matrix_version",
+        entity_id=active_ver.id,
+        reason=f"Human cell correction applied by {request.reviewer_id}",
+    )
+    get_fabric_cache().invalidate_dependency("matrix_cell", active_ver.id)
     db.commit()
     reconcile_graph_outbox(db, batch_size=200)
     return updated_cells

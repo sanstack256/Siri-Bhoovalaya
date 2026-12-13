@@ -41,10 +41,50 @@ class WorkflowBudgetConfig(BaseModel):
     max_hypotheses: int = Field(default=4, ge=1, le=8)
 
 
-# Explicit least-privilege tool permission matrix per agent (Section 10)
+# Explicit least-privilege tool permission matrix per agent
 AGENT_TOOL_PERMISSIONS: dict[str, set[str]] = {
+    "orchestrator_agent": {
+        "inspect_reference_document",
+        "search_verified_memory",
+        "list_bandha_plugins",
+        "inspect_decode_run",
+        "query_knowledge_graph",
+    },
+    "vision_digitization_agent": {
+        "inspect_reference_document",
+        "inspect_page_image_regions",
+        "inspect_matrix_cells",
+        "list_cell_observations",
+        "list_matrix_annotations",
+    },
+    "spatial_structure_agent": {
+        "analyze_position",
+        "inspect_matrix_neighborhood",
+        "compare_position_to_bandhas",
+        "inspect_matrix_exemplar",
+        "list_matrix_annotations",
+    },
+    "script_phonetic_agent": {
+        "inspect_script_catalogue",
+        "inspect_glyph_variants",
+        "analyze_ocr_ambiguity",
+        "query_scripts",
+        "query_languages",
+        "lookup_1_64_symbol",
+        "query_numeric_phonetic_mappings",
+        "list_cell_observations",
+    },
+    "bandha_decoding_agent": {
+        "list_bandha_plugins",
+        "validate_bandha_keys",
+        "preview_bandha_path",
+        "execute_deterministic_decode",
+        "inspect_decode_run",
+        "reproduce_decode_run",
+    },
     "pdf_matrix_reference_agent": {
         "inspect_reference_document",
+        "inspect_page_image_regions",
         "inspect_matrix_exemplar",
         "compare_matrix_exemplars",
         "list_matrix_annotations",
@@ -54,27 +94,51 @@ AGENT_TOOL_PERMISSIONS: dict[str, set[str]] = {
         "list_poem_verses",
         "compare_ocr_transcriptions",
         "search_poem_corpus",
+        "lookup_poem_verse",
+        "list_matrix_poem_links",
     },
     "historical_research_agent": {
         "build_evidence_pack",
         "query_stage2_catalogues",
         "query_falkordb_bounded",
+        "query_languages",
+        "query_scripts",
+        "query_passages",
+        "query_historical_claims",
+        "search_poem_corpus",
+        "search_counter_evidence",
+        "query_knowledge_graph",
+        "search_verified_memory",
     },
     "script_glyph_agent": {
         "inspect_script_catalogue",
         "inspect_glyph_variants",
         "analyze_ocr_ambiguity",
+        "query_scripts",
+        "lookup_1_64_symbol",
+        "query_numeric_phonetic_mappings",
+        "inspect_matrix_annotations",
     },
     "hypothesis_agent": {
         "read_decode_manifest",
         "read_evidence_pack",
         "propose_hypotheses",
+        "inspect_decode_run",
+        "search_poem_corpus",
+        "query_languages",
+        "query_scripts",
+        "query_numeric_phonetic_mappings",
+        "search_verified_memory",
+        "compare_position_to_bandhas",
     },
     "deterministic_constraint_solver": {
         "validate_stage3_decode",
         "verify_reproducibility",
         "validate_matrix_bounds",
         "validate_mapping_coverage",
+        "inspect_decode_run",
+        "reproduce_decode_run",
+        "validate_bandha_keys",
     },
     "adversarial_verifier": {
         "audit_post_hoc_edits",
@@ -82,6 +146,14 @@ AGENT_TOOL_PERMISSIONS: dict[str, set[str]] = {
         "audit_poem_match_rigor",
         "audit_historical_bias",
         "audit_counter_evidence",
+        "inspect_decode_run",
+        "reproduce_decode_run",
+        "list_matrix_annotations",
+        "search_counter_evidence",
+        "query_historical_claims",
+        "search_poem_corpus",
+        "query_numeric_phonetic_mappings",
+        "lookup_1_64_symbol",
     },
 }
 
@@ -149,3 +221,83 @@ class HypothesisAgentOutput(BaseModel):
     proposals: list[CandidateHypothesisProposal] = Field(default_factory=list)
     abstention_recommended: bool = False
     rationale: str = ""
+    ai_synthesis_status: str = "UNAVAILABLE"  # AVAILABLE | UNAVAILABLE | FAILED
+    ai_synthesis_detail: str | None = None
+
+
+class PlanStep(BaseModel):
+    step_id: str
+    agent_name: str
+    task_type: str
+    rationale: str
+    depends_on: list[str] = Field(default_factory=list)
+    can_run_concurrently: bool = False
+    optional: bool = False
+
+
+class InvestigationPlan(BaseModel):
+    workflow_mode: str
+    missing_prerequisites: list[str] = Field(default_factory=list)
+    steps: list[PlanStep] = Field(default_factory=list)
+    memory_hits_used: int = 0
+    uncertainty_priority: str = "MEDIUM"
+    llm_planning_status: str = "UNAVAILABLE"
+    llm_planning_notes: str | None = None
+
+
+class VisionDigitizationAgentOutput(BaseModel):
+    page_id: str | None = None
+    matrix_version_id: str | None = None
+    total_cells_inspected: int = 0
+    approved_cell_count: int = 0
+    uncertain_cells: list[dict] = Field(default_factory=list)
+    missing_cell_count: int = 0
+    colored_annotations_count: int = 0
+    visual_warnings: list[str] = Field(default_factory=list)
+    suggested_corrections: list[dict] = Field(default_factory=list)
+    ai_vision_status: str = "UNAVAILABLE"
+    ai_vision_notes: str | None = None
+
+
+class SpatialStructureAgentOutput(BaseModel):
+    position_id: str | None = None
+    matrix_version_id: str | None = None
+    row: int | None = None
+    col: int | None = None
+    selection_kind: str | None = None
+    geometry_summary: dict = Field(default_factory=dict)
+    neighborhood_summary: dict = Field(default_factory=dict)
+    bandha_compatibility: list[dict] = Field(default_factory=list)
+    spatial_observations: list[str] = Field(default_factory=list)
+
+
+class BandhaDecodingAgentOutput(BaseModel):
+    decode_run_id: str | None = None
+    executed_new_decode: bool = False
+    bandha_category: str | None = None
+    bandha_review_status: str | None = None
+    key_validation: dict | None = None
+    numeric_sequence_sample: list = Field(default_factory=list)
+    extracted_length: int = 0
+    unresolved_positions_count: int = 0
+    deterministic_output_text: str | None = None
+    output_status: str | None = None
+    missing_decoding_rules: list[str] = Field(default_factory=list)
+
+
+class QualitativeConfidenceSubdimension(BaseModel):
+    level: str  # Low | Medium | High | Very High
+    explanation: str
+
+
+class QualitativeConfidenceAssessment(BaseModel):
+    overall_level: str  # Low | Medium | High | Very High
+    visual_evidence: QualitativeConfidenceSubdimension
+    matrix_integrity: QualitativeConfidenceSubdimension
+    mapping_support: QualitativeConfidenceSubdimension
+    traversal_validity: QualitativeConfidenceSubdimension
+    historical_evidence: QualitativeConfidenceSubdimension
+    linguistic_consistency: QualitativeConfidenceSubdimension
+    contradictory_evidence: QualitativeConfidenceSubdimension
+    unresolved_uncertainty: QualitativeConfidenceSubdimension
+    summary: str

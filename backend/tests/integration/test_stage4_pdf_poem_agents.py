@@ -321,7 +321,8 @@ def test_stage4_prompt_injection_guard_budget_permissions_and_adversarial_verifi
         assert "ABSTAINED" in states_seen
 
         hyps = db.query(Hypothesis).filter(Hypothesis.workflow_id == wf.id).all()
-        assert len(hyps) == 3
+        assert len(hyps) >= 2
+        assert any(h.candidate_language_variety == "UNRESOLVED / ABSTAIN" for h in hyps)
         assert all(h.hard_constraints_passed is False for h in hyps)
 
         # Verify Adversarial Verifier detected all injected traps

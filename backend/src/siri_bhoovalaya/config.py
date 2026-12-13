@@ -62,6 +62,19 @@ class Settings(BaseSettings):
     service_api_key: str = Field(default="")
     rate_limit_requests_per_minute: int = Field(default=600)
 
+    # Provider-Independent LLM / Model Integration Layer (never hardcode keys)
+    llm_provider: str = Field(default="")  # "" | "none" | "openai_compatible" | "anthropic" | "gemini" | "ollama"
+    llm_api_base: str = Field(default="")
+    llm_api_key: str = Field(default="")
+    llm_model: str = Field(default="")
+    llm_fast_model: str = Field(default="")
+    llm_reasoning_model: str = Field(default="")
+    llm_agent_models_json: str = Field(default="{}")
+    llm_cost_rates_json: str = Field(default="{}")
+    llm_timeout_seconds: float = Field(default=45.0)
+    llm_max_retries: int = Field(default=2)
+    llm_temperature: float = Field(default=0.1)
+
     # API & Processing limits
     cors_origins: str = Field(default="http://localhost:3000")
     max_upload_size_bytes: int = Field(default=104_857_600)  # 100 MiB

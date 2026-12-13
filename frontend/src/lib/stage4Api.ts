@@ -110,7 +110,9 @@ export const stage4Api = {
       body: JSON.stringify(payload),
     }),
 
-  // Research Workflows
+  // Models & Research Workflows
+  getModelsStatus: () => s4Req<Record<string, unknown>>("/models/status"),
+  probeModels: () => s4Req<Record<string, unknown>>("/models/probe", { method: "POST" }),
   listWorkflows: () =>
     s4Req<{ items: Array<Record<string, unknown>>; total: number }>("/research/workflows"),
   createWorkflow: (payload: Record<string, unknown>) =>
@@ -118,6 +120,30 @@ export const stage4Api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+    }),
+  pauseWorkflow: (workflowId: string, payload?: Record<string, unknown>) =>
+    s4Req<{ item: Record<string, unknown> }>(`/research/workflows/${workflowId}/pause`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    }),
+  resumeWorkflow: (workflowId: string, payload?: Record<string, unknown>) =>
+    s4Req<{ item: Record<string, unknown> }>(`/research/workflows/${workflowId}/resume`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    }),
+  retryWorkflow: (workflowId: string, payload?: Record<string, unknown>) =>
+    s4Req<{ item: Record<string, unknown> }>(`/research/workflows/${workflowId}/retry`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    }),
+  cancelWorkflow: (workflowId: string, payload?: Record<string, unknown>) =>
+    s4Req<{ item: Record<string, unknown> }>(`/research/workflows/${workflowId}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
     }),
   getWorkflow: (workflowId: string) =>
     s4Req<Record<string, unknown>>(`/research/workflows/${workflowId}`),

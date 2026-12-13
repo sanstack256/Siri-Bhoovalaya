@@ -157,6 +157,66 @@ def api_fabric_confidence_route(body: ConfidenceRouteRequest):
     )
 
 
+@router.get("/fabric/memory")
+def api_fabric_memory_list(
+    matrix_version_id: str | None = None,
+    position_id: str | None = None,
+    bandha_version_id: str | None = None,
+    include_invalidated: bool = False,
+    limit: int = Query(default=25, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    from siri_bhoovalaya.fabric.memory import query_verified_memory
+
+    items = query_verified_memory(
+        db,
+        matrix_version_id=matrix_version_id,
+        position_id=position_id,
+        bandha_version_id=bandha_version_id,
+        include_invalidated=include_invalidated,
+        limit=limit,
+    )
+    return {
+        "items": [
+            {
+                "id": m.id,
+                "memory_type": m.memory_type,
+                "verification_status": m.verification_status,
+                "summary": m.summary,
+                "workflow_id": m.workflow_id,
+                "hypothesis_id": m.hypothesis_id,
+                "matrix_version_id": m.matrix_version_id,
+                "position_id": m.position_id,
+                "bandha_version_id": m.bandha_version_id,
+                "evidence_hash": m.evidence_hash,
+                "invalidated_at": m.invalidated_at.isoformat() if m.invalidated_at else None,
+                "invalidation_reason": m.invalidation_reason,
+                "created_at": m.created_at.isoformat(),
+            }
+            for m in items
+        ],
+        "total": len(items),
+    }
+
+
+@router.post("/fabric/memory/invalidate")
+def api_fabric_memory_invalidate(
+    entity_type: str = Query(...),
+    entity_id: str = Query(...),
+    reason: str = Query(default="Upstream artifact modified"),
+    db: Session = Depends(get_db),
+):
+    from siri_bhoovalaya.fabric.cache import get_fabric_cache
+    from siri_bhoovalaya.fabric.memory import invalidate_memory_for_dependency
+
+    mem_cleared = invalidate_memory_for_dependency(
+        db, entity_type=entity_type, entity_id=entity_id, reason=reason
+    )
+    cache_res = get_fabric_cache().invalidate_dependency(entity_type, entity_id)
+    db.commit()
+    return {"memory_invalidated": mem_cleared, "cache_invalidation": cache_res}
+
+
 # ---------------------------------------------------------------------------
 # 3. Operational Dashboard, FalkorDB Hardening, Data Quality & Metrics
 # ---------------------------------------------------------------------------

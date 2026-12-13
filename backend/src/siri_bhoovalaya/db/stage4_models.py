@@ -330,11 +330,22 @@ class ResearchWorkflow(Base):
     poem_document_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("poem_documents.id", ondelete="SET NULL"), nullable=True
     )
+    position_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("positions.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     state: Mapped[str] = mapped_column(String(64), nullable=False, default="RECEIVED", index=True)
+    current_step: Mapped[str] = mapped_column(String(64), nullable=False, default="INITIALIZED")
+    outcome: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     budget_config_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     budget_usage_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     input_manifest_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    shared_state_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    checkpoint_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    qualitative_confidence_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     state_history_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    celery_task_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[str] = mapped_column(String(128), nullable=False, default="researcher")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -356,6 +367,12 @@ class AgentTask(Base):
     schema_valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     duration_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     tokens_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tokens_prompt: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tokens_completion: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    estimated_cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    model_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    model_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    depends_on_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     tool_calls_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -583,3 +600,36 @@ class ResearchReport(Base):
         UniqueConstraint("workflow_id", "version_number", name="uq_research_reports_wf_ver"),
         Index("ix_research_reports_wf_created", "workflow_id", "created_at"),
     )
+
+
+class KnowledgeMemoryItem(Base):
+    """Persistent verified research memory (Intelligence Fabric).
+
+    Never stores unverified or speculative agent proposals as confirmed memory.
+    """
+
+    __tablename__ = "knowledge_memory_items"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid_str)
+    memory_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    workflow_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("research_workflows.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    hypothesis_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("hypotheses.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    decision_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("research_decisions.id", ondelete="SET NULL"), nullable=True
+    )
+    matrix_version_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    position_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    bandha_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    mapping_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    verification_status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    details_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    evidence_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    invalidated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    invalidation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(128), nullable=False, default="intelligence_fabric")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

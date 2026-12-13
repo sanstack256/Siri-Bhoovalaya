@@ -35,4 +35,12 @@ export const stage5Api = {
     return `${API_BASE}/research/workflows/${workflowId}/report/export?${q.toString()}`;
   },
   prometheusMetricsUrl: () => `${API_BASE}/ops/metrics?format=prometheus`,
+  listFabricMemory: (params?: { matrix_version_id?: string; include_invalidated?: boolean }) => {
+    const q = new URLSearchParams();
+    if (params?.matrix_version_id) q.set("matrix_version_id", params.matrix_version_id);
+    if (params?.include_invalidated) q.set("include_invalidated", "true");
+    return s5Req<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/fabric/memory?${q.toString()}`
+    );
+  },
 };

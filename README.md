@@ -7,11 +7,12 @@ Production-oriented, evidence-first archival digitization, historical knowledge 
 | Layer | Technology & Responsibility |
 |---|---|
 | **Frontend** | Next.js 15.1.6, React 19, TypeScript, Tailwind CSS 4.1.11 (Golden-Ratio 60–30–10 scholarly UI, 18 working routes) |
-| **Backend API** | Python 3.12, FastAPI 0.115.6, Pydantic v2, SQLAlchemy 2.0, Alembic (migrations `0001`–`0004`), OpenTelemetry + Structlog |
-| **Authoritative Store** | PostgreSQL 16.6 (transactional source of truth across all 5 stages) |
+| **Backend API** | Python 3.12, FastAPI 0.115.6, Pydantic v2, SQLAlchemy 2.0, Alembic (migrations `0001`–`0007`), OpenTelemetry + Structlog |
+| **Authoritative Store** | PostgreSQL 16.6 (transactional source of truth across all stages, including 1–64 symbol table, DecodingKeys, checkpoints, and verified KnowledgeMemory) |
 | **Graph Database** | **FalkorDB v4.24.0** (mandatory, Schema v4, durable outbox sync — **zero Neo4j**) |
 | **Object Storage** | MinIO (S3-compatible immutable storage: `sb-originals`, `sb-derived`, `sb-exports`) |
-| **Queue & Cache** | Redis 7.4.2 + Celery 5.4.0 + Intelligence Fabric dependency-aware cache |
+| **Queue & Cache** | Redis 7.4.2 + Celery 5.4.0 + Intelligence Fabric Dependency-Aware Cache DAG & Verified Memory |
+| **Agentic & LLM Layer** | Provider-independent adapters (`LLM_PROVIDER`: `openai_compatible` / `ollama` / `anthropic` / `gemini` / `none`), 9 specialist agents, permission-enforced Tool Registry, deterministic Constraint Solver, Adversarial Verifier, Qualitative 8-dimension Confidence |
 | **Vision & OCR** | PyMuPDF 1.25.1, OpenCV 4.10, Pillow 11 (decompression-bomb guarded), Tesseract 5.5.0 (`eng`, `kan`, `osd`) |
 
 ## Quick Start
