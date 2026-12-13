@@ -19,10 +19,52 @@ async function dReq<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const decodeApi = {
-  listPlugins: () =>
-    dReq<{ items: Array<Record<string, unknown>>; total: number }>("/bandhas/plugins"),
-  listBandhas: () =>
-    dReq<{ items: Array<Record<string, unknown>>; total: number }>("/bandhas"),
+  getSpecifications: () =>
+    dReq<{
+      spec_version: string;
+      established_count: number;
+      unresolved_count: number;
+      integrity_errors: string[];
+      items: Array<Record<string, unknown>>;
+    }>("/decode/specifications"),
+  getNavamankaPartition: (rows = 27, cols = 27) =>
+    dReq<{
+      rows: number;
+      columns: number;
+      partition_status: string;
+      submatrices: Array<Record<string, unknown>>;
+    }>(`/decode/navamanka-partition?rows=${rows}&cols=${cols}`),
+
+  listKeys: (params?: { keyKind?: string; matrixId?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.keyKind) q.set("key_kind", params.keyKind);
+    if (params?.matrixId) q.set("matrix_id", params.matrixId);
+    const qs = q.toString();
+    return dReq<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/keys${qs ? `?${qs}` : ""}`
+    );
+  },
+  createKey: (payload: Record<string, unknown>) =>
+    dReq<{ item: Record<string, unknown> }>("/keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  reviewKey: (keyId: string, reviewStatus: string) =>
+    dReq<{ item: Record<string, unknown> }>(`/keys/${keyId}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ review_status: reviewStatus, reviewed_by: "researcher" }),
+    }),
+
+  listPlugins: (includeTest = false) =>
+    dReq<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/bandhas/plugins?include_test=${includeTest ? "true" : "false"}`
+    ),
+  listBandhas: (includeTest = false) =>
+    dReq<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/bandhas?include_test=${includeTest ? "true" : "false"}`
+    ),
   createBandha: (payload: Record<string, unknown>) =>
     dReq<{ item: Record<string, unknown> }>("/bandhas", {
       method: "POST",

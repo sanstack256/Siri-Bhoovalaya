@@ -14,6 +14,7 @@ class SyntheticRowMajorPlugin(BandhaPlugin):
     name = "synthetic_row_major"
     version = "1.0.0"
     source_reference = "SYNTHETIC_SOFTWARE_TEST_ONLY"
+    category = "SYNTHETIC_TEST"
     is_synthetic_test_only = True
     revisit_policy = "PROHIBITED"
     coverage_policy = "PARTIAL"
@@ -62,6 +63,7 @@ class SyntheticSerpentinePlugin(BandhaPlugin):
     name = "synthetic_serpentine"
     version = "1.0.0"
     source_reference = "SYNTHETIC_SOFTWARE_TEST_ONLY"
+    category = "SYNTHETIC_TEST"
     is_synthetic_test_only = True
     revisit_policy = "PROHIBITED"
     coverage_policy = "FULL_MATRIX"
@@ -112,6 +114,7 @@ class SyntheticRevisitLoopPlugin(BandhaPlugin):
     name = "synthetic_revisit_loop"
     version = "1.0.0"
     source_reference = "SYNTHETIC_SOFTWARE_TEST_ONLY"
+    category = "SYNTHETIC_TEST"
     is_synthetic_test_only = True
     revisit_policy = "PERMITTED"
     coverage_policy = "FIXED_LENGTH"

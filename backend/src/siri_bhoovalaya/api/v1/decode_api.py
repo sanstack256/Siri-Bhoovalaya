@@ -13,6 +13,7 @@ from siri_bhoovalaya.db.decode_models import (
     CompositionRuleSet,
     CompositionRuleVersion,
     DecodeRun,
+    DecodingKey,
     MappingEntry,
     MappingSet,
     MappingVersion,
@@ -22,6 +23,7 @@ from siri_bhoovalaya.db.models import Matrix, MatrixVersion, Page
 from siri_bhoovalaya.db.session import get_db
 from siri_bhoovalaya.decode.bandhas.registry import get_bandha_registry
 from siri_bhoovalaya.decode.graph import DecodeGraphRepository
+from siri_bhoovalaya.decode.keys import compute_navamanka_submatrix_bounds
 from siri_bhoovalaya.decode.orchestrator import (
     execute_deterministic_decode_run,
     preview_bandha_path,
@@ -30,6 +32,11 @@ from siri_bhoovalaya.decode.orchestrator import (
 from siri_bhoovalaya.decode.positions import (
     compute_position_insights,
     validate_position_coordinates,
+)
+from siri_bhoovalaya.decode.specification import (
+    SPEC_VERSION,
+    list_specifications,
+    specification_integrity_errors,
 )
 
 router = APIRouter(tags=["Stage 3 Decoding & Position Intelligence"])
@@ -73,6 +80,9 @@ class BandhaVersionCreate(BaseModel):
     version: str = Field(min_length=1, max_length=64)
     plugin_name: str
     plugin_version: str
+    category: str | None = None
+    chapter_key_requirement: str | None = None
+    submatrix_key_requirement: str | None = None
     revisit_policy: str = "PROHIBITED"
     coverage_policy: str = "FULL_MATRIX"
     definition_json: dict = Field(default_factory=dict)
@@ -80,6 +90,25 @@ class BandhaVersionCreate(BaseModel):
     historical_basis: str | None = None
     known_ambiguities: list[str] = Field(default_factory=list)
     review_status: str = "DRAFT"
+
+
+class DecodingKeyCreate(BaseModel):
+    key_kind: str = Field(pattern="^(CHAPTER_KEY|SUBMATRIX_KEY)$")
+    key_name: str = Field(min_length=1, max_length=255)
+    key_value: str = Field(min_length=1, max_length=255)
+    key_value_json: dict | None = None
+    matrix_id: str | None = None
+    source_id: str | None = None
+    historical_interpretation: str | None = None
+    version: str = Field(default="1.0.0", min_length=1, max_length=64)
+    applicability_json: dict = Field(default_factory=dict)
+    validation_rules_json: dict = Field(default_factory=dict)
+    created_by: str = "researcher"
+
+
+class DecodingKeyReviewRequest(BaseModel):
+    review_status: str = Field(pattern="^(DRAFT|PENDING_REVIEW|APPROVED|REJECTED|SUPERSEDED)$")
+    reviewed_by: str = "researcher"
 
 
 class MappingSetCreate(BaseModel):
@@ -135,6 +164,11 @@ class PreviewPathRequest(BaseModel):
     start_col: int = Field(ge=1)
     bandha_version_id: str
     params: dict = Field(default_factory=dict)
+    selection_kind: str = "SINGLE_CELL"
+    selection_definition_json: dict | None = None
+    chapter_key_id: str | None = None
+    submatrix_key_id: str | None = None
+    allow_draft_keys: bool = True
 
 
 class DecodeRunCreate(BaseModel):
@@ -142,7 +176,10 @@ class DecodeRunCreate(BaseModel):
     bandha_version_id: str
     params: dict = Field(default_factory=dict)
     mapping_version_id: str | None = None
+    use_stage2_mappings: bool = False
     composition_rule_version_id: str | None = None
+    chapter_key_id: str | None = None
+    submatrix_key_id: str | None = None
     requested_by: str = "researcher"
     allow_synthetic_or_draft: bool = False
 
@@ -240,16 +277,110 @@ def patch_position(position_id: str, payload: PositionPatch, db: Session = Depen
     return {"item": _d(pos)}
 
 
+# --- 13.0 Formal Decoding Specification & Navamanka Partition ---
+@router.get("/decode/specifications")
+def get_decoding_specifications() -> dict:
+    specs = list_specifications()
+    return {
+        "spec_version": SPEC_VERSION,
+        "established_count": sum(1 for s in specs if s["implementable"]),
+        "unresolved_count": sum(1 for s in specs if not s["implementable"]),
+        "integrity_errors": specification_integrity_errors(),
+        "items": specs,
+    }
+
+
+@router.get("/decode/navamanka-partition")
+def get_navamanka_partition(
+    rows: int = Query(default=27, ge=3, le=81),
+    cols: int = Query(default=27, ge=3, le=81),
+) -> dict:
+    if rows % 3 != 0 or cols % 3 != 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Navamanka 3x3 partitioning requires dimensions divisible by 3 (got {rows}x{cols}).",
+        )
+    return {
+        "rows": rows,
+        "columns": cols,
+        "partition_status": "GEOMETRIC_PARTITION_ONLY_UNVERIFIED_TRAVERSAL_RULE",
+        "submatrices": [compute_navamanka_submatrix_bounds(rows, cols, idx) for idx in range(1, 10)],
+    }
+
+
+# --- 13.1b First-Class Chapter & Submatrix Keys ---
+@router.get("/keys")
+def list_decoding_keys(
+    key_kind: str | None = Query(default=None),
+    matrix_id: str | None = Query(default=None),
+    review_status: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    q = db.query(DecodingKey)
+    if key_kind:
+        q = q.filter(DecodingKey.key_kind == key_kind)
+    if matrix_id:
+        q = q.filter(DecodingKey.matrix_id == matrix_id)
+    if review_status:
+        q = q.filter(DecodingKey.review_status == review_status)
+    items = q.order_by(DecodingKey.created_at.desc()).all()
+    return {"items": [_d(k) for k in items], "total": len(items)}
+
+
+@router.post("/keys", status_code=status.HTTP_201_CREATED)
+def create_decoding_key(payload: DecodingKeyCreate, db: Session = Depends(get_db)) -> dict:
+    if payload.matrix_id:
+        m = db.query(Matrix).filter(Matrix.id == payload.matrix_id).first()
+        if m is None:
+            raise HTTPException(status_code=404, detail="Target Matrix not found for DecodingKey.")
+    k = DecodingKey(id=str(uuid.uuid4()), **payload.model_dump())
+    db.add(k)
+    db.commit()
+    db.refresh(k)
+    return {"item": _d(k)}
+
+
+@router.post("/keys/{key_id}/review")
+def review_decoding_key(
+    key_id: str,
+    payload: DecodingKeyReviewRequest,
+    db: Session = Depends(get_db),
+) -> dict:
+    k = db.query(DecodingKey).filter(DecodingKey.id == key_id).first()
+    if k is None:
+        raise HTTPException(status_code=404, detail="DecodingKey not found.")
+    if payload.review_status == "APPROVED" and not k.source_id and not k.historical_interpretation:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot approve a DecodingKey without source_id or historical_interpretation.",
+        )
+    k.review_status = payload.review_status
+    k.reviewed_by = payload.reviewed_by
+    db.commit()
+    db.refresh(k)
+    return {"item": _d(k)}
+
+
 # --- 13.2 Bandha APIs ---
 @router.get("/bandhas/plugins")
-def list_registered_plugins() -> dict:
-    plugins = get_bandha_registry().list_plugins()
+def list_registered_plugins(
+    category: str | None = Query(default=None),
+    include_test: bool = Query(default=True),
+) -> dict:
+    cats = {category} if category else None
+    plugins = get_bandha_registry().list_plugins(categories=cats, include_test=include_test)
     return {"items": plugins, "total": len(plugins)}
 
 
 @router.get("/bandhas")
-def list_bandhas(db: Session = Depends(get_db)) -> dict:
-    items = db.query(Bandha).order_by(Bandha.created_at.desc()).all()
+def list_bandhas(
+    include_test: bool = Query(default=True),
+    db: Session = Depends(get_db),
+) -> dict:
+    q = db.query(Bandha)
+    if not include_test:
+        q = q.filter(Bandha.is_synthetic_test_only.is_(False))
+    items = q.order_by(Bandha.created_at.desc()).all()
     out = []
     for b in items:
         vers = db.query(BandhaVersion).filter(BandhaVersion.bandha_id == b.id).all()
@@ -295,6 +426,9 @@ def create_bandha_version(bandha_id: str, payload: BandhaVersionCreate, db: Sess
         version=payload.version,
         plugin_name=payload.plugin_name,
         plugin_version=payload.plugin_version,
+        category=payload.category or plugin.category,
+        chapter_key_requirement=payload.chapter_key_requirement or plugin.chapter_key_requirement,
+        submatrix_key_requirement=payload.submatrix_key_requirement or plugin.submatrix_key_requirement,
         parameter_schema_json=plugin.parameter_schema(),
         supported_dimensions_json=plugin.supported_dimensions,
         revisit_policy=payload.revisit_policy,
@@ -456,6 +590,11 @@ def preview_or_validate_path(payload: PreviewPathRequest, db: Session = Depends(
             start_col=payload.start_col,
             bandha_version_id=payload.bandha_version_id,
             params=payload.params,
+            selection_kind=payload.selection_kind,
+            selection_definition_json=payload.selection_definition_json,
+            chapter_key_id=payload.chapter_key_id,
+            submatrix_key_id=payload.submatrix_key_id,
+            allow_draft_keys=payload.allow_draft_keys,
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -472,7 +611,10 @@ def create_decode_run(payload: DecodeRunCreate, db: Session = Depends(get_db)) -
             bandha_version_id=payload.bandha_version_id,
             params=payload.params,
             mapping_version_id=payload.mapping_version_id,
+            use_stage2_mappings=payload.use_stage2_mappings,
             composition_rule_version_id=payload.composition_rule_version_id,
+            chapter_key_id=payload.chapter_key_id,
+            submatrix_key_id=payload.submatrix_key_id,
             requested_by=payload.requested_by,
             allow_synthetic_or_draft=payload.allow_synthetic_or_draft,
         )

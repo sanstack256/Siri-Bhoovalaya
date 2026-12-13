@@ -78,6 +78,9 @@ class BandhaVersion(Base):
     version: Mapped[str] = mapped_column(String(64), nullable=False)
     plugin_name: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     plugin_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(32), nullable=False, default="RESEARCH_DRAFT", index=True)
+    chapter_key_requirement: Mapped[str] = mapped_column(String(32), nullable=False, default="NOT_APPLICABLE")
+    submatrix_key_requirement: Mapped[str] = mapped_column(String(32), nullable=False, default="NOT_APPLICABLE")
     parameter_schema_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     supported_dimensions_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     revisit_policy: Mapped[str] = mapped_column(String(32), nullable=False, default="PROHIBITED")
@@ -189,6 +192,33 @@ class CompositionRule(Base):
     review_status: Mapped[str] = mapped_column(String(32), nullable=False, default="DRAFT")
 
 
+class DecodingKey(Base):
+    """First-class versioned Chapter Key or Submatrix Key input for deterministic decoding."""
+
+    __tablename__ = "decoding_keys"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid_str)
+    key_kind: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # CHAPTER_KEY | SUBMATRIX_KEY
+    key_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    key_value: Mapped[str] = mapped_column(String(255), nullable=False)
+    key_value_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    matrix_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("matrices.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    source_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("historical_sources.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    historical_interpretation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    version: Mapped[str] = mapped_column(String(64), nullable=False, default="1.0.0")
+    review_status: Mapped[str] = mapped_column(String(32), nullable=False, default="DRAFT", index=True)
+    applicability_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    validation_rules_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_by: Mapped[str] = mapped_column(String(128), nullable=False, default="researcher")
+    reviewed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
 class DecodeJob(Base):
     __tablename__ = "decode_jobs"
 
@@ -225,6 +255,13 @@ class DecodeRun(Base):
     composition_rule_version_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("composition_rule_versions.id", ondelete="RESTRICT"), nullable=True
     )
+    chapter_key_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("decoding_keys.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    submatrix_key_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("decoding_keys.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    mapping_source: Mapped[str] = mapped_column(String(32), nullable=False, default="NONE")
     input_manifest_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     traversal_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     validation_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)

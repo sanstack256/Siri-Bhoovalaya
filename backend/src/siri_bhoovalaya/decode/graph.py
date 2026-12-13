@@ -21,6 +21,7 @@ STAGE3_INDEX_SPECS: list[tuple[str, str]] = [
     ("Position", "id"),
     ("Bandha", "id"),
     ("BandhaVersion", "id"),
+    ("DecodingKey", "id"),
     ("MappingVersion", "id"),
     ("DecodeRun", "id"),
 ]
@@ -47,8 +48,8 @@ def initialize_stage3_graph_schema(graph_name: str | None = None) -> dict:
     graph.query(
         """
         MERGE (m:SchemaMeta {id: 'siri_bhoovalaya_schema'})
-        SET m.version = $version,
-            m.stage = 3,
+        SET m.version = CASE WHEN m.version IS NOT NULL AND m.version > $version THEN m.version ELSE $version END,
+            m.stage = CASE WHEN m.stage IS NOT NULL AND m.stage > 3 THEN m.stage ELSE 3 END,
             m.updated_at = $updated_at
         RETURN m.version
         """,
@@ -164,6 +165,8 @@ class DecodeGraphRepository:
         output_status: str,
         integrity_hash: str,
         visited_cells: list[dict],
+        chapter_key_id: str | None = None,
+        submatrix_key_id: str | None = None,
     ) -> None:
         self._write(
             """
@@ -195,6 +198,24 @@ class DecodeGraphRepository:
                 MERGE (dr)-[:USES_MAPPING]->(mapv)
                 """,
                 {"run_id": run_id, "mapv_id": mapping_version_id},
+            )
+        if chapter_key_id:
+            self._write(
+                """
+                MERGE (dr:DecodeRun {id: $run_id})
+                MERGE (dk:DecodingKey {id: $kid})
+                MERGE (dr)-[:USES_CHAPTER_KEY]->(dk)
+                """,
+                {"run_id": run_id, "kid": chapter_key_id},
+            )
+        if submatrix_key_id:
+            self._write(
+                """
+                MERGE (dr:DecodeRun {id: $run_id})
+                MERGE (dk:DecodingKey {id: $kid})
+                MERGE (dr)-[:USES_SUBMATRIX_KEY]->(dk)
+                """,
+                {"run_id": run_id, "kid": submatrix_key_id},
             )
         # Bound visited-cell edges to first 200 steps in graph projection (full trace lives in PostgreSQL)
         for vc in visited_cells[:200]:
