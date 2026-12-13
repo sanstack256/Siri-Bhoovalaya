@@ -45,7 +45,14 @@ def check_falkordb_health() -> tuple[bool, float, dict | None, str | None]:
         if not pong:
             return False, (time.perf_counter() - start) * 1000.0, None, "FalkorDB ping returned false"
         graph = client.select_graph(settings.falkordb_graph_name)
-        res = graph.ro_query("RETURN 1 AS ok", timeout=settings.falkordb_query_timeout_ms)
+        try:
+            res = graph.ro_query("RETURN 1 AS ok", timeout=settings.falkordb_query_timeout_ms)
+        except Exception as ro_exc:  # noqa: BLE001
+            # FalkorDB v4 raises "Invalid graph operation on empty key" on RO_QUERY before first write
+            if "empty key" in str(ro_exc).lower():
+                res = graph.query("RETURN 1 AS ok", timeout=settings.falkordb_query_timeout_ms)
+            else:
+                raise
         ok_val = res.result_set[0][0] if res.result_set else None
         if ok_val != 1:
             return False, (time.perf_counter() - start) * 1000.0, None, "Unexpected Cypher health result"
