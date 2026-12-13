@@ -13,7 +13,6 @@ Non-negotiable principles:
 
 from datetime import datetime, timezone
 import hashlib
-import io
 import math
 import os
 import re

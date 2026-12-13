@@ -6,11 +6,11 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from siri_bhoovalaya.db.decode_models import Bandha, CompositionRuleSet, MappingSet, Position
+from siri_bhoovalaya.db.decode_models import Bandha, CompositionRuleSet, MappingSet
 from siri_bhoovalaya.db.models import Artifact, Matrix, MatrixCell, MatrixVersion, Page, Project
 from siri_bhoovalaya.db.session import get_session_factory
 from siri_bhoovalaya.decode.bandhas.registry import get_bandha_registry
-from siri_bhoovalaya.decode.graph import DecodeGraphRepository, initialize_stage3_graph_schema
+from siri_bhoovalaya.decode.graph import initialize_stage3_graph_schema
 from siri_bhoovalaya.decode.validation import validate_traversal_path
 from siri_bhoovalaya.graph.client import get_graph
 from siri_bhoovalaya.main import app

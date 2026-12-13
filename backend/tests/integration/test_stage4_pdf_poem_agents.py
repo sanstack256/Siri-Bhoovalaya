@@ -12,8 +12,6 @@ import pytest
 from siri_bhoovalaya.db.models import ReviewEvent
 from siri_bhoovalaya.db.session import get_session_factory
 from siri_bhoovalaya.db.stage4_models import (
-    ConstraintResult,
-    EvidencePack,
     Hypothesis,
     MatrixAnnotation,
     MatrixExemplar,

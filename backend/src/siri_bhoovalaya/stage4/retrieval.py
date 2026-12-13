@@ -203,7 +203,7 @@ def build_evidence_pack(
     sources_map = {s.id: s for s in db.query(Source).all()}
     witnesses_map = {w.id: w for w in db.query(HistoricalWitness).all()}
     varieties_map = {v.id: v for v in db.query(LanguageVariety).all()}
-    languages_map = {l.id: l for l in db.query(Language).all()}
+    languages_map = {lang.id: lang for lang in db.query(Language).all()}
     scripts_map = {s.id: s for s in db.query(Script).all()}
     regions_map = {r.id: r for r in db.query(GeoRegion).all()}
     genres_map = {g.id: g for g in db.query(Genre).all()}

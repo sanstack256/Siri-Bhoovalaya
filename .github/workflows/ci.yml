@@ -1,0 +1,105 @@
+name: Siri Bhoovalaya CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  policy-and-lint:
+    name: Zero-Neo4j Policy & Backend Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce Mandatory FalkorDB (Zero Neo4j Dependencies)
+        run: |
+          if grep -rn -iE "(neo4j|py2neo|neomodel)" docker-compose.yml backend/pyproject.toml frontend/package.json; then
+            echo "ERROR: Prohibited Neo4j dependency detected."
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ruff Check
+        working-directory: backend
+        run: |
+          pip install ruff==0.8.4
+          ruff check src tests
+
+  backend-integration-tests:
+    name: Backend Migrations & Full Stage 1-5 Pytest Suite
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_DB: siri_bhoovalaya
+          POSTGRES_USER: siri_bhoovalaya_user
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U siri_bhoovalaya_user -d siri_bhoovalaya"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+      falkordb:
+        image: falkordb/falkordb:v4.24.0
+        env:
+          REDIS_ARGS: "--requirepass ci_falkordb_password"
+        ports: ["6380:6379"]
+      redis:
+        image: redis:7.4.2-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
+      minio:
+        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+        env:
+          MINIO_ROOT_USER: ci_minio_access
+          MINIO_ROOT_PASSWORD: ci_minio_secret_key
+        ports: ["9000:9000"]
+        options: >-
+          --entrypoint ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install System OCR & OpenCV Deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-kan libgl1
+      - name: Install Backend Package
+        working-directory: backend
+        run: pip install ".[dev]"
+      - name: Run Migrations & Unit/Adversarial Tests
+        working-directory: backend
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_DB: siri_bhoovalaya
+          POSTGRES_USER: siri_bhoovalaya_user
+          POSTGRES_PASSWORD: ci_postgres_password
+          FALKORDB_HOST: localhost
+          FALKORDB_PORT: 6380
+          FALKORDB_PASSWORD: ci_falkordb_password
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+          REDIS_PASSWORD: ""
+        run: |
+          alembic upgrade head
+          pytest -v tests/unit tests/adversarial
+
+  frontend-build-and-test:
+    name: Frontend Typecheck, Vitest & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: frontend
+        run: |
+          npm install
+          npx tsc --noEmit
+          npm test
+          npm run build

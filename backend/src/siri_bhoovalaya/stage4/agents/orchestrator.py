@@ -570,25 +570,25 @@ class ResearchWorkflowOrchestrator:
             links = self.db.query(HypothesisEvidenceLink).filter(HypothesisEvidenceLink.hypothesis_id == h.id).all()
             sup_evs = [
                 {
-                    "id": ev_by_id[l.evidence_pack_item_id].id,
-                    "passage_id": ev_by_id[l.evidence_pack_item_id].passage_id,
-                    "source_id": ev_by_id[l.evidence_pack_item_id].source_id,
-                    "evidence_category": ev_by_id[l.evidence_pack_item_id].evidence_category,
-                    "retrieval_method": ev_by_id[l.evidence_pack_item_id].retrieval_method,
+                    "id": ev_by_id[lnk.evidence_pack_item_id].id,
+                    "passage_id": ev_by_id[lnk.evidence_pack_item_id].passage_id,
+                    "source_id": ev_by_id[lnk.evidence_pack_item_id].source_id,
+                    "evidence_category": ev_by_id[lnk.evidence_pack_item_id].evidence_category,
+                    "retrieval_method": ev_by_id[lnk.evidence_pack_item_id].retrieval_method,
                 }
-                for l in links
-                if l.relation == "SUPPORTS" and l.evidence_pack_item_id in ev_by_id
+                for lnk in links
+                if lnk.relation == "SUPPORTS" and lnk.evidence_pack_item_id in ev_by_id
             ]
             con_evs = [
                 {
-                    "id": ev_by_id[l.evidence_pack_item_id].id,
-                    "passage_id": ev_by_id[l.evidence_pack_item_id].passage_id,
-                    "source_id": ev_by_id[l.evidence_pack_item_id].source_id,
-                    "evidence_category": ev_by_id[l.evidence_pack_item_id].evidence_category,
-                    "retrieval_method": ev_by_id[l.evidence_pack_item_id].retrieval_method,
+                    "id": ev_by_id[lnk.evidence_pack_item_id].id,
+                    "passage_id": ev_by_id[lnk.evidence_pack_item_id].passage_id,
+                    "source_id": ev_by_id[lnk.evidence_pack_item_id].source_id,
+                    "evidence_category": ev_by_id[lnk.evidence_pack_item_id].evidence_category,
+                    "retrieval_method": ev_by_id[lnk.evidence_pack_item_id].retrieval_method,
                 }
-                for l in links
-                if l.relation == "CONTRADICTS" and l.evidence_pack_item_id in ev_by_id
+                for lnk in links
+                if lnk.relation == "CONTRADICTS" and lnk.evidence_pack_item_id in ev_by_id
             ]
             enqueue_graph_projection(
                 db=self.db,

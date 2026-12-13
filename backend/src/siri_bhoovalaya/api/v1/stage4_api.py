@@ -334,7 +334,7 @@ def api_get_matrix_exemplar(exemplar_id: str, db: Session = Depends(get_db)):
     if ex is None:
         raise HTTPException(status_code=404, detail="MatrixExemplar not found.")
     links = db.query(MatrixPoemLink).filter(MatrixPoemLink.exemplar_id == ex.id).all()
-    return {"item": _row_dict(ex), "matrix_poem_links": [_row_dict(l) for l in links]}
+    return {"item": _row_dict(ex), "matrix_poem_links": [_row_dict(lnk) for lnk in links]}
 
 
 @router.get("/matrix-exemplars/{exemplar_id}/features")
@@ -438,7 +438,7 @@ def api_get_poem(poem_id: str, db: Session = Depends(get_db)):
     return {
         "item": _row_dict(doc),
         "verses_count": db.query(PoemVerse).filter(PoemVerse.poem_document_id == doc.id).count(),
-        "matrix_poem_links": [_row_dict(l) for l in links],
+        "matrix_poem_links": [_row_dict(lnk) for lnk in links],
     }
 
 
@@ -663,7 +663,7 @@ def api_get_workflow_hypotheses(workflow_id: str, db: Session = Depends(get_db))
                 "hard_constraints": [_row_dict(c) for c in c_res],
                 "verification_runs": [_row_dict(vr) for vr in v_runs],
                 "adversarial_findings": [_row_dict(f) for f in v_findings],
-                "evidence_links": [_row_dict(l) for l in ev_links],
+                "evidence_links": [_row_dict(lnk) for lnk in ev_links],
             }
         )
     return {"items": out, "total": len(out)}

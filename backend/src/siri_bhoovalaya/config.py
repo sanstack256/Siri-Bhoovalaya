@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     qdrant_url: str = Field(default="http://localhost:6333")
     qdrant_collection: str = Field(default="siri_bhoovalaya_passages")
 
+    # Security, RBAC & Rate Limiting (Stage 5)
+    auth_enforcement_mode: str = Field(default="advisory")  # advisory | strict
+    auth_secret_key: str = Field(default="dev-only-change-in-production-secret-key")
+    service_api_key: str = Field(default="")
+    rate_limit_requests_per_minute: int = Field(default=600)
+
     # API & Processing limits
     cors_origins: str = Field(default="http://localhost:3000")
     max_upload_size_bytes: int = Field(default=104_857_600)  # 100 MiB

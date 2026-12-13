@@ -17,7 +17,6 @@ from siri_bhoovalaya.db.knowledge_models import (
     HistoricalWitness,
     KnowledgeRecordVersion,
     Language,
-    LanguageFamily,
     LanguageVariety,
     MulaVarna,
     Passage,
@@ -25,7 +24,6 @@ from siri_bhoovalaya.db.knowledge_models import (
     PhoneticUnit,
     Script,
     ScriptCharacter,
-    ScriptFamily,
     SeedImportBatch,
     Source,
 )

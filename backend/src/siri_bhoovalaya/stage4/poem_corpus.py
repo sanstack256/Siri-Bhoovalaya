@@ -73,7 +73,6 @@ def _split_two_up_page_if_present(bgr: np.ndarray) -> list[tuple[dict, np.ndarra
     y_start = int(h * 0.40)
     y_end = int(h * 0.60)
     band = gray[y_start:y_end, :]
-    row_means = np.mean(band, axis=1)
     row_stds = np.std(band, axis=1)
     # Gutter is either a dark fold strip or a very uniform bright margin between two stacked pages
     # Check ink density across rows in the middle band

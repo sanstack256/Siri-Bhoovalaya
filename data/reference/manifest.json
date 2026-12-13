@@ -4,8 +4,17 @@
     "upload_alias": "sorted_by_page_number.pdf",
     "relative_path": "data/reference/WhatsApp Image 2026-12-13 at 19.49.pdf",
     "sha256": "44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023",
+    "file_size_bytes": 9268190,
     "expected_page_count": 69,
-    "provenance_notes": "User-supplied 69-page photographed Siri Bhoovalaya reference PDF (Adhyaya 1, printed pages -38- through -108-) preserved byte-for-byte unchanged.",
+    "status": "PRESERVED_AND_INGESTED",
+    "provenance_notes": "User-supplied 69-page photographed Siri Bhoovalaya reference PDF (Adhyaya 1, printed pages -38- through -108-) preserved byte-for-byte unchanged in data/reference and MinIO sb-originals.",
     "authority_policy": "Primary visual operational reference for matrix forms, boundary annotations, and supplied Kannada verse corpus; not automatically independently verified historical scholarship."
+  },
+  "engineering_build_guide_pdf": {
+    "canonical_filename": "Siri_Bhoovalaya_Detailed_Engineering_Build_Guide.pdf",
+    "relative_path": "data/reference/Siri_Bhoovalaya_Detailed_Engineering_Build_Guide.pdf",
+    "sha256": null,
+    "status": "MISSING_EXTERNAL_ATTACHMENT",
+    "provenance_notes": "Referenced in Stage 5 Section 3.1 but not attached to the workspace or session uploads. Place the exact unchanged PDF at data/reference/Siri_Bhoovalaya_Detailed_Engineering_Build_Guide.pdf and call POST /api/v1/reference-documents/ingest to preserve and hash it."
   }
 }

@@ -3,7 +3,6 @@
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-import uuid
 from sqlalchemy.orm import Session
 
 from siri_bhoovalaya.db.knowledge_models import (

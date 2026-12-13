@@ -12,6 +12,8 @@ import structlog
 from siri_bhoovalaya import __version__
 from siri_bhoovalaya.api.v1.router import api_router
 from siri_bhoovalaya.config import get_settings
+from siri_bhoovalaya.fabric.observability import get_metrics_collector
+from siri_bhoovalaya.fabric.security import get_rate_limiter
 from siri_bhoovalaya.logging_config import configure_observability, get_logger
 from siri_bhoovalaya.stage4.graph import initialize_stage4_graph_schema
 from siri_bhoovalaya.storage.minio_adapter import get_storage
@@ -67,16 +69,27 @@ def create_app() -> FastAPI:
             path=request.url.path,
         )
         start = time.perf_counter()
+        allowed, cur_hits, max_hits = get_rate_limiter().check(request)
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": f"Rate limit exceeded ({cur_hits}/{max_hits} req/min).", "trace_id": trace_id},
+            )
         try:
             response = await call_next(request)
         except Exception:
             logger.exception("unhandled_api_exception")
+            get_metrics_collector().record_http(request.method, request.url.path, 500, round((time.perf_counter() - start) * 1000.0, 2))
             return JSONResponse(
                 status_code=500,
                 content={"detail": "Internal server error.", "trace_id": trace_id},
             )
         elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
+        get_metrics_collector().record_http(request.method, request.url.path, response.status_code, elapsed_ms)
         response.headers["X-Trace-Id"] = trace_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         logger.info("http_request", status_code=response.status_code, elapsed_ms=elapsed_ms)
         return response
 

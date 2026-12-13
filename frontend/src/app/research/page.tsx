@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { stage4Api } from "@/lib/stage4Api";
+import { stage5Api } from "@/lib/stage5Api";
 import { decodeApi } from "@/lib/decodeApi";
 
 export default function ResearchWorkspacePage() {
@@ -627,14 +628,40 @@ export default function ResearchWorkspacePage() {
                 <div className="space-y-3">
                   {reportData ? (
                     <>
-                      <div className="flex items-center justify-between text-[13px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                         <span className="font-semibold flex items-center gap-1.5">
                           <FileText className="w-4 h-4 text-[var(--brand-primary)]" />
                           Immutable Traceable Research Report v{String(reportData.version_number)} (27 Mandatory Sections)
                         </span>
-                        <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-                          SHA-256: {String(reportData.report_hash).slice(0, 20)}...
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={stage5Api.reportExportUrl(selectedWfId, "html", Number(reportData.version_number))}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 rounded-[6px] border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-[11px] font-medium hover:bg-[var(--bg-surface-secondary)]"
+                          >
+                            Export HTML
+                          </a>
+                          <a
+                            href={stage5Api.reportExportUrl(selectedWfId, "pdf", Number(reportData.version_number))}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 rounded-[6px] border border-[var(--brand-border)] bg-[var(--brand-surface-light)] text-[var(--brand-text-deep)] text-[11px] font-medium"
+                          >
+                            Export PDF
+                          </a>
+                          <a
+                            href={stage5Api.reportExportUrl(selectedWfId, "json", Number(reportData.version_number))}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 rounded-[6px] border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-[11px] font-mono-tech"
+                          >
+                            Provenance JSON
+                          </a>
+                        </div>
+                      </div>
+                      <div className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                        SHA-256: {String(reportData.report_hash)}
                       </div>
                       <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1">
                         {Object.entries(reportSections).map(([secKey, secVal]) => (

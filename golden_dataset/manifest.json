@@ -1,7 +1,40 @@
 {
-  "dataset_version": "1.0.0",
-  "schema_version": "1",
-  "split_policy": "document_or_page_level_only",
-  "contains_synthetic_data": false,
-  "samples": []
+  "schema_version": "2.0",
+  "dataset_name": "siri-bhoovalaya-gold-evaluation-dataset",
+  "split_policy": "Split strictly by source PDF page index (never split cell/verse crops from the same page across splits to prevent data leakage).",
+  "primary_source_pdf": {
+    "filename": "WhatsApp Image 2026-12-13 at 19.49.pdf",
+    "sha256": "44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023",
+    "total_pages": 69
+  },
+  "splits": {
+    "development": {
+      "pdf_page_indices": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+      "description": "Adhyaya 1 Puta 1-4 matrices + p.1 64-symbol table (unlabelled / awaiting expert ground truth).",
+      "expert_labelled_count": 0
+    },
+    "validation": {
+      "pdf_page_indices": [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
+      "description": "Adhyaya 1 Puta 5-6 matrices for threshold calibration (awaiting expert ground truth).",
+      "expert_labelled_count": 0
+    },
+    "held_out_test": {
+      "pdf_page_indices": [45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 67, 68, 69],
+      "description": "Adhyaya 1 Puta 7-9 matrices + Kannada poem pages 67-69 (strictly held out from tuning).",
+      "expert_labelled_count": 0
+    },
+    "ambiguous_uncertain": {
+      "pdf_page_indices": [66],
+      "description": "Tall narrow multi-column character arrangement with yellow/orange highlight bands requiring specialist interpretation.",
+      "expert_labelled_count": 0
+    },
+    "adversarial": {
+      "synthetic_fixtures": [
+        "data/fixtures/synthetic/golden_traversal_fixture.json",
+        "backend/tests/adversarial/test_adversarial_inputs.py",
+        "backend/tests/integration/test_stage4_pdf_poem_agents.py"
+      ],
+      "description": "Corrupted PDFs, spoofed extensions, rotated/faded grids, missing internal lines, prompt injections, post-hoc OCR edits, circular reasoning, and short-syllable false poem match traps."
+    }
+  }
 }

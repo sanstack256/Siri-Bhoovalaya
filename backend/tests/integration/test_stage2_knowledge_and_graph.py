@@ -5,22 +5,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from siri_bhoovalaya.db.knowledge_models import (
-    EvidenceRelationship,
     HistoricalClaim,
-    HistoricalPeriod,
     HistoricalWitness,
     Language,
-    LanguageVariety,
-    MulaVarna,
-    Passage,
-    PhoneticRealization,
-    PhoneticUnit,
     Script,
-    ScriptCharacter,
-    SeedImportBatch,
     Source,
-    GeoRegion,
-    GlyphVariant,
 )
 from siri_bhoovalaya.db.session import get_session_factory
 from siri_bhoovalaya.graph.client import get_graph
@@ -32,7 +21,6 @@ from siri_bhoovalaya.knowledge.graph.queries.knowledge_queries import KnowledgeG
 from siri_bhoovalaya.knowledge.graph.repositories.knowledge_repository import KnowledgeGraphRepository
 from siri_bhoovalaya.knowledge.services.normalization import normalize_passage_text
 from siri_bhoovalaya.knowledge.services.seed_import import (
-    execute_idempotent_seed_import,
     load_default_seed_file,
     validate_seed_payload,
 )
@@ -73,7 +61,7 @@ def test_default_seed_catalogue_validates_with_no_fabricated_dates():
     assert report["counts"]["languages"] >= 9
     assert report["counts"]["scripts"] >= 7
     # Ensure distinct Prakrit varieties are never merged into one generic Prakrit
-    lang_ids = {l["id"] for l in seed["languages"]}
+    lang_ids = {lang["id"] for lang in seed["languages"]}
     assert "lang-jain-ardhamagadhi" in lang_ids
     assert "lang-jain-shauraseni" in lang_ids
     assert "lang-jain-maharashtri" in lang_ids

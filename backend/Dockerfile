@@ -14,7 +14,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr-eng \
     tesseract-ocr-kan \
     curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 --shell /bin/sh sbuser
 
 WORKDIR /app
 
@@ -23,7 +24,10 @@ COPY src ./src
 COPY alembic ./alembic
 COPY tests ./tests
 
-RUN pip install --upgrade pip && pip install ".[dev]"
+RUN pip install --upgrade pip && pip install ".[dev]" \
+    && chown -R sbuser:sbuser /app
+
+USER sbuser
 
 EXPOSE 8000
 

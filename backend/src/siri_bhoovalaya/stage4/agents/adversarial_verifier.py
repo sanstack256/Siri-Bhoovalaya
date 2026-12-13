@@ -306,8 +306,8 @@ def run_adversarial_verification(
         .filter(HypothesisEvidenceLink.hypothesis_id == hypothesis.id)
         .all()
     )
-    supporting_links = [l for l in linked_rows if l.relation == "SUPPORTS"]
-    contradicting_links = [l for l in linked_rows if l.relation == "CONTRADICTS"]
+    supporting_links = [lnk for lnk in linked_rows if lnk.relation == "SUPPORTS"]
+    contradicting_links = [lnk for lnk in linked_rows if lnk.relation == "CONTRADICTS"]
 
     if contradicting_links:
         findings.append(
@@ -316,7 +316,7 @@ def run_adversarial_verification(
                 "severity": "HIGH",
                 "category": "MISSING_COUNTER_EVIDENCE",
                 "description": f"Found {len(contradicting_links)} contradicting evidence link(s) that challenge this hypothesis.",
-                "counterexample": {"contradicting_link_ids": [l.evidence_pack_item_id for l in contradicting_links]},
+                "counterexample": {"contradicting_link_ids": [lnk.evidence_pack_item_id for lnk in contradicting_links]},
                 "blocking": False,
             }
         )

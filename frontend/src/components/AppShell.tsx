@@ -24,6 +24,7 @@ import {
   FileSearch,
   BookText,
   ShieldCheck,
+  Activity,
 } from "lucide-react";
 
 const DIGITIZATION_NAV = [
@@ -51,7 +52,10 @@ const KNOWLEDGE_NAV = [
   { href: "/knowledge/graph", label: "Knowledge Graph", icon: Share2 },
 ];
 
-const SYSTEM_NAV = [{ href: "/settings", label: "Settings", icon: Settings }];
+const SYSTEM_NAV = [
+  { href: "/system-health", label: "System Health", icon: Activity },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
 
 const NAV_ITEMS = [...DIGITIZATION_NAV, ...RESEARCH_NAV, ...KNOWLEDGE_NAV, ...SYSTEM_NAV];
 
@@ -112,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="p-4 border-t border-[var(--border-neutral)]">
           <div className="text-[11px] text-[var(--text-secondary)] font-mono-tech">
-            Stage 1–4 · Research Core
+            Stage 1–5 · Production Core
           </div>
           <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
             Evidence-first archival pipeline

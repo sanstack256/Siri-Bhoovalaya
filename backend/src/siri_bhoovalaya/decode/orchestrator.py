@@ -26,6 +26,7 @@ from siri_bhoovalaya.decode.extraction import extract_ordered_values
 from siri_bhoovalaya.decode.graph import DecodeGraphRepository
 from siri_bhoovalaya.decode.mapping import apply_symbol_mapping
 from siri_bhoovalaya.decode.validation import VALIDATION_ENGINE_VERSION, validate_traversal_path
+from siri_bhoovalaya.fabric.cache import get_fabric_cache
 
 
 def _sha256_canonical(obj: object) -> str:
@@ -209,14 +210,32 @@ def execute_deterministic_decode_run(
     db.add(job)
     db.flush()
 
-    # Stage B — Traverse
+    # Stage B — Traverse (with deterministic Bandha Path Cache keyed on all version/dimension/param inputs)
     t_trav = time.perf_counter()
-    coords = plugin.generate_path(
+    fabric_cache = get_fabric_cache()
+    b_cache_key = fabric_cache.bandha_path_key(
+        bandha_id=bv.bandha_id,
+        bandha_version=bv.version,
+        plugin_version=plugin.version,
         rows=matrix.rows,
         cols=matrix.columns,
-        start=(pos.row_no, pos.col_no),
+        start_row=pos.row_no,
+        start_col=pos.col_no,
+        coordinate_system=pos.coordinate_system,
         params=clean_params,
     )
+    cached_path = fabric_cache.get_bandha_path(b_cache_key)
+    if cached_path and isinstance(cached_path.get("coordinates"), list):
+        coords = [(int(r), int(c)) for r, c in cached_path["coordinates"]]
+        metrics["bandha_cache_hit"] = 1.0
+    else:
+        coords = plugin.generate_path(
+            rows=matrix.rows,
+            cols=matrix.columns,
+            start=(pos.row_no, pos.col_no),
+            params=clean_params,
+        )
+        metrics["bandha_cache_hit"] = 0.0
     metrics["traversal_ms"] = round((time.perf_counter() - t_trav) * 1000.0, 3)
 
     # Stage C — Validate
@@ -236,6 +255,12 @@ def execute_deterministic_decode_run(
         plugin_validation=plugin_val,
     )
     metrics["validation_ms"] = round((time.perf_counter() - t_val) * 1000.0, 3)
+    if validation["valid"] and metrics.get("bandha_cache_hit") == 0.0:
+        fabric_cache.set_bandha_path(
+            b_cache_key,
+            bv.id,
+            {"valid": True, "path_hash": validation["path_hash"], "coordinates": [[r, c] for r, c in coords]},
+        )
 
     traversal_data = {
         "coordinates": [[r, c] for r, c in coords],

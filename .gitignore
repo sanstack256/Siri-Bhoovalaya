@@ -31,3 +31,4 @@ npm-debug.log*
 # Local runtime data
 *.log
 tmp/
+backups/
