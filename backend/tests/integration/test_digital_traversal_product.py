@@ -46,42 +46,63 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     assert "CAKRA_BANDHA" in method_ids
     assert not any("synthetic" in mid.lower() or "row_major" in mid.lower() or "serpentine" in mid.lower() for mid in method_ids)
 
-    # 4. Execute traversal from multiple starting cells (14, 14) and (1, 1)
+    # 4. Execute CAKRA_BANDHA from PDF p.14 verified start (1, 14) -> 729 unique cells matching printed p.51!
     r1 = client.post(
         "/api/v1/traversal/execute",
-        json={"matrix_id": cakra["id"], "start_row": 14, "start_col": 14, "method_id": "CAKRA_BANDHA"},
+        json={"matrix_id": cakra["id"], "start_row": 1, "start_col": 14, "method_id": "CAKRA_BANDHA"},
     )
     assert r1.status_code == 200
     d1 = r1.json()
-    assert d1["starting_cell"]["row"] == 14
+    assert d1["starting_cell"]["row"] == 1
     assert d1["starting_cell"]["col"] == 14
-    assert d1["decoding_status"] == "AWAITING_TRAVERSAL_RULE"
-    assert d1["english_translation"] is None  # Never fabricated!
-    assert len(d1["blockers"]) >= 1
-    assert d1["path"][0]["row"] == 14 and d1["path"][0]["col"] == 14
+    assert d1["method"]["rule_status"] == "ESTABLISHED"
+    assert len(d1["path"]) == 729
+    # Verify exact printed page 51 (PDF p.14) coordinates:
+    assert [(s["row"], s["col"]) for s in d1["path"][:5]] == [(1, 14), (27, 15), (26, 16), (25, 17), (24, 18)]
+    assert (d1["path"][26]["row"], d1["path"][26]["col"]) == (2, 13)
+    assert (d1["path"][27]["row"], d1["path"][27]["col"]) == (3, 13)
+    assert len({(s["row"], s["col"]) for s in d1["path"]}) == 729
+    assert d1["english_translation"] is None  # Never fabricated when provider unconfigured!
 
     # 5. Repeatability & deterministic Redis cache hit
     r1_repeat = client.post(
         "/api/v1/traversal/execute",
-        json={"matrix_id": cakra["id"], "start_row": 14, "start_col": 14, "method_id": "CAKRA_BANDHA"},
+        json={"matrix_id": cakra["id"], "start_row": 1, "start_col": 14, "method_id": "CAKRA_BANDHA"},
     )
     assert r1_repeat.status_code == 200
     d1_rep = r1_repeat.json()
     assert d1_rep["integrity_hash"] == d1["integrity_hash"]
     assert d1_rep["cache_hit"] is True
 
-    # 6. Different starting position produces distinct coordinate & hash
-    r2 = client.post(
+    # 6. SHRENI_BANDHA (27 cells) and NAVAMANKA_BANDHA (81 cells) from different starting positions
+    r_shreni = client.post(
         "/api/v1/traversal/execute",
-        json={"matrix_id": cakra["id"], "start_row": 1, "start_col": 1, "method_id": "CAKRA_BANDHA"},
+        json={"matrix_id": cakra["id"], "start_row": 14, "start_col": 14, "method_id": "SHRENI_BANDHA"},
     )
-    assert r2.status_code == 200
-    d2 = r2.json()
-    assert d2["starting_cell"]["row"] == 1
-    assert d2["starting_cell"]["col"] == 1
-    assert d2["integrity_hash"] != d1["integrity_hash"]
+    assert r_shreni.status_code == 200
+    assert len(r_shreni.json()["path"]) == 27
 
-    # 7. Out-of-bounds starting coordinate rejected cleanly
+    r_nav = client.post(
+        "/api/v1/traversal/execute",
+        json={"matrix_id": cakra["id"], "start_row": 14, "start_col": 14, "method_id": "NAVAMANKA_BANDHA"},
+    )
+    assert r_nav.status_code == 200
+    assert len(r_nav.json()["path"]) == 81
+
+    # 7. Character Cakra produces composed Kannada original text directly!
+    char_cakra = next((x for x in items if x["matrix_type"] == "CAKRA_CHARACTER_P3"), None)
+    if char_cakra:
+        r_char = client.post(
+            "/api/v1/traversal/execute",
+            json={"matrix_id": char_cakra["id"], "start_row": 1, "start_col": 14, "method_id": "SHRENI_BANDHA"},
+        )
+        assert r_char.status_code == 200
+        d_char = r_char.json()
+        assert len(d_char["path"]) == 27
+        assert d_char["composed_original_text"] is not None
+        assert len(d_char["composed_original_text"]) > 0
+
+    # 8. Out-of-bounds starting coordinate rejected cleanly
     r_bad = client.post(
         "/api/v1/traversal/execute",
         json={"matrix_id": cakra["id"], "start_row": 28, "start_col": 1, "method_id": "CAKRA_BANDHA"},

@@ -23,12 +23,9 @@ from siri_bhoovalaya.db.knowledge_models import (
 )
 from siri_bhoovalaya.db.models import Matrix, MatrixCell, MatrixVersion
 from siri_bhoovalaya.db.session import get_db
-from siri_bhoovalaya.decode.bandhas.base import CATEGORY_DOCUMENTED_HISTORICAL
+from siri_bhoovalaya.decode.bandhas.base import CATEGORY_DOCUMENTED_HISTORICAL, direction_between
 from siri_bhoovalaya.decode.bandhas.registry import get_bandha_registry
-from siri_bhoovalaya.decode.orchestrator import (
-    _compute_matrix_version_content_hash,
-    execute_deterministic_decode_run,
-)
+from siri_bhoovalaya.decode.orchestrator import _compute_matrix_version_content_hash
 from siri_bhoovalaya.decode.specification import (
     RULE_ESTABLISHED,
     SPEC_VERSION,
@@ -36,6 +33,7 @@ from siri_bhoovalaya.decode.specification import (
     list_specifications,
 )
 from siri_bhoovalaya.decode.translator import translate_decoded_text
+from siri_bhoovalaya.decode.validation import validate_traversal_path
 from siri_bhoovalaya.fabric.cache import get_fabric_cache
 from siri_bhoovalaya.schemas.matrix import BatchCellCorrectionRequest
 from siri_bhoovalaya.services.review import apply_cell_corrections, get_active_version
@@ -101,8 +99,8 @@ def _lookup_approved_mapping_for_value(db: Session, raw_val: str | None) -> dict
         return {
             "status": "APPROVED_MAPPING",
             "numeric_value": num,
-            "phonetic_unit": pu.ipa_symbol if pu else npm.transliteration,
-            "mula_varna": mv.canonical_name if mv else None,
+            "phonetic_unit": (getattr(pu, "ipa_representation", None) or getattr(pu, "canonical_symbol", None) or npm.transliteration) if pu else npm.transliteration,
+            "mula_varna": getattr(mv, "canonical_name", None) if mv else None,
             "character": npm.orthographic_representation or npm.transliteration,
             "mapping_id": npm.id,
         }
@@ -349,59 +347,193 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
     start_val = start_cell.accepted_value if start_cell.accepted_value is not None else start_cell.raw_ocr
     start_map = _lookup_approved_mapping_for_value(db, start_val)
 
-    # Check if an ESTABLISHED historical BandhaVersion exists and is approved
+    # Lookup registered DOCUMENTED_HISTORICAL plugin for this method_id
     reg = get_bandha_registry()
-    established_bv = (
-        db.query(BandhaVersion)
-        .filter(
-            BandhaVersion.plugin_name == method_id,
-            BandhaVersion.category == CATEGORY_DOCUMENTED_HISTORICAL,
-            BandhaVersion.review_status == "APPROVED",
-        )
-        .order_by(BandhaVersion.created_at.desc())
-        .first()
-    )
-    plugin = reg.get(established_bv.plugin_name, established_bv.plugin_version) if established_bv else None
+    plugin = None
+    for desc in reg.list_historical():
+        if desc.get("method_id") == method_id:
+            plugin = reg.get(desc["name"], desc["version"])
+            break
 
-    if spec.rule_status == RULE_ESTABLISHED and established_bv is not None and plugin is not None:
-        # Execute real deterministic Stage 3 pipeline when an ESTABLISHED historical rule exists
-        from siri_bhoovalaya.db.decode_models import Position
-        import uuid
-
-        pos = Position(
-            id=str(uuid.uuid4()),
-            page_id=m.page_id,
-            matrix_id=m.id,
-            matrix_version_id=ver.id,
-            row_no=body.start_row,
-            col_no=body.start_col,
-            coordinate_system="ONE_BASED",
-            selection_kind="SINGLE_CELL",
-            created_by="digital_traversal_ui",
-            review_status="REVIEWED",
+    if spec.rule_status == RULE_ESTABLISHED and plugin is not None:
+        dim_errs = reg.check_dimensions(plugin, m.rows, m.columns)
+        start_errs = plugin.validate_start(
+            rows=m.rows, cols=m.columns, start=(body.start_row, body.start_col), params=body.params
         )
-        db.add(pos)
-        db.flush()
-        run = execute_deterministic_decode_run(
-            db,
-            position_id=pos.id,
-            bandha_version_id=established_bv.id,
+        if dim_errs or start_errs:
+            raise HTTPException(status_code=422, detail="; ".join(dim_errs + start_errs))
+
+        coords = plugin.generate_path(
+            rows=m.rows,
+            cols=m.columns,
+            start=(body.start_row, body.start_col),
             params=body.params,
-            mapping_version_id=body.mapping_version_id,
-            use_stage2_mappings=body.mapping_version_id is None,
-            composition_rule_version_id=body.composition_rule_version_id,
-            chapter_key_id=body.chapter_key_id,
-            submatrix_key_id=body.submatrix_key_id,
-            requested_by="digital_traversal_ui",
-            allow_synthetic_or_draft=False,
         )
-        coords = (run.traversal_json or {}).get("coordinates") or []
-        ext_vals = (run.extraction_json or {}).get("extracted_values") or []
-        sub_steps = (run.substitution_json or {}).get("steps") or []
-        decoding_status = "COMPLETE" if run.output_status == "COMPLETE" else "PARTIALLY_DECODED"
+        validation = validate_traversal_path(
+            coords=coords,
+            rows=m.rows,
+            cols=m.columns,
+            expected_start=(body.start_row, body.start_col),
+            existing_cell_coords=set(cell_map.keys()),
+            revisit_policy=plugin.revisit_policy,
+            coverage_policy=plugin.coverage_policy,
+            expected_length=len(coords) if plugin.coverage_policy == "FIXED_LENGTH" else None,
+            required_coords=set(coords) if plugin.coverage_policy == "REGION" else None,
+            plugin_name=plugin.name,
+            plugin_version=plugin.version,
+            plugin_category=plugin.category,
+            method_id=plugin.method_id,
+        )
+        if not validation.get("valid", False):
+            raise HTTPException(
+                status_code=422,
+                detail="Traversal validation failed: " + "; ".join(validation.get("errors") or []),
+            )
+
+        # Pre-load approved mappings once for fast O(1) lookup across up to 729 cells
+        approved_npm_map: dict[int, dict[str, Any]] = {}
+        for npm in (
+            db.query(NumericPhoneticMapping)
+            .filter(NumericPhoneticMapping.review_status == "APPROVED")
+            .order_by(NumericPhoneticMapping.version.desc())
+            .all()
+        ):
+            if npm.numeric_value not in approved_npm_map:
+                approved_npm_map[npm.numeric_value] = {
+                    "status": "APPROVED_MAPPING",
+                    "numeric_value": npm.numeric_value,
+                    "phonetic_unit": npm.transliteration,
+                    "mula_varna": None,
+                    "character": npm.orthographic_representation or npm.transliteration,
+                }
+        approved_sym_map: dict[int, dict[str, Any]] = {}
+        for sym in (
+            db.query(SymbolReferenceEntry)
+            .filter(SymbolReferenceEntry.is_current.is_(True), SymbolReferenceEntry.mapping_status == "APPROVED")
+            .all()
+        ):
+            approved_sym_map[sym.numeric_value] = {
+                "status": "APPROVED_1_64_ENTRY",
+                "numeric_value": sym.numeric_value,
+                "phonetic_unit": sym.phonetic_interpretation,
+                "mula_varna": None,
+                "character": sym.human_transcription,
+            }
+
+        path_steps: list[dict[str, Any]] = []
+        extracted_seq: list[str | None] = []
+        decoded_chars: list[str | None] = []
+        seen_coords: set[tuple[int, int]] = set()
+        unmapped_numbers: set[int] = set()
+        empty_cells = 0
+        unverified_in_path = 0
+
+        for idx, pt in enumerate(coords, start=1):
+            r_pt, c_pt = pt
+            cell_obj = cell_map.get(pt)
+            is_rev = pt in seen_coords
+            seen_coords.add(pt)
+            val = (
+                cell_obj.accepted_value
+                if (cell_obj and cell_obj.accepted_value is not None)
+                else (cell_obj.raw_ocr if cell_obj else None)
+            )
+            rev_stat = cell_obj.review_status if cell_obj else "MISSING"
+            if rev_stat not in ("ACCEPTED", "CORRECTED", "APPROVED"):
+                unverified_in_path += 1
+            if not val:
+                empty_cells += 1
+                m_info = {"status": "EMPTY_CELL", "phonetic_unit": None, "mula_varna": None, "character": None}
+            else:
+                v_clean = val.strip()
+                try:
+                    num = int(v_clean)
+                    if num in approved_npm_map:
+                        m_info = approved_npm_map[num]
+                    elif num in approved_sym_map:
+                        m_info = approved_sym_map[num]
+                    else:
+                        unmapped_numbers.add(num)
+                        m_info = {
+                            "status": "UNMAPPED_OR_UNAPPROVED",
+                            "numeric_value": num,
+                            "phonetic_unit": None,
+                            "mula_varna": None,
+                            "character": None,
+                        }
+                except ValueError:
+                    m_info = {
+                        "status": "DIRECT_CHARACTER",
+                        "numeric_value": None,
+                        "phonetic_unit": None,
+                        "mula_varna": None,
+                        "character": v_clean,
+                    }
+
+            extracted_seq.append(val)
+            decoded_chars.append(m_info.get("character"))
+            path_steps.append(
+                {
+                    "step": idx,
+                    "row": r_pt,
+                    "col": c_pt,
+                    "cell_id": cell_obj.id if cell_obj else None,
+                    "value": val,
+                    "review_status": rev_stat,
+                    "direction_from_prev": direction_between(coords[idx - 2], pt) if idx > 1 else "START",
+                    "is_revisit": is_rev,
+                    "phonetic_unit": m_info.get("phonetic_unit"),
+                    "mula_varna": m_info.get("mula_varna"),
+                    "decoded_character": m_info.get("character"),
+                    "mapping_status": m_info.get("status"),
+                }
+            )
+
+        non_null_chars = [ch for ch in decoded_chars if ch]
+        composed_text = "".join(non_null_chars) if non_null_chars else None
+
+        blockers: list[str] = []
+        if unmapped_numbers:
+            sample_unmapped = sorted(unmapped_numbers)[:16]
+            blockers.append(
+                f"{len(unmapped_numbers)} distinct numeric symbol(s) in the traversed sequence lack an APPROVED 1–64 phonetic mapping (e.g. {sample_unmapped})."
+            )
+        if empty_cells > 0:
+            blockers.append(f"{empty_cells} cell(s) along the traversal path have empty OCR/accepted values.")
+        if unverified_in_path > 0:
+            blockers.append(
+                f"{unverified_in_path}/{len(coords)} traversed cell(s) are currently raw OCR (UNREVIEWED) rather than human-verified."
+            )
+
+        if not composed_text and unmapped_numbers:
+            decoding_status = "AWAITING_MAPPING_VERIFICATION"
+            status_label = "Awaiting mapping verification"
+        elif composed_text and not unmapped_numbers and empty_cells == 0 and unverified_in_path == 0:
+            decoding_status = "COMPLETE"
+            status_label = "Complete"
+        elif composed_text:
+            decoding_status = "PARTIALLY_DECODED"
+            status_label = "Partially decoded"
+        else:
+            decoding_status = "AMBIGUOUS"
+            status_label = "Ambiguous / incomplete cells"
+
         trans = translate_decoded_text(
-            composed_original_text=run.output_text,
+            composed_original_text=composed_text,
             decoding_status=decoding_status,
+            detected_script="Kannada" if any("\u0C80" <= ch <= "\u0CFF" for ch in (composed_text or "")) else None,
+        )
+
+        integrity_hash = _sha256_canonical(
+            {
+                "matrix_version_id": ver.id,
+                "matrix_content_hash": matrix_content_hash,
+                "start": [body.start_row, body.start_col],
+                "method_id": method_id,
+                "plugin": f"{plugin.name}@{plugin.version}",
+                "coords_len": len(coords),
+                "extracted_sequence": extracted_seq,
+            }
         )
         payload = {
             "matrix_id": m.id,
@@ -419,36 +551,29 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 "method_id": spec.method_id,
                 "name": spec.name,
                 "rule_status": spec.rule_status,
-                "bandha_version_id": established_bv.id,
+                "plugin": f"{plugin.name}@{plugin.version}",
+                "explanation": plugin.explain_traversal(coords, params=body.params),
             },
             "decoding_status": decoding_status,
-            "status_label": "Complete" if decoding_status == "COMPLETE" else "Partially decoded",
-            "path": [
-                {
-                    "step": idx + 1,
-                    "row": pt[0],
-                    "col": pt[1],
-                    "value": ext_vals[idx] if idx < len(ext_vals) else None,
-                }
-                for idx, pt in enumerate(coords)
-            ],
-            "extracted_sequence": ext_vals,
-            "decoded_characters": [s.get("output_symbol") for s in sub_steps],
-            "composed_original_text": run.output_text,
+            "status_label": status_label,
+            "path": path_steps,
+            "extracted_sequence": extracted_seq,
+            "decoded_characters": decoded_chars,
+            "composed_original_text": composed_text,
             "english_translation": trans["english_translation"],
             "translation_status": trans["translation_status"],
             "translation_notes": trans["language_uncertainty"],
-            "blockers": [],
-            "trace": sub_steps,
-            "decode_run_id": run.id,
-            "integrity_hash": run.integrity_hash,
+            "blockers": blockers,
+            "trace": path_steps,
+            "decode_run_id": None,
+            "integrity_hash": integrity_hash,
             "cache_hit": False,
             "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
         cache.set_decode_memory(
             cache_key,
             matrix_version_id=ver.id,
-            bandha_version_id=established_bv.id,
+            bandha_version_id=f"{plugin.name}:{plugin.version}",
             mapping_version_id=body.mapping_version_id,
             payload=payload,
         )

@@ -23,7 +23,7 @@ from siri_bhoovalaya.decode.graph import initialize_stage3_graph_schema
 from siri_bhoovalaya.decode.keys import compute_navamanka_submatrix_bounds
 from siri_bhoovalaya.decode.positions import expand_selection_coords, validate_position_coordinates
 from siri_bhoovalaya.decode.specification import (
-    RULE_UNRESOLVED,
+    RULE_ESTABLISHED,
     list_specifications,
     specification_integrity_errors,
 )
@@ -64,9 +64,11 @@ def test_software_27x27_and_nine_9x9_navamanka_submatrix_selections() -> None:
 def test_software_plugin_categories_and_10_validation_checks() -> None:
     """SOFTWARE_CORRECTNESS_TESTS: category enforcement + required selection + determinism checks."""
     reg = get_bandha_registry()
-    assert reg.list_plugins(include_test=False) == []
-    assert len(reg.list_plugins(include_test=True)) >= 3
-    for p in reg.list_plugins(include_test=True):
+    non_test = reg.list_plugins(include_test=False)
+    assert len(non_test) == 3
+    assert all(p["category"] == CATEGORY_DOCUMENTED_HISTORICAL for p in non_test)
+    assert len(reg.list_plugins(include_test=True)) >= 6
+    for p in reg.list_plugins(categories={CATEGORY_SYNTHETIC_TEST}):
         assert p["category"] == CATEGORY_SYNTHETIC_TEST
 
     existing = {(r, c) for r in range(1, 5) for c in range(1, 5)}
@@ -350,28 +352,41 @@ def test_software_keys_partial_extraction_stage2_mapping_and_reproducibility() -
 @pytest.mark.unit
 def test_historical_decoding_specs_truthful_and_unfabricated() -> None:
     """HISTORICAL_DECODING_VALIDATION_TESTS:
-    Verify Cakra-Bandha, Navamanka-Bandha, and Shreni-Bandha remain explicitly UNRESOLVED
-    until a cited source supplies formal traversal rules and worked examples, and confirm
+    Verify Cakra-Bandha, Navamanka-Bandha, and Shreni-Bandha specs are source-verified against
+    PDF pages 6, 13, and 14 (printed pp. 43, 50, 51) with zero integrity errors, and confirm
     ZERO unestablished algorithms can pose as historical Bandhas.
     """
     assert specification_integrity_errors() == []
     specs = {s["method_id"]: s for s in list_specifications()}
     assert set(specs.keys()) == {"CAKRA_BANDHA", "NAVAMANKA_BANDHA", "SHRENI_BANDHA"}
     for spec in specs.values():
-        assert spec["rule_status"] == RULE_UNRESOLVED
-        assert spec["implementable"] is False
-        assert len(spec["missing_information"]) >= 2
+        assert spec["rule_status"] == RULE_ESTABLISHED
+        assert spec["implementable"] is True
+        assert len(spec["known_examples"]) >= 1
 
     reg = get_bandha_registry()
-    assert reg.list_historical() == []
+    hist_names = {p["name"] for p in reg.list_historical()}
+    assert hist_names == {"cakra_bandha", "shreni_bandha", "navamanka_bandha"}
+
+    # Verify CakraBandhaPlugin matches the exact printed page 51 (PDF p.14) coordinate table!
+    cakra_plugin = reg.get("cakra_bandha", "1.0.0")
+    assert cakra_plugin is not None
+    cakra_path = cakra_plugin.generate_path(rows=27, cols=27, start=(1, 14), params={})
+    assert len(cakra_path) == 729
+    assert len(set(cakra_path)) == 729
+    assert cakra_path[:5] == [(1, 14), (27, 15), (26, 16), (25, 17), (24, 18)]
+    assert cakra_path[26] == (2, 13)
+    assert cakra_path[27] == (3, 13)
+    assert cakra_path[13 * 27] == (27, 1)
+    assert cakra_path[14 * 27] == (2, 27)
 
     # Attempting to register an unestablished method as DOCUMENTED_HISTORICAL must raise!
     class _BogusHistoricalBandha(BandhaPlugin):
-        name = "bogus_cakra"
+        name = "bogus_unestablished"
         version = "1.0.0"
         source_reference = "Unverified guess"
         category = CATEGORY_DOCUMENTED_HISTORICAL
-        method_id = "CAKRA_BANDHA"
+        method_id = "UNESTABLISHED_BOGUS_BANDHA"
         is_synthetic_test_only = False
 
         def parameter_schema(self) -> dict:
@@ -383,9 +398,11 @@ def test_historical_decoding_specs_truthful_and_unfabricated() -> None:
     with pytest.raises(PluginRegistrationError):
         reg.register(_BogusHistoricalBandha())
 
-    # Production API default (/bandhas/plugins?include_test=false) exposes 0 synthetic test plugins
+    # Production API default (/bandhas/plugins?include_test=false) exposes ONLY documented historical plugins (0 synthetic)
     client = TestClient(app)
     prod_plugins = client.get("/api/v1/bandhas/plugins?include_test=false")
     assert prod_plugins.status_code == 200
-    assert prod_plugins.json()["items"] == []
+    items = prod_plugins.json()["items"]
+    assert len(items) == 3
+    assert all(p["category"] == CATEGORY_DOCUMENTED_HISTORICAL for p in items)
     assert CATEGORY_RESEARCH_DRAFT in ("DOCUMENTED_HISTORICAL", "RESEARCH_DRAFT", "SYNTHETIC_TEST")

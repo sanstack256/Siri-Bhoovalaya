@@ -21,8 +21,11 @@ def test_bandha_registry_discovery_and_parameter_validation():
     reg = get_bandha_registry()
     plugins = reg.list_plugins()
     assert len(plugins) >= 3
-    # Ensure all built-in plugins are explicitly labelled synthetic_test_only (no fabricated historical Bandhas)
-    assert all(p["is_synthetic_test_only"] is True for p in plugins)
+    # Ensure synthetic plugins are explicitly labelled synthetic_test_only and documented plugins are not
+    synth = [p for p in plugins if p["category"] == "SYNTHETIC_TEST"]
+    doc = [p for p in plugins if p["category"] == "DOCUMENTED_HISTORICAL"]
+    assert len(synth) >= 3 and all(p["is_synthetic_test_only"] is True for p in synth)
+    assert len(doc) == 3 and all(p["is_synthetic_test_only"] is False for p in doc)
 
     p = reg.get("synthetic_serpentine", "1.0.0")
     assert p is not None

@@ -5,6 +5,11 @@ from siri_bhoovalaya.decode.bandhas.base import (
     CATEGORY_SYNTHETIC_TEST,
     BandhaPlugin,
 )
+from siri_bhoovalaya.decode.bandhas.plugins.documented_bandhas import (
+    CakraBandhaPlugin,
+    NavamankaBandhaPlugin,
+    ShreniBandhaPlugin,
+)
 from siri_bhoovalaya.decode.bandhas.plugins.synthetic_plugins import (
     SyntheticRevisitLoopPlugin,
     SyntheticRowMajorPlugin,
@@ -70,8 +75,11 @@ def get_bandha_registry() -> BandhaRegistry:
     global _registry
     if _registry is None:
         _registry = BandhaRegistry()
-        # Synthetic plugins are registered ONLY as SYNTHETIC_TEST fixtures. No DOCUMENTED_HISTORICAL plugin
-        # exists because no traversal rule has been established from a cited source (see decode.specification).
+        # Source-verified documented Siri Bhoovalaya Bandha plugins (verified against PDF p.6, p.13, p.14)
+        _registry.register(CakraBandhaPlugin())
+        _registry.register(ShreniBandhaPlugin())
+        _registry.register(NavamankaBandhaPlugin())
+        # Synthetic plugins are registered ONLY as SYNTHETIC_TEST fixtures for unit/integration tests.
         _registry.register(SyntheticRowMajorPlugin())
         _registry.register(SyntheticSerpentinePlugin())
         _registry.register(SyntheticRevisitLoopPlugin())
