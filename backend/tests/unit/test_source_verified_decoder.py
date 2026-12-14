@@ -25,6 +25,7 @@ from siri_bhoovalaya.decode.path_colors import assign_path_colors
 from siri_bhoovalaya.decoder.bandhas import ChakraBandha, NavamankaBandha, ShreniBandha
 from siri_bhoovalaya.decoder.specifications.traversal_registry import (
     get_boundary_annotations,
+    get_chakra_1_numerical_p39,
     get_colour_mappings,
     get_directional_edges,
     get_golden_paths,
@@ -188,9 +189,73 @@ def test_puta1_8_shloka_colour_structure_and_boundary_annotations() -> None:
     assert [(s["row"], s["col"]) for s in colored] == orig_coords
     assert len(groups) == 8
     assert [g["shloka_label"] for g in groups] == ["1S", "2s", "3s", "4s", "5s", "6s", "7s", "Title"]
-    assert [g["cell_count"] for g in groups] == [96, 107, 116, 87, 89, 101, 101, 32]
+    assert [g["cell_count"] for g in groups] == [96, 102, 99, 99, 98, 102, 101, 32]
     assert sum(g["cell_count"] for g in groups) == 729
     assert len(markers) >= 30
+
+
+@pytest.mark.unit
+def test_verified_chakra_1_p39_729_numerical_cells_and_all_7_shlokas() -> None:
+    """Validate all 729 numerical cells of printed p.39 (1–64 domain + compound (20,5)='54-1')
+    and prove CHAKRA_BANDHA (1,14) reproduces all 7 Adhyaya 1 ślokas + Title Colophon verbatim."""
+    spec = get_chakra_1_numerical_p39()
+    assert spec["dimensions"]["rows"] == 27
+    assert spec["dimensions"]["columns"] == 27
+    assert spec["total_cells"] == 729
+    assert spec["immutable"] is True
+    cells = spec["cells"]
+    assert len(cells) == 729
+
+    grid: dict[tuple[int, int], dict] = {}
+    for item in cells:
+        coord = (int(item["row"]), int(item["col"]))
+        assert 1 <= coord[0] <= 27 and 1 <= coord[1] <= 27
+        nums = item["numeric_values"]
+        assert isinstance(nums, list) and len(nums) >= 1
+        for n in nums:
+            assert isinstance(n, int) and 1 <= n <= 64, f"Out-of-domain number {n} at {coord}"
+        grid[coord] = item
+    assert len(grid) == 729
+    # Verify compound cell (20,5) = "54-1"
+    assert grid[(20, 5)]["raw_literal"] == "54-1"
+    assert grid[(20, 5)]["numeric_values"] == [54, 1]
+
+    # Traverse CHAKRA_BANDHA from (1,14) and compose all 729 cells + verify every single Shloka!
+    chakra = ChakraBandha()
+    d_steps = chakra.generate_directed_steps(rows=27, cols=27, start=(1, 14), params={"direction": "NORTH_EAST"})
+    path_steps = []
+    for idx, st in enumerate(d_steps, start=1):
+        coord = (st["row"], st["col"])
+        item = grid[coord]
+        nums = item["numeric_values"]
+        tokens = [REFERENCE_BY_NUMBER[n].kannada for n in nums]
+        path_steps.append(
+            {
+                "step": idx,
+                "row": coord[0],
+                "col": coord[1],
+                "value": item["raw_literal"],
+                "decoded_character": "".join(tokens),
+                "decoded_tokens": tokens if len(tokens) > 1 else None,
+                "phonetic_unit": "+".join(REFERENCE_BY_NUMBER[n].transliteration for n in nums),
+                "mapping_id": "+".join(f"m-{n}" for n in nums),
+            }
+        )
+
+    full_text, full_trace = compose_kannada_aksharas_with_trace(path_steps)
+    assert validate_kannada_unicode(full_text)["is_valid"] is True
+    assert validate_kannada_unicode(full_text)["nfc_normalized"] is True
+    assert "[?" not in full_text
+    assert "ಌ" not in full_text and "ೡ" not in full_text
+    assert len(full_trace) > 250
+
+    golden_shlokas = get_golden_paths()["golden_adhyaya1_puta1_shlokas"]
+    assert len(golden_shlokas) == 8
+    for gsh in golden_shlokas:
+        s_start, s_end = gsh["step_range"]
+        seg_text, _ = compose_kannada_aksharas_with_trace(path_steps[s_start - 1 : s_end])
+        assert seg_text == gsh["expected_decoded_kannada"], f"Mismatch on {gsh['shloka_label']}"
+        assert validate_kannada_unicode(seg_text)["is_valid"] is True
 
 
 @pytest.mark.unit

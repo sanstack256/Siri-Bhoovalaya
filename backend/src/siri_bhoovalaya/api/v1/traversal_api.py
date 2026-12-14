@@ -8,9 +8,10 @@ Never fabricates traversal paths, missing mappings, decoded text, or translation
 
 import hashlib
 import json
+import re
 import time
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -54,9 +55,32 @@ from siri_bhoovalaya.decode.validation import validate_traversal_path
 from siri_bhoovalaya.fabric.cache import get_fabric_cache
 from siri_bhoovalaya.graphrag.service import get_historical_graphrag_service
 from siri_bhoovalaya.schemas.matrix import BatchCellCorrectionRequest
+from siri_bhoovalaya.services.cakra_digitizer import ensure_verified_chakra1_numerical_version
 from siri_bhoovalaya.services.review import apply_cell_corrections, get_active_version
 
 router = APIRouter(prefix="/traversal", tags=["Digital Matrix Traversal & Decoding"])
+
+_COMPOUND_NUMERIC_RE = re.compile(r"^\d+(?:-\d+)+$")
+
+
+def _is_valid_numerical_cell_literal(raw_val: str | None) -> bool:
+    """Return True iff raw_val is an integer in 1..64 or a source-printed hyphenated compound (e.g. '54-1') of 1..64."""
+    if not raw_val or not raw_val.strip():
+        return False
+    s = raw_val.strip()
+    if _COMPOUND_NUMERIC_RE.match(s):
+        return all(is_valid_numeric_symbol(int(part)) for part in s.split("-"))
+    try:
+        return is_valid_numeric_symbol(int(s))
+    except ValueError:
+        return False
+
+
+def _is_matrix_immutable_verified(m: Matrix, ver: MatrixVersion | None) -> bool:
+    return bool(
+        m.status == "VERIFIED"
+        or (ver is not None and isinstance(ver.transform_json, dict) and ver.transform_json.get("immutable") is True)
+    )
 
 
 class TraversalExecuteRequest(BaseModel):
@@ -88,10 +112,20 @@ def _matrix_display_label(m: Matrix) -> str:
 
 
 def _lookup_approved_mapping_for_value(db: Session, raw_val: str | None) -> dict[str, Any]:
-    """Lookup ONLY APPROVED 1–64 / Stage 2 phonetic mapping for a single extracted value."""
+    """Lookup ONLY APPROVED 1–64 / Stage 2 phonetic mapping for a single extracted value (or compound e.g. '54-1')."""
     if not raw_val:
         return {"status": "EMPTY_CELL", "phonetic_unit": None, "mula_varna": None, "character": None}
     val_clean = raw_val.strip()
+    if _COMPOUND_NUMERIC_RE.match(val_clean):
+        parts = [_lookup_approved_mapping_for_value(db, p) for p in val_clean.split("-")]
+        if all(p.get("character") for p in parts):
+            return {
+                "status": "APPROVED_COMPOUND_MAPPING",
+                "numeric_values": [int(p) for p in val_clean.split("-")],
+                "phonetic_unit": "+".join(str(p.get("phonetic_unit") or "") for p in parts),
+                "mula_varna": "+".join(str(p.get("character") or "") for p in parts),
+                "character": "".join(str(p.get("character") or "") for p in parts),
+            }
     try:
         num = int(val_clean)
     except ValueError:
@@ -154,12 +188,20 @@ def _lookup_approved_mapping_for_value(db: Session, raw_val: str | None) -> dict
 
 
 @router.get("/matrices")
-def api_list_digital_matrices(db: Session = Depends(get_db)):
-    """Return all native digitized matrices stored in PostgreSQL (no PDFs, no synthetic fixtures)."""
+def api_list_digital_matrices(
+    include_character_reference: bool = Query(default=False),
+    db: Session = Depends(get_db),
+):
+    """Return native digitized numerical Chakra matrices stored in PostgreSQL (strictly separated from phonetic/character views)."""
+    ensure_verified_chakra1_numerical_version(db)
     matrices = db.query(Matrix).order_by(Matrix.created_at.asc()).all()
     out: list[dict] = []
     for m in matrices:
-        if "SYNTHETIC" in (m.matrix_type or "").upper() or "TEST" in (m.matrix_type or "").upper():
+        mtype_u = (m.matrix_type or "").upper()
+        if "SYNTHETIC" in mtype_u or "TEST" in mtype_u:
+            continue
+        is_char_matrix = "CHARACTER" in mtype_u
+        if is_char_matrix and not include_character_reference:
             continue
         ver = (
             db.query(MatrixVersion)
@@ -170,16 +212,20 @@ def api_list_digital_matrices(db: Session = Depends(get_db)):
         verified_cnt = sum(1 for c in cells if c.review_status in ("ACCEPTED", "CORRECTED", "APPROVED"))
         populated_cnt = sum(1 for c in cells if (c.accepted_value or c.raw_ocr))
         unresolved_cnt = len(cells) - verified_cnt
+        is_immutable = _is_matrix_immutable_verified(m, ver)
         out.append(
             {
                 "id": m.id,
                 "label": _matrix_display_label(m),
                 "matrix_type": m.matrix_type,
+                "data_layer": "CHARACTER_REFERENCE" if is_char_matrix else "NUMERICAL_MATRIX_1_64",
                 "rows": m.rows,
                 "columns": m.columns,
                 "active_version": m.active_version,
                 "active_version_id": ver.id if ver else None,
                 "status": m.status,
+                "is_immutable_verified": is_immutable,
+                "content_sha256": (ver.transform_json or {}).get("content_sha256") if (ver and isinstance(ver.transform_json, dict)) else None,
                 "traversal_eligible": len(cells) == m.rows * m.columns and populated_cnt > 0,
                 "stats": {
                     "expected_cells": m.rows * m.columns,
@@ -197,6 +243,7 @@ def api_list_digital_matrices(db: Session = Depends(get_db)):
 @router.get("/matrices/{matrix_id}")
 def api_get_digital_matrix(matrix_id: str, db: Session = Depends(get_db)):
     """Return a digitized matrix and all of its individually addressable digital cells."""
+    ensure_verified_chakra1_numerical_version(db)
     m = db.query(Matrix).filter(Matrix.id == matrix_id).first()
     if m is None:
         raise HTTPException(status_code=404, detail="Matrix not found.")
@@ -209,16 +256,21 @@ def api_get_digital_matrix(matrix_id: str, db: Session = Depends(get_db)):
     )
     verified_cnt = sum(1 for c in cells if c.review_status in ("ACCEPTED", "CORRECTED", "APPROVED"))
     populated_cnt = sum(1 for c in cells if (c.accepted_value or c.raw_ocr))
+    is_char_matrix = "CHARACTER" in (m.matrix_type or "").upper()
+    is_immutable = _is_matrix_immutable_verified(m, ver)
     return {
         "matrix": {
             "id": m.id,
             "label": _matrix_display_label(m),
             "matrix_type": m.matrix_type,
+            "data_layer": "CHARACTER_REFERENCE" if is_char_matrix else "NUMERICAL_MATRIX_1_64",
             "rows": m.rows,
             "columns": m.columns,
             "active_version": m.active_version,
             "active_version_id": ver.id,
             "status": m.status,
+            "is_immutable_verified": is_immutable,
+            "content_sha256": (ver.transform_json or {}).get("content_sha256") if isinstance(ver.transform_json, dict) else None,
             "traversal_eligible": len(cells) == m.rows * m.columns and populated_cnt > 0,
             "stats": {
                 "expected_cells": m.rows * m.columns,
@@ -246,16 +298,106 @@ def api_get_digital_matrix(matrix_id: str, db: Session = Depends(get_db)):
     }
 
 
+@router.get("/matrices/{matrix_id}/audit-diff")
+def api_get_matrix_version_audit_diff(matrix_id: str, db: Session = Depends(get_db)):
+    """Compare raw OCR MatrixVersion v1 against source-verified immutable MatrixVersion v2 cell-by-cell."""
+    ensure_verified_chakra1_numerical_version(db)
+    m = db.query(Matrix).filter(Matrix.id == matrix_id).first()
+    if m is None:
+        raise HTTPException(status_code=404, detail="Matrix not found.")
+    v1 = db.query(MatrixVersion).filter(MatrixVersion.matrix_id == m.id, MatrixVersion.version_number == 1).first()
+    v2 = db.query(MatrixVersion).filter(MatrixVersion.matrix_id == m.id, MatrixVersion.version_number == 2).first()
+    if v1 is None or v2 is None:
+        raise HTTPException(status_code=404, detail="Both v1 (raw OCR) and v2 (verified) versions are required for audit diff.")
+
+    v1_map = {
+        (c.row_number, c.column_number): (c.accepted_value if c.accepted_value is not None else c.raw_ocr)
+        for c in db.query(MatrixCell).filter(MatrixCell.matrix_version_id == v1.id).all()
+    }
+    v2_cells = (
+        db.query(MatrixCell)
+        .filter(MatrixCell.matrix_version_id == v2.id)
+        .order_by(MatrixCell.row_number.asc(), MatrixCell.column_number.asc())
+        .all()
+    )
+
+    diffs: list[dict[str, Any]] = []
+    breakdown: dict[str, int] = {
+        "EMPTY_OR_BLANK_OCR": 0,
+        "OUT_OF_DOMAIN_OCR": 0,
+        "COMPOUND_CELL_OCR": 0,
+        "MISREAD_IN_DOMAIN_OCR": 0,
+    }
+    for c2 in v2_cells:
+        coord = (c2.row_number, c2.column_number)
+        old_val = v1_map.get(coord)
+        new_val = c2.accepted_value if c2.accepted_value is not None else c2.raw_ocr
+        if old_val != new_val:
+            if not old_val or not str(old_val).strip():
+                cat = "EMPTY_OR_BLANK_OCR"
+            elif new_val and "-" in str(new_val):
+                cat = "COMPOUND_CELL_OCR"
+            else:
+                try:
+                    old_i = int(str(old_val).strip())
+                    cat = "OUT_OF_DOMAIN_OCR" if not is_valid_numeric_symbol(old_i) else "MISREAD_IN_DOMAIN_OCR"
+                except ValueError:
+                    cat = "OUT_OF_DOMAIN_OCR"
+            breakdown[cat] += 1
+            diffs.append(
+                {
+                    "row": c2.row_number,
+                    "col": c2.column_number,
+                    "v1_ocr": old_val,
+                    "v2_verified": new_val,
+                    "category": cat,
+                }
+            )
+
+    return {
+        "matrix_id": m.id,
+        "label": _matrix_display_label(m),
+        "v1_version_id": v1.id,
+        "v2_version_id": v2.id,
+        "v2_content_sha256": (v2.transform_json or {}).get("content_sha256") if isinstance(v2.transform_json, dict) else None,
+        "total_cells": len(v2_cells),
+        "unchanged_count": len(v2_cells) - len(diffs),
+        "corrected_count": len(diffs),
+        "error_breakdown": breakdown,
+        "diffs": diffs,
+    }
+
+
 @router.patch("/matrices/{matrix_id}/cells")
 def api_verify_digital_matrix_cells(
     matrix_id: str,
     body: BatchCellCorrectionRequest,
     db: Session = Depends(get_db),
 ):
-    """Verify or correct cells directly on the digital matrix and invalidate dependent traversal caches."""
+    """Verify or correct cells on an unverified digital matrix. Rejects mutations on immutable verified matrices and non-numeric phonetic writes."""
+    ensure_verified_chakra1_numerical_version(db)
     m = db.query(Matrix).filter(Matrix.id == matrix_id).first()
     if m is None:
         raise HTTPException(status_code=404, detail="Matrix not found.")
+    ver = get_active_version(db, m)
+    if _is_matrix_immutable_verified(m, ver):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This numerical Chakra matrix (v2) is source-verified and immutable. "
+                "Original numerical cells cannot be overwritten after verification."
+            ),
+        )
+    if "NUMERICAL" in (m.matrix_type or "").upper():
+        for corr in body.corrections:
+            if corr.accepted_value is not None and not _is_valid_numerical_cell_literal(corr.accepted_value):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"Invalid numerical value '{corr.accepted_value}' for numerical Chakra matrix. "
+                        "Only 1–64 integers (or verified source compound literals like '54-1') are permitted; never write Kannada phonetic text into a numerical Chakra."
+                    ),
+                )
     try:
         updated = apply_cell_corrections(db, m, body)
         return {
@@ -308,6 +450,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
     Strictly refuses to fabricate traversal paths, missing mappings, decoded text, or translations.
     """
     t0 = time.perf_counter()
+    ensure_verified_chakra1_numerical_version(db)
     m = db.query(Matrix).filter(Matrix.id == body.matrix_id).first()
     if m is None:
         raise HTTPException(status_code=404, detail="Matrix not found.")
@@ -361,7 +504,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "submatrix_key_id": body.submatrix_key_id,
             **(body.params or {}),
         },
-        policy_version="digital-traversal-v6",
+        policy_version="digital-traversal-v7",
     )
     cached = cache.get_decode_memory(cache_key)
     if cached is not None:
@@ -577,7 +720,58 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                             }
                         )
                 except ValueError:
-                    if is_numerical_matrix:
+                    if is_numerical_matrix and _COMPOUND_NUMERIC_RE.match(v_clean):
+                        # Source-printed compound numeric cell (e.g. cell (20,5) = '54-1' -> ['ರ್', 'ಅ'] -> 'ರ')
+                        comp_nums = [int(part) for part in v_clean.split("-")]
+                        invalid_parts = [n for n in comp_nums if not is_valid_numeric_symbol(n)]
+                        if invalid_parts:
+                            for n in invalid_parts:
+                                out_of_domain_numbers.add(n)
+                            m_info = {
+                                "status": "OUT_OF_DOMAIN_NUMERIC",
+                                "numeric_value": None,
+                                "phonetic_unit": None,
+                                "mula_varna": None,
+                                "character": None,
+                            }
+                            decoding_diagnostics.append(
+                                {
+                                    "step": idx,
+                                    "row": r_pt,
+                                    "col": c_pt,
+                                    "raw_value": v_clean,
+                                    "error_code": "OUT_OF_DOMAIN_NUMERIC",
+                                    "error_category": "C_OUT_OF_DOMAIN_NUMERIC",
+                                    "message": f"Compound cell '{v_clean}' at (R{r_pt}, C{c_pt}) contains out-of-domain values {invalid_parts}.",
+                                }
+                            )
+                        else:
+                            comp_maps = [approved_npm_map.get(n) or approved_sym_map.get(n) for n in comp_nums]
+                            if all(cm is not None for cm in comp_maps):
+                                tokens_list = [str(cm["character"]) for cm in comp_maps if cm and cm.get("character")]
+                                phon_list = [str(cm["phonetic_unit"]) for cm in comp_maps if cm and cm.get("phonetic_unit")]
+                                m_info = {
+                                    "status": "APPROVED_COMPOUND_MAPPING",
+                                    "numeric_value": comp_nums[0],
+                                    "numeric_values": comp_nums,
+                                    "mapping_id": "+".join(str(cm.get("mapping_id")) for cm in comp_maps if cm),
+                                    "phonetic_unit": "+".join(phon_list),
+                                    "mula_varna": "+".join(tokens_list),
+                                    "character": "".join(tokens_list),
+                                    "decoded_tokens": tokens_list,
+                                }
+                            else:
+                                for n, cm in zip(comp_nums, comp_maps):
+                                    if cm is None:
+                                        unmapped_numbers.add(n)
+                                m_info = {
+                                    "status": "UNMAPPED_IN_DOMAIN",
+                                    "numeric_value": None,
+                                    "phonetic_unit": None,
+                                    "mula_varna": None,
+                                    "character": None,
+                                }
+                    elif is_numerical_matrix:
                         m_info = {
                             "status": "NON_NUMERIC_OCR_NOISE",
                             "numeric_value": None,
@@ -631,6 +825,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                     "phonetic_unit": m_info.get("phonetic_unit"),
                     "mula_varna": m_info.get("mula_varna"),
                     "decoded_character": m_info.get("character"),
+                    "decoded_tokens": m_info.get("decoded_tokens"),
                     "mapping_status": m_info.get("status"),
                     "spec_version": SPEC_VERSION,
                 }
@@ -696,12 +891,36 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             decoding_status = "AMBIGUOUS"
             status_label = "Ambiguous / incomplete cells"
 
+        # Build per-śloka decoded segments when a full multi-śloka Chakra Bandha path is traversed
+        shloka_segments: list[dict[str, Any]] = []
+        if method_id == "CHAKRA_BANDHA" and len(path_groups) > 1 and has_any_decoded_char:
+            for pg in path_groups:
+                s_start = int(pg["step_start"])
+                s_end = int(pg["step_end"])
+                grp_steps = path_steps[s_start - 1 : s_end]
+                seg_text, seg_trace = compose_kannada_aksharas_with_trace(grp_steps)
+                shloka_segments.append(
+                    {
+                        "label": pg["label"],
+                        "color_id": pg["color_id"],
+                        "color_hex": pg["color_hex"],
+                        "step_start": s_start,
+                        "step_end": s_end,
+                        "start_coord": pg["start_coord"],
+                        "end_coord": pg["end_coord"],
+                        "cell_count": pg["cell_count"],
+                        "decoded_kannada": seg_text,
+                        "character_trace": seg_trace,
+                    }
+                )
+
         graphrag_svc = get_historical_graphrag_service()
         interp = graphrag_svc.interpret_decoded_text(
             db,
             decoded_text=composed_text,
             decoding_status=decoding_status,
             detected_script="Kannada" if any("\u0C80" <= ch <= "\u0CFF" for ch in (composed_text or "")) else None,
+            shloka_segments=shloka_segments if shloka_segments else None,
         )
 
         integrity_hash = _sha256_canonical(
@@ -745,6 +964,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "decoded_characters": decoded_chars,
             "composed_original_text": composed_text,
             "character_trace": character_trace,
+            "shloka_segments": shloka_segments,
             "unicode_validation": unicode_validation,
             "decoding_diagnostics": decoding_diagnostics,
             "word_meanings": interp["word_meanings"],
@@ -756,6 +976,10 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "english_meaning": interp.get("english_meaning") or interp.get("english_translation"),
             "english_translation": interp.get("english_meaning") or interp.get("english_translation"),
             "historical_interpretation": interp.get("historical_interpretation"),
+            "historical_context": interp.get("historical_context"),
+            "shloka_interpretations": interp.get("shloka_interpretations", []),
+            "philosophical_terminology": interp.get("philosophical_terminology", []),
+            "alternative_interpretations": interp.get("alternative_interpretations", []),
             "contextual_explanations": interp.get("contextual_explanations", []),
             "translation_status": interp["translation_status"],
             "translation_notes": interp["translation_notes"],

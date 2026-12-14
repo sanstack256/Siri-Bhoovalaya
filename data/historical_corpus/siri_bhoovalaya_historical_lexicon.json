@@ -1,5 +1,5 @@
 {
-  "corpus_version": "historical-corpus-v1.1",
+  "corpus_version": "historical-corpus-v2.1",
   "description": "Legally usable, public-domain and primary-reference-cited historical linguistic dataset for Siri Bhoovalaya GraphRAG (Old Kannada, Classical/Jain Sanskrit, Jain Literary Prakrits, and Primary Reference Passages).",
   "sources": [
     {
@@ -33,12 +33,22 @@
           "phonetic_representation": "/siri/",
           "part_of_speech": "noun",
           "morphological_form": "tadbhava nominal stem",
-          "grammatical_features": {"origin": "tadbhava of Sanskrit śrī"},
+          "grammatical_features": {
+            "origin": "tadbhava of Sanskrit śrī"
+          },
           "meanings": [
-            {"meaning": "prosperity, auspiciousness, splendour, fortune, wealth, sacred eminence", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 9th–12th c. CE)"}
+            {
+              "meaning": "prosperity, auspiciousness, splendour, fortune, wealth, sacred eminence",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 9th–12th c. CE)"
+            }
           ],
-          "variants": ["ಶ್ರೀ"],
-          "compounds": ["ಸಿರಿಭೂವಲಯ"],
+          "variants": [
+            "ಶ್ರೀ"
+          ],
+          "compounds": [
+            "ಸಿರಿಭೂವಲಯ"
+          ],
           "attested_usage": "Kittel (1894), p. 1575: siri (tbh. of śrī) — fortune, wealth, prosperity, auspiciousness; attested in Kavirājamārga and early Kannada Jain kāvyas.",
           "page_or_folio": "p. 1575"
         },
@@ -54,12 +64,24 @@
           "phonetic_representation": "/eragu/",
           "part_of_speech": "verb",
           "morphological_form": "verbal root; 1st sg. future/habitual eraguvenu (ಎರಗುವೆನು)",
-          "grammatical_features": {"valency": "intransitive with dative (-ge)", "old_kannada_1sg": "-venu"},
+          "grammatical_features": {
+            "valency": "intransitive with dative (-ge)",
+            "old_kannada_1sg": "-venu"
+          },
           "meanings": [
-            {"meaning": "to bow down, to make obeisance, to pay reverence, to prostrate before a revered figure or Jina", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 9th–12th c. CE)"}
+            {
+              "meaning": "to bow down, to make obeisance, to pay reverence, to prostrate before a revered figure or Jina",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 9th–12th c. CE)"
+            }
           ],
-          "variants": ["ಎರಗುವೆನು", "ಎರಗಿ"],
-          "compounds": ["ಜಿನಗೆರಗುವೆನು"],
+          "variants": [
+            "ಎರಗುವೆನು",
+            "ಎರಗಿ"
+          ],
+          "compounds": [
+            "ಜಿನಗೆರಗುವೆನು"
+          ],
           "attested_usage": "Kittel (1894), p. 270: eragu — to bow, to make obeisance; common benedictory verb in Old Kannada Jain invocations (e.g., jinageraguvenu = 'I bow to the Jina').",
           "page_or_folio": "p. 270"
         },
@@ -75,12 +97,31 @@
           "phonetic_representation": "/oɭ/",
           "part_of_speech": "postposition / case suffix",
           "morphological_form": "locative case marker (-oḷ / -ōḷ)",
-          "grammatical_features": {"case": "locative (saptamī vibhakti)", "grammar_ref": "Śabdamaṇidarpaṇa sūtra 109"},
+          "grammatical_features": {
+            "case": "locative (saptamī vibhakti)",
+            "grammar_ref": "Śabdamaṇidarpaṇa sūtra 109"
+          },
           "meanings": [
-            {"meaning": "in, within, among, inside (Old Kannada locative case marker)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 8th–12th c. CE)"}
+            {
+              "meaning": "in, within, among, inside (Old Kannada locative case marker)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–12th c. CE)"
+            }
           ],
-          "variants": ["ಓಳ್", "ಒಳಗೆ", "ಒಳು", "ಒಳ್‌ಉ"],
-          "compounds": ["ಗುಣಗಳೋಳ್"],
+          "variants": [
+            "ಓಳ್",
+            "ಒಳಗೆ",
+            "ಒಳು",
+            "ಒಳ್‌ಉ",
+            "ದೊಳು",
+            "ದೊಳಾ",
+            "ದೊಳಗೆ",
+            "ದೋಳ್",
+            "ೊಳು"
+          ],
+          "compounds": [
+            "ಗುಣಗಳೋಳ್"
+          ],
           "attested_usage": "Kittel (1894), p. 308; Keśirāja Śabdamaṇidarpaṇa: Old Kannada locative suffix -oḷ / -ōḷ ('among / in').",
           "page_or_folio": "p. 308"
         },
@@ -96,12 +137,27 @@
           "phonetic_representation": "/inda/",
           "part_of_speech": "case suffix",
           "morphological_form": "instrumental/ablative suffix (-inda / -im / -indam)",
-          "grammatical_features": {"case": "instrumental/ablative (tṛtīyā / pañcamī)", "grammar_ref": "Śabdamaṇidarpaṇa"},
+          "grammatical_features": {
+            "case": "instrumental/ablative (tṛtīyā / pañcamī)",
+            "grammar_ref": "Śabdamaṇidarpaṇa"
+          },
           "meanings": [
-            {"meaning": "by, with, through, by means of, from (Old Kannada instrumental/ablative case marker)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 8th–12th c. CE)"}
+            {
+              "meaning": "by, with, through, by means of, from (Old Kannada instrumental/ablative case marker)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–12th c. CE)"
+            }
           ],
-          "variants": ["ಇಂದ", "ಇಂ", "ಇಂದಂ"],
-          "compounds": ["ವೈಭವದಿಂದ", "ವೈಭವದಿನ್ದ"],
+          "variants": [
+            "ಇಂದ",
+            "ಇಂ",
+            "ಇಂದಂ",
+            "ದಿನ್ದ"
+          ],
+          "compounds": [
+            "ವೈಭವದಿಂದ",
+            "ವೈಭವದಿನ್ದ"
+          ],
           "attested_usage": "Kittel (1894), p. 191: -inda / -im — instrumental case termination ('with, by').",
           "page_or_folio": "p. 191"
         },
@@ -117,12 +173,24 @@
           "phonetic_representation": "/ge/",
           "part_of_speech": "case suffix",
           "morphological_form": "dative case marker (-ge / -ke / -kke)",
-          "grammatical_features": {"case": "dative (caturthī vibhakti)"},
+          "grammatical_features": {
+            "case": "dative (caturthī vibhakti)"
+          },
           "meanings": [
-            {"meaning": "to, for, unto (Old Kannada dative case marker)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 8th–12th c. CE)"}
+            {
+              "meaning": "to, for, unto (Old Kannada dative case marker)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–12th c. CE)"
+            }
           ],
-          "variants": ["ಕೆ", "ಕ್ಕೆ"],
-          "compounds": ["ಸೃಷ್ಟಿಗೆ", "ಜಿನಗೆ"],
+          "variants": [
+            "ಕೆ",
+            "ಕ್ಕೆ"
+          ],
+          "compounds": [
+            "ಸೃಷ್ಟಿಗೆ",
+            "ಜಿನಗೆ"
+          ],
           "attested_usage": "Kittel (1894), p. 536: -ge — dative case termination ('to, for').",
           "page_or_folio": "p. 536"
         },
@@ -138,11 +206,20 @@
           "phonetic_representation": "/peːɭ/",
           "part_of_speech": "verb",
           "morphological_form": "Old Kannada initial p- verb (later hēḷu in Middle/Modern Kannada)",
-          "grammatical_features": {"phonology": "Pre-10th c. initial p- preserved (p- > h- shift occurred c. 10th–12th c. CE)"},
+          "grammatical_features": {
+            "phonology": "Pre-10th c. initial p- preserved (p- > h- shift occurred c. 10th–12th c. CE)"
+          },
           "meanings": [
-            {"meaning": "to tell, to declare, to expound, to speak", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 8th–11th c. CE)"}
+            {
+              "meaning": "to tell, to declare, to expound, to speak",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–11th c. CE)"
+            }
           ],
-          "variants": ["ಪೇಳ್ದ", "ಪೇಳ್ವ"],
+          "variants": [
+            "ಪೇಳ್ದ",
+            "ಪೇಳ್ವ"
+          ],
           "compounds": [],
           "attested_usage": "Kittel (1894), p. 1011: pēḷ (Old Kannada form of hēḷu) — to speak, declare, narrate.",
           "page_or_folio": "p. 1011"
@@ -159,12 +236,24 @@
           "phonetic_representation": "/bʰuːvalaja/",
           "part_of_speech": "noun (compound)",
           "morphological_form": "tatpuruṣa compound (bhū 'earth/world' + valaya 'circle/encircling ring')",
-          "grammatical_features": {"compound_type": "tatpuruṣa"},
+          "grammatical_features": {
+            "compound_type": "tatpuruṣa"
+          },
           "meanings": [
-            {"meaning": "the circle/globe of the earth; title of the multilingual numerical-matrix Jain work Siri Bhoovalaya attributed to Kumudendu Muni", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Kannada literary tradition"}
+            {
+              "meaning": "the circle/globe of the earth; title of the multilingual numerical-matrix Jain work Siri Bhoovalaya attributed to Kumudendu Muni",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Kannada literary tradition"
+            }
           ],
-          "variants": ["ಭುವಲಯ"],
-          "compounds": ["ಸಿರಿಭೂವಲಯ"],
+          "variants": [
+            "ಭುವಲಯ",
+            "ಭೂವ್ಲಯ",
+            "ಭುವಲಯದೊಳು"
+          ],
+          "compounds": [
+            "ಸಿರಿಭೂವಲಯ"
+          ],
           "attested_usage": "Kittel (1894), p. 1179: bhūvalaya — the circle of the earth, the globe.",
           "page_or_folio": "p. 1179"
         },
@@ -180,12 +269,25 @@
           "phonetic_representation": "/eraɖu/",
           "part_of_speech": "numeral",
           "morphological_form": "cardinal numeral stem",
-          "grammatical_features": {"number": "two"},
+          "grammatical_features": {
+            "number": "two"
+          },
           "meanings": [
-            {"meaning": "two", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 8th–12th c. CE)"}
+            {
+              "meaning": "two",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–12th c. CE)"
+            }
           ],
-          "variants": ["ಎರ್ಡು", "ಇರ್"],
-          "compounds": ["ಎರಡುನೂರು"],
+          "variants": [
+            "ಎರ್ಡು",
+            "ಇರ್",
+            "ೊಳಗೆರಡು",
+            "ಎರಡು"
+          ],
+          "compounds": [
+            "ಎರಡುನೂರು"
+          ],
           "attested_usage": "Kittel (1894), p. 270: eraḍu — two.",
           "page_or_folio": "p. 270"
         },
@@ -201,12 +303,22 @@
           "phonetic_representation": "/nuːru/",
           "part_of_speech": "numeral",
           "morphological_form": "cardinal numeral",
-          "grammatical_features": {"number": "hundred"},
+          "grammatical_features": {
+            "number": "hundred"
+          },
           "meanings": [
-            {"meaning": "one hundred", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 8th–12th c. CE)"}
+            {
+              "meaning": "one hundred",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–12th c. CE)"
+            }
           ],
-          "variants": ["ನೂಱು"],
-          "compounds": ["ಕಾಲ್ನೂರು"],
+          "variants": [
+            "ನೂಱು"
+          ],
+          "compounds": [
+            "ಕಾಲ್ನೂರು"
+          ],
           "attested_usage": "Kittel (1894), p. 906: nūṟu / nūru — a hundred.",
           "page_or_folio": "p. 906"
         },
@@ -222,12 +334,23 @@
           "phonetic_representation": "/besa/",
           "part_of_speech": "noun / adjective",
           "morphological_form": "tadbhava of Sanskrit viṣama ('odd / uneven')",
-          "grammatical_features": {"prosody_and_math": "contrasted with sama ('even')"},
+          "grammatical_features": {
+            "prosody_and_math": "contrasted with sama ('even')"
+          },
           "meanings": [
-            {"meaning": "odd (as opposed to even/sama); uneven number or arrangement", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 9th–12th c. CE)"}
+            {
+              "meaning": "odd (as opposed to even/sama); uneven number or arrangement",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 9th–12th c. CE)"
+            }
           ],
-          "variants": ["ಬೆಸಂ"],
-          "compounds": ["ಸಮಬೆಸ"],
+          "variants": [
+            "ಬೆಸಂ",
+            "ಬೆಸದೊಳು"
+          ],
+          "compounds": [
+            "ಸಮಬೆಸ"
+          ],
           "attested_usage": "Kittel (1894), p. 1131: besa (tbh. of viṣama) — oddness, odd number (contrasted with sama).",
           "page_or_folio": "p. 1131"
         },
@@ -243,14 +366,666 @@
           "phonetic_representation": "/endu/",
           "part_of_speech": "conjunction / quotative participle",
           "morphological_form": "past participle of en ('to say')",
-          "grammatical_features": {"function": "quotative / causal marker ('saying thus, that')"},
+          "grammatical_features": {
+            "function": "quotative / causal marker ('saying thus, that')"
+          },
           "meanings": [
-            {"meaning": "having said, thus, that (quotative particle introducing speech or reason)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Old Kannada (c. 8th–12th c. CE)"}
+            {
+              "meaning": "having said, thus, that (quotative particle introducing speech or reason)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–12th c. CE)"
+            }
           ],
-          "variants": ["ಎಂದು", "ವೆನ್ದು"],
-          "compounds": ["ಕಾರಣವೆನ್ದು"],
+          "variants": [
+            "ಎಂದು",
+            "ವೆನ್ದು",
+            "ಎನ್ದೆನುವ"
+          ],
+          "compounds": [
+            "ಕಾರಣವೆನ್ದು"
+          ],
           "attested_usage": "Kittel (1894), p. 265: endu — having said, saying, thus, that.",
           "page_or_folio": "p. 265"
+        },
+        {
+          "headword": "ಟವಣೆ",
+          "lemma": "ಟವಣೆ",
+          "root_word": "ṭavaṇe (Kannada/Deccan administrative-mathematical term)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada / Medieval Kannada",
+          "historical_stage": "Old & Medieval Kannada",
+          "script": "Kannada",
+          "transliteration": "ṭavaṇe",
+          "phonetic_representation": "/ʈavaɳe/",
+          "part_of_speech": "noun",
+          "morphological_form": "nominal stem (also contracted poetic form ṭaṇe ಟಣೆ)",
+          "grammatical_features": {
+            "technical_siri_bhoovalaya": "tabular grid, register, numerical schedule"
+          },
+          "meanings": [
+            {
+              "meaning": "tabular grid, register, fixed schedule, counting-table (in Siri Bhoovalaya: the 27×27 Chakra numerical table)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old & Medieval Kannada"
+            }
+          ],
+          "variants": [
+            "ಟಣೆ",
+            "ಟಣೆಯ",
+            "ಟವಣೆಯ",
+            "ಟವಣೆಯೊಳ್"
+          ],
+          "compounds": [
+            "ಟವಣೆಯಕೋಲು"
+          ],
+          "attested_usage": "Kittel (1894), p. 694: ṭavaṇe — fixed term, register, schedule, tabular arrangement.",
+          "page_or_folio": "p. 694"
+        },
+        {
+          "headword": "ಕೋಲು",
+          "lemma": "ಕೋಲು",
+          "root_word": "kōl (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada (c. 8th–12th c. CE)",
+          "script": "Kannada",
+          "transliteration": "kōlu",
+          "phonetic_representation": "/koːlu/",
+          "part_of_speech": "noun",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "semantic_domain": "measuring/writing instrument"
+          },
+          "meanings": [
+            {
+              "meaning": "staff, rod, stylus, measuring or counting stick",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–12th c. CE)"
+            }
+          ],
+          "variants": [
+            "ಕೋಲ್"
+          ],
+          "compounds": [
+            "ಟವಣೆಯಕೋಲು"
+          ],
+          "attested_usage": "Kittel (1894), p. 488: kōl / kōlu — stick, rod, staff, measuring rod.",
+          "page_or_folio": "p. 488"
+        },
+        {
+          "headword": "ಪೋಗು",
+          "lemma": "ಪೋಗು",
+          "root_word": "pōgu (Old Kannada initial p- verb; later hōgu)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada (c. 8th–11th c. CE)",
+          "script": "Kannada",
+          "transliteration": "pōgu",
+          "phonetic_representation": "/poːɡu/",
+          "part_of_speech": "verb",
+          "morphological_form": "Old Kannada initial p- verb (continuous temporal participle pōgutirdāga 'while going/advancing')",
+          "grammatical_features": {
+            "phonology": "Preserves pre-10th c. initial p- (pōgu > Modern Kannada hōgu)"
+          },
+          "meanings": [
+            {
+              "meaning": "to go, to proceed, to advance onward (pōgutirdāga: 'while advancing forward')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 8th–11th c. CE)"
+            }
+          ],
+          "variants": [
+            "ಪೋಗುತಿರ್ದಾಗ",
+            "ಪೋಗುತಿದಾಗ",
+            "ಹೋಗುತಿದಾಗ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 1020: pōgu (Old Kannada form of hōgu) — to go, proceed, move onward.",
+          "page_or_folio": "p. 1020"
+        },
+        {
+          "headword": "ಸೊನ್ನೆ",
+          "lemma": "ಸೊನ್ನೆ",
+          "root_word": "śūnya (Skt. tadbhava > sonne)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada (c. 9th–12th c. CE)",
+          "script": "Kannada",
+          "transliteration": "sonne",
+          "phonetic_representation": "/sonne/",
+          "part_of_speech": "noun",
+          "morphological_form": "tadbhava of Sanskrit śūnya",
+          "grammatical_features": {
+            "mathematics": "zero, cipher, naught, circular dot/anusvara marker"
+          },
+          "meanings": [
+            {
+              "meaning": "zero, cipher, naught, circular mark (in Siri Bhoovalaya: empty/zero placeholder or remainder zero)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada (c. 9th–12th c. CE)"
+            }
+          ],
+          "variants": [
+            "ಸೊನೆಯೆ",
+            "ಸೊನೆಯು",
+            "ಸೊನೆಯ",
+            "ಸೊನ್ನೆಯು"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 1609: sonne (tbh. of śūnya) — zero, cipher, naught, blank.",
+          "page_or_folio": "p. 1609"
+        },
+        {
+          "headword": "ಇಪ್ಪತ್ತೆಂಟು",
+          "lemma": "ಇಪ್ಪತ್ತೆಂಟು",
+          "root_word": "irpattu + eṇṭu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "ippatteṇṭu",
+          "phonetic_representation": "/ippatteɳʈu/",
+          "part_of_speech": "numeral",
+          "morphological_form": "compound cardinal numeral (20 + 8 = 28)",
+          "grammatical_features": {
+            "number": "28"
+          },
+          "meanings": [
+            {
+              "meaning": "twenty-eight (also denotes the 28 primary Mūlaguṇas of a Digambara ascetic or 28 structural counts)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old & Medieval Kannada"
+            }
+          ],
+          "variants": [
+            "ಇಪತೆನ್ಟು"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 199: ippatteṇṭu — twenty-eight.",
+          "page_or_folio": "p. 199"
+        },
+        {
+          "headword": "ಅರವತ್ತು",
+          "lemma": "ಅರವತ್ತು",
+          "root_word": "aṟuvattu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "aravattu",
+          "phonetic_representation": "/aravattu/",
+          "part_of_speech": "numeral",
+          "morphological_form": "cardinal numeral (60)",
+          "grammatical_features": {
+            "number": "60"
+          },
+          "meanings": [
+            {
+              "meaning": "sixty (combined with four = 64 phonetic symbols of Siri Bhoovalaya)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old & Medieval Kannada"
+            }
+          ],
+          "variants": [
+            "ಅರವತಮ್",
+            "ಅರವತ್ತಂ",
+            "ದೊಳರವತಮ್",
+            "ಅರವತ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 97: aravattu / aṟuvattu — sixty.",
+          "page_or_folio": "p. 97"
+        },
+        {
+          "headword": "ಎಂಟು",
+          "lemma": "ಎಂಟು",
+          "root_word": "eṇṭu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "eṇṭu",
+          "phonetic_representation": "/eɳʈu/",
+          "part_of_speech": "numeral",
+          "morphological_form": "cardinal numeral (reduplicated eṇṭeṇṭu 'eight by eight = 64')",
+          "grammatical_features": {
+            "number": "8; reduplicated eṇṭeṇṭu = 8×8 (64)"
+          },
+          "meanings": [
+            {
+              "meaning": "eight; reduplicated eṇṭeṇṭu = eight-by-eight (64) or groups of eight",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಎನ್ಟೆನ್ಟು",
+            "ಎಂಟೆಂಟು"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 253: eṇṭu — eight; eṇṭeṇṭu — eight by eight.",
+          "page_or_folio": "p. 253"
+        },
+        {
+          "headword": "ಏಳು",
+          "lemma": "ಏಳು",
+          "root_word": "ēḷu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "ēḷu",
+          "phonetic_representation": "/eːɭu/",
+          "part_of_speech": "numeral",
+          "morphological_form": "cardinal numeral (7)",
+          "grammatical_features": {
+            "number": "7; Jain Sapta-bhaṅgī (ēḷu bhaṅga)"
+          },
+          "meanings": [
+            {
+              "meaning": "seven (in Jain philosophy: ēḷu bhaṅga = the seven modes of Sapta-bhaṅgī / Syādvāda; kamalagaḷēḷu = seven lotuses)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಏಳ್",
+            "ಗಳೇಳು"
+          ],
+          "compounds": [
+            "ಏಳುಭಂಗ",
+            "ಕಮಲಗಳೇಳು"
+          ],
+          "attested_usage": "Kittel (1894), p. 281: ēḷu — seven.",
+          "page_or_folio": "p. 281"
+        },
+        {
+          "headword": "ಕಾಲ್ನೂರು",
+          "lemma": "ಕಾಲ್ನೂರು",
+          "root_word": "kāl ('quarter') + nūru ('hundred')",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "kālnūru",
+          "phonetic_representation": "/kaːlnuːru/",
+          "part_of_speech": "numeral compound",
+          "morphological_form": "numeral compound (quarter of a hundred = 25; eraḍu kālnūru = 225 or 2×25)",
+          "grammatical_features": {
+            "mathematics": "traditional Kannada fractional-hundred counting"
+          },
+          "meanings": [
+            {
+              "meaning": "twenty-five (a quarter of a hundred); with eraḍu ('two') denoting 225 (two and a quarter hundreds) or two twenty-fives",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old & Medieval Kannada"
+            }
+          ],
+          "variants": [],
+          "compounds": [
+            "ಎರಡುಕಾಲ್ನೂರು"
+          ],
+          "attested_usage": "Kittel (1894), p. 414: kāl (one-fourth) + nūru (hundred) — twenty-five.",
+          "page_or_folio": "p. 414"
+        },
+        {
+          "headword": "ಗೆಲುವು",
+          "lemma": "ಗೆಲುವು",
+          "root_word": "gel ('to win/triumph')",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "geluvu",
+          "phonetic_representation": "/ɡeluvu/",
+          "part_of_speech": "noun / verbal noun",
+          "morphological_form": "nominalized verbal root gel",
+          "grammatical_features": {
+            "semantic_domain": "victory, accomplishment"
+          },
+          "meanings": [
+            {
+              "meaning": "victory, triumph, success, excellence (geluvandavadu: 'that which brings triumph/attains victory')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಗೆಲುವನ್ದವದು",
+            "ಗೆಲುವಂದವದು"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 566: geluvu — winning, victory, triumph.",
+          "page_or_folio": "p. 566"
+        },
+        {
+          "headword": "ಮುಂದಕೆ",
+          "lemma": "ಮುಂದು",
+          "root_word": "mun ('front/ahead')",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "mundake",
+          "phonetic_representation": "/mundake/",
+          "part_of_speech": "adverb (dative)",
+          "morphological_form": "spatial noun mun + dative -ke",
+          "grammatical_features": {
+            "direction": "forward/onward progression"
+          },
+          "meanings": [
+            {
+              "meaning": "forward, onward, ahead",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಮುನ್ದಕೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 1265: mundake — forward, onward.",
+          "page_or_folio": "p. 1265"
+        },
+        {
+          "headword": "ಭಾಗಿಸು",
+          "lemma": "ಭಾಗಿಸು",
+          "root_word": "bhāga (Skt. 'part/share') + -isu (Kannada causative)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old & Medieval Kannada",
+          "script": "Kannada",
+          "transliteration": "bhāgisu",
+          "phonetic_representation": "/bʰaːɡisu/",
+          "part_of_speech": "verb",
+          "morphological_form": "infinitive/conditional bhāgise ('when dividing')",
+          "grammatical_features": {
+            "mathematics": "arithmetic division"
+          },
+          "meanings": [
+            {
+              "meaning": "to divide, apportion, separate into mathematical parts (bhāgise: 'when divided by')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old & Medieval Kannada"
+            }
+          ],
+          "variants": [
+            "ಭಾಗಿಸೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 1164: bhāgisu — to divide, partition (arithmetic division).",
+          "page_or_folio": "p. 1164"
+        },
+        {
+          "headword": "ಐದು",
+          "lemma": "ಐದು",
+          "root_word": "aidu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "aidu",
+          "phonetic_representation": "/aidu/",
+          "part_of_speech": "numeral",
+          "morphological_form": "cardinal numeral (5)",
+          "grammatical_features": {
+            "number": "5"
+          },
+          "meanings": [
+            {
+              "meaning": "five",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಅಇದು",
+            "ಎರ್ಡಇದು"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 295: aidu — five.",
+          "page_or_folio": "p. 295"
+        },
+        {
+          "headword": "ಆರು",
+          "lemma": "ಆರು",
+          "root_word": "āṟu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "āru",
+          "phonetic_representation": "/aːru/",
+          "part_of_speech": "numeral",
+          "morphological_form": "cardinal numeral (6)",
+          "grammatical_features": {
+            "number": "6"
+          },
+          "meanings": [
+            {
+              "meaning": "six",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 158: āṟu / āru — six.",
+          "page_or_folio": "p. 158"
+        },
+        {
+          "headword": "ಒಂದು",
+          "lemma": "ಒಂದು",
+          "root_word": "or / ondu (Proto-Dravidian *onṯu)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada (c. 8th–12th c. CE)",
+          "script": "Kannada",
+          "transliteration": "ondu / ondām",
+          "phonetic_representation": "/ondu/",
+          "part_of_speech": "numeral / verb stem (ondu 'to unite, join')",
+          "morphological_form": "accusative/emphatic ondam (ಒಂದಂ / ಓಮ್ದಮ್)",
+          "grammatical_features": {
+            "number": "1",
+            "verb_sense": "to unite, join, obtain"
+          },
+          "meanings": [
+            {
+              "meaning": "one; also verb ondu: to join, be united with, attain",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಓಮ್ದಮ್",
+            "ಒಂದಂ",
+            "ಳೋಮ್ದಮ್"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 291: ondu — one; to join, unite, be in harmony with.",
+          "page_or_folio": "p. 291"
+        },
+        {
+          "headword": "ತಕ್ಕ",
+          "lemma": "ತಗು",
+          "root_word": "tagu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "takka",
+          "phonetic_representation": "/takka/",
+          "part_of_speech": "relative participle / adjective",
+          "morphological_form": "past relative participle of tagu ('to be fit')",
+          "grammatical_features": {
+            "pos_detail": "adjectival participle"
+          },
+          "meanings": [
+            {
+              "meaning": "fitting, suitable, proper, worthy, proportionate to",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ತಕ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 698: takka — fit, proper, worthy, suitable.",
+          "page_or_folio": "p. 698"
+        },
+        {
+          "headword": "ಅವರವರಿಗೆ",
+          "lemma": "ಅವರ್",
+          "root_word": "avar (distributive pronoun avar-avar)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "avaravarige",
+          "phonetic_representation": "/avaravariɡe/",
+          "part_of_speech": "distributive pronoun (dative plural)",
+          "morphological_form": "reduplicated pronoun avar-avar + dative -ige",
+          "grammatical_features": {
+            "case": "dative",
+            "number": "distributive plural"
+          },
+          "meanings": [
+            {
+              "meaning": "to each one respectively, to every individual according to their own capacity",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಅವರವರ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 122: avar — they; avaravarige — to each severally/respectively.",
+          "page_or_folio": "p. 122"
+        },
+        {
+          "headword": "ವಿಹ",
+          "lemma": "ಇರ್",
+          "root_word": "ir ('to be') -> present rel. part. iha / viha",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "iha / viha",
+          "phonetic_representation": "/iha/",
+          "part_of_speech": "relative participle (verb 'to be')",
+          "morphological_form": "present/future relative participle of ir with euphonic v-glide (v-iha)",
+          "grammatical_features": {
+            "voice": "active",
+            "sandhi": "v-glide before iha"
+          },
+          "meanings": [
+            {
+              "meaning": "being, existing, abiding, present (relative participle of Old Kannada ir 'to be')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ವಿಹನಿನ",
+            "ಇಹ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 207 & Śabdamaṇidarpaṇa: iha (with sandhi viha) — being, existing.",
+          "page_or_folio": "p. 207"
+        },
+        {
+          "headword": "ಕೂಡು",
+          "lemma": "ಕೂಡು",
+          "root_word": "kūḍu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "kūḍu / kūḍe",
+          "phonetic_representation": "/kuːɖu/",
+          "part_of_speech": "verb (intransitive / infinitive-adverbial)",
+          "morphological_form": "adverbial infinitive kūḍe ('together with, upon uniting')",
+          "grammatical_features": {
+            "form": "infinitive / postpositional"
+          },
+          "meanings": [
+            {
+              "meaning": "to join, unite, combine, be added together (kūḍe: when united/combined)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಕೂಡೆ",
+            "ಕುಡೆ",
+            "ಮ್ಕುಡೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 453: kūḍu — to join, come together, be added; kūḍe — together, when combined.",
+          "page_or_folio": "p. 453"
+        },
+        {
+          "headword": "ಬಿಡು",
+          "lemma": "ಬಿಡು",
+          "root_word": "biḍu (Dravidian)",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "biḍu / biṭṭa",
+          "phonetic_representation": "/biɖu/",
+          "part_of_speech": "verb (transitive)",
+          "morphological_form": "past relative participle biṭṭa ('left, set apart, released')",
+          "grammatical_features": {
+            "tense": "past participle"
+          },
+          "meanings": [
+            {
+              "meaning": "to leave, release, set apart, drop (biṭṭa: left/placed apart)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಬಿಟ್ಟ",
+            "ಬಿಟ",
+            "ದೋಳ್ಬಿಟ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 1094: biḍu (past part. biṭṭa) — to let go, leave, set apart.",
+          "page_or_folio": "p. 1094"
+        },
+        {
+          "headword": "ಚಲಿಸು",
+          "lemma": "ಚಲಿ",
+          "root_word": "Skt. √cal + Old Kannada verbalizer -isu / -ipu",
+          "language": "Old Kannada",
+          "language_variety": "Halagannada (Old Kannada)",
+          "historical_stage": "Old Kannada",
+          "script": "Kannada",
+          "transliteration": "calisu / calipāga",
+          "phonetic_representation": "/tɕalisu/",
+          "part_of_speech": "verb (intransitive)",
+          "morphological_form": "temporal participle calipāga ('when moving/revolving')",
+          "grammatical_features": {
+            "clause_type": "temporal (-āga 'when')"
+          },
+          "meanings": [
+            {
+              "meaning": "to move, stir, revolve, traverse in sequence (calipāga: when they move/revolve)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಚಲಿಪಾಗ",
+            "ಗಳ್ಚಲಿಪಾಗ"
+          ],
+          "compounds": [],
+          "attested_usage": "Kittel (1894), p. 597: cali / calisu — to move, shake, proceed; Old Kannada temporal calipāga.",
+          "page_or_folio": "p. 597"
         }
       ]
     },
@@ -285,12 +1060,25 @@
           "phonetic_representation": "/aʂʈa/",
           "part_of_speech": "numeral / compound stem",
           "morphological_form": "compound-initial stem of aṣṭan (eight); ordinal aṣṭama (eighth)",
-          "grammatical_features": {"number": "plural (8)", "ordinal": "aṣṭama (ಅಷ್ಟಮ)"},
+          "grammatical_features": {
+            "number": "plural (8)",
+            "ordinal": "aṣṭama (ಅಷ್ಟಮ)"
+          },
           "meanings": [
-            {"meaning": "eight; in Jain philosophy frequently denoting the eight auspicious attributes (aṣṭa-guṇa) or eight great miraculous manifestations (aṣṭa-mahā-prātihārya) of a Tīrthaṅkara", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical & Jain Sanskrit"}
+            {
+              "meaning": "eight; in Jain philosophy frequently denoting the eight auspicious attributes (aṣṭa-guṇa) or eight great miraculous manifestations (aṣṭa-mahā-prātihārya) of a Tīrthaṅkara",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
           ],
-          "variants": ["ಅಷ್ಟಮ", "ಅಷ್ಟನ್"],
-          "compounds": ["ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ", "ಅಷ್ಟಗುಣ"],
+          "variants": [
+            "ಅಷ್ಟಮ",
+            "ಅಷ್ಟನ್"
+          ],
+          "compounds": [
+            "ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ",
+            "ಅಷ್ಟಗುಣ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 116: aṣṭa (in comp. for aṣṭan) — eight; aṣṭama — eighth.",
           "page_or_folio": "p. 116"
         },
@@ -306,12 +1094,24 @@
           "phonetic_representation": "/mahaː/",
           "part_of_speech": "adjective (compound-initial stem)",
           "morphological_form": "compound form of mahat",
-          "grammatical_features": {"compound_role": "karmadhāraya / bahuvrīhi prefix"},
+          "grammatical_features": {
+            "compound_role": "karmadhāraya / bahuvrīhi prefix"
+          },
           "meanings": [
-            {"meaning": "great, mighty, supreme, exalted, noble", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit"}
+            {
+              "meaning": "great, mighty, supreme, exalted, noble",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
           ],
-          "variants": ["ಮಹತ್"],
-          "compounds": ["ಮಹಾಪ್ರಾತಿಹಾರ್ಯ", "ಮಹಾವೀರ", "ಮಹಾವ್ರತ"],
+          "variants": [
+            "ಮಹತ್"
+          ],
+          "compounds": [
+            "ಮಹಾಪ್ರಾತಿಹಾರ್ಯ",
+            "ಮಹಾವೀರ",
+            "ಮಹಾವ್ರತ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 794: mahā (in comp. for mahat) — great, mighty, exalted.",
           "page_or_folio": "p. 794"
         },
@@ -327,12 +1127,23 @@
           "phonetic_representation": "/praːtihaːrja/",
           "part_of_speech": "noun (neuter)",
           "morphological_form": "taddhita derivative from pratihāra",
-          "grammatical_features": {"gender": "neuter", "jain_canon": "aṣṭa-mahā-prātihārya (eight supernatural attendants/miracles of a Jina: aśoka tree, shower of flowers, divine voice, fly-whisks, lion-throne, halo, celestial drums, triple umbrella)"},
+          "grammatical_features": {
+            "gender": "neuter",
+            "jain_canon": "aṣṭa-mahā-prātihārya (eight supernatural attendants/miracles of a Jina: aśoka tree, shower of flowers, divine voice, fly-whisks, lion-throne, halo, celestial drums, triple umbrella)"
+          },
           "meanings": [
-            {"meaning": "miracle, supernatural manifestation; specifically in Jainism the eight great divine attendants/miracles (aṣṭa-mahā-prātihārya) accompanying a Tīrthaṅkara", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Jain Sanskrit tradition"}
+            {
+              "meaning": "miracle, supernatural manifestation; specifically in Jainism the eight great divine attendants/miracles (aṣṭa-mahā-prātihārya) accompanying a Tīrthaṅkara",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Jain Sanskrit tradition"
+            }
           ],
-          "variants": ["ಪ್ರತಿಹಾರ್ಯ"],
-          "compounds": ["ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ"],
+          "variants": [
+            "ಪ್ರತಿಹಾರ್ಯ"
+          ],
+          "compounds": [
+            "ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 706: prātihārya — miracle, supernatural wonder (with Jain texts enumerating the eight mahāprātihāryas of an Arhat/Jina).",
           "page_or_folio": "p. 706"
         },
@@ -348,11 +1159,23 @@
           "phonetic_representation": "/vaibʰava/",
           "part_of_speech": "noun (neuter/masculine)",
           "morphological_form": "vṛddhi derivative of vibhava",
-          "grammatical_features": {"gender": "neuter"},
+          "grammatical_features": {
+            "gender": "neuter"
+          },
           "meanings": [
-            {"meaning": "splendour, majesty, grandeur, glory, exalted power, magnificence", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "splendour, majesty, grandeur, glory, exalted power, magnificence",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ವೈಭವದಿ", "ವೈಭವದಿಂದ", "ವೈಭವದಿನ್ದ"],
+          "variants": [
+            "ವೈಭವದಿ",
+            "ವೈಭವದಿಂದ",
+            "ವೈಭವದಿನ್ದ",
+            "ವಯ್ಭವ",
+            "ವಯ್ಭವದಿನ್ದ"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 1024: vaibhava — greatness, grandeur, majesty, glory.",
           "page_or_folio": "p. 1024"
@@ -369,12 +1192,25 @@
           "phonetic_representation": "/guɳa/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem; Old Kannada plural locative guṇagaḷōḷ (ಗುಣಗಳೋಳ್)",
-          "grammatical_features": {"jain_philosophy": "attribute/quality inherent in a dravya (substance); aṣṭa-guṇa = 8 infinite qualities of a Siddha"},
+          "grammatical_features": {
+            "jain_philosophy": "attribute/quality inherent in a dravya (substance); aṣṭa-guṇa = 8 infinite qualities of a Siddha"
+          },
           "meanings": [
-            {"meaning": "quality, virtue, attribute, excellence; in Jain ontology an essential attribute of a substance (dravya) or the eight qualities of liberated souls (aṣṭa-guṇa)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical & Jain Sanskrit"}
+            {
+              "meaning": "quality, virtue, attribute, excellence; in Jain ontology an essential attribute of a substance (dravya) or the eight qualities of liberated souls (aṣṭa-guṇa)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
           ],
-          "variants": ["ಗುಣಗಳೋಳ್", "ಗುಣಂ"],
-          "compounds": ["ಅಷ್ಟಗುಣ"],
+          "variants": [
+            "ಗುಣಗಳೋಳ್",
+            "ಗುಣಂ",
+            "ಗುಣನ್ಗಳೋಳ್",
+            "ಗುಣನ್ಗಳ"
+          ],
+          "compounds": [
+            "ಅಷ್ಟಗುಣ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 357: guṇa — quality, attribute, virtue, excellence.",
           "page_or_folio": "p. 357"
         },
@@ -390,12 +1226,28 @@
           "phonetic_representation": "/maŋgala/",
           "part_of_speech": "noun / adjective",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"genre": "maṅgalācaraṇa (auspicious opening invocation)"},
+          "grammatical_features": {
+            "genre": "maṅgalācaraṇa (auspicious opening invocation)"
+          },
           "meanings": [
-            {"meaning": "auspiciousness, blessing, welfare, benediction, auspicious opening invocation", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "auspiciousness, blessing, welfare, benediction, auspicious opening invocation",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಮಙ್ಗಳ", "ಮಂಗಲ"],
-          "compounds": ["ಮಂಗಲಪಾಹುಡ"],
+          "variants": [
+            "ಮಙ್ಗಳ",
+            "ಮಂಗಲ",
+            "ಮನ್ಗಳ",
+            "ಮನ್ಗಲ",
+            "ಮನ್ಗಲದ",
+            "ಮ್ನ್ಗಲ",
+            "ಮ್ನ್ಗಲ್"
+          ],
+          "compounds": [
+            "ಮಂಗಲಪಾಹುಡ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 772: maṅgala — auspicious, lucky, welfare, benediction.",
           "page_or_folio": "p. 772"
         },
@@ -411,11 +1263,21 @@
           "phonetic_representation": "/sr̩ʂʈi/",
           "part_of_speech": "noun (feminine)",
           "morphological_form": "kti-stem abstract noun from √sṛj",
-          "grammatical_features": {"gender": "feminine"},
+          "grammatical_features": {
+            "gender": "feminine"
+          },
           "meanings": [
-            {"meaning": "creation, universe, world, emission, manifestation", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit"}
+            {
+              "meaning": "creation, universe, world, emission, manifestation",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
           ],
-          "variants": ["ಸೃಷ್ಟಿಗೆ"],
+          "variants": [
+            "ಸೃಷ್ಟಿಗೆ",
+            "ಸ್ರ್ಷ್ಟಿಗೆ",
+            "ಸ್ರ್ಷ್ಟಿ"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 1245: sṛṣṭi — creation, the world, nature.",
           "page_or_folio": "p. 1245"
@@ -432,11 +1294,20 @@
           "phonetic_representation": "/parjaːja/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"jain_ontology": "modification/mode of a substance (dravya-guṇa-paryāya triad)"},
+          "grammatical_features": {
+            "jain_ontology": "modification/mode of a substance (dravya-guṇa-paryāya triad)"
+          },
           "meanings": [
-            {"meaning": "mode, modification, succession, revolution, turn; in Jain philosophy the changing modes (paryāya) of eternal substances", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Jain & Classical Sanskrit"}
+            {
+              "meaning": "mode, modification, succession, revolution, turn; in Jain philosophy the changing modes (paryāya) of eternal substances",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Jain & Classical Sanskrit"
+            }
           ],
-          "variants": ["ಪರ್ಯಾಯದಿಂ", "ಪರ್ಯಾಯದಿನಿತ"],
+          "variants": [
+            "ಪರ್ಯಾಯದಿಂ",
+            "ಪರ್ಯಾಯದಿನಿತ"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 609: paryāya — going round, revolution, succession, mode/modification (esp. Jainism).",
           "page_or_folio": "p. 609"
@@ -453,12 +1324,24 @@
           "phonetic_representation": "/dʑina/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"gender": "masculine"},
+          "grammatical_features": {
+            "gender": "masculine"
+          },
           "meanings": [
-            {"meaning": "spiritual victor, conqueror of karma and passions; an Arhat or Tīrthaṅkara in Jainism", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Jain Sanskrit & Old Kannada"}
+            {
+              "meaning": "spiritual victor, conqueror of karma and passions; an Arhat or Tīrthaṅkara in Jainism",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Jain Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಜಿನಗೆ", "ಜಿನಗೆರಗುವೆನು", "ಜಿಣ"],
-          "compounds": ["ಅಷ್ಟಮಜಿನ"],
+          "variants": [
+            "ಜಿನಗೆ",
+            "ಜಿನಗೆರಗುವೆನು",
+            "ಜಿಣ"
+          ],
+          "compounds": [
+            "ಅಷ್ಟಮಜಿನ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 421: jina — victorious; the chief saint of the Jains (Tīrthaṅkara).",
           "page_or_folio": "p. 421"
         },
@@ -474,11 +1357,22 @@
           "phonetic_representation": "/siddʰaːnta/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "compound (siddha 'established' + anta 'end/conclusion')",
-          "grammatical_features": {"gender": "masculine"},
+          "grammatical_features": {
+            "gender": "masculine"
+          },
           "meanings": [
-            {"meaning": "established doctrine, settled philosophical or canonical treatise, authoritative system", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical & Jain Sanskrit"}
+            {
+              "meaning": "established doctrine, settled philosophical or canonical treatise, authoritative system",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
           ],
-          "variants": ["ಸಿದ್ಧಾನ್ತ", "ಸಿದ್ಧಾಂತದ"],
+          "variants": [
+            "ಸಿದ್ಧಾನ್ತ",
+            "ಸಿದ್ಧಾಂತದ",
+            "ಸಿಧಾನ್ತದ",
+            "ಸಿಧಾನ್ತ"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 1216: siddhānta — established end, settled doctrine, canonical text.",
           "page_or_folio": "p. 1216"
@@ -495,12 +1389,22 @@
           "phonetic_representation": "/tɕakra/",
           "part_of_speech": "noun (neuter)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"citra_kavya": "cakra-bandha (wheel/grid poetic composition)"},
+          "grammatical_features": {
+            "citra_kavya": "cakra-bandha (wheel/grid poetic composition)"
+          },
           "meanings": [
-            {"meaning": "wheel, circle, cycle, diagram, or patterned poetic matrix (cakra-bandha)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Kannada citrakāvya"}
+            {
+              "meaning": "wheel, circle, cycle, diagram, or patterned poetic matrix (cakra-bandha)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Kannada citrakāvya"
+            }
           ],
-          "variants": ["ಚಕ್ರಬಂಧ"],
-          "compounds": ["ಚಕ್ರಬಂಧ"],
+          "variants": [
+            "ಚಕ್ರಬಂಧ"
+          ],
+          "compounds": [
+            "ಚಕ್ರಬಂಧ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 380: cakra — wheel, circle, diagram, arrangement of verses in a figure.",
           "page_or_folio": "p. 380"
         },
@@ -516,12 +1420,23 @@
           "phonetic_representation": "/bandʰa/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"poetics": "citra-kāvya structural arrangement"},
+          "grammatical_features": {
+            "poetics": "citra-kāvya structural arrangement"
+          },
           "meanings": [
-            {"meaning": "binding, structural arrangement, patterned traversal or verse construction in citrakāvya (e.g., Cakra-bandha, Śreṇi-bandha)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada poetics"}
+            {
+              "meaning": "binding, structural arrangement, patterned traversal or verse construction in citrakāvya (e.g., Cakra-bandha, Śreṇi-bandha)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada poetics"
+            }
           ],
-          "variants": ["ಬನ್ಧ"],
-          "compounds": ["ಚಕ್ರಬಂಧ", "ಶ್ರೇಣಿಬಂಧ"],
+          "variants": [
+            "ಬನ್ಧ"
+          ],
+          "compounds": [
+            "ಚಕ್ರಬಂಧ",
+            "ಶ್ರೇಣಿಬಂಧ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 720: bandha — binding, arrangement of letters/words in a diagram.",
           "page_or_folio": "p. 720"
         },
@@ -537,12 +1452,23 @@
           "phonetic_representation": "/bʰava/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"jain_context": "cycle of worldly existence (saṃsāra) or majesty/state of being"},
+          "grammatical_features": {
+            "jain_context": "cycle of worldly existence (saṃsāra) or majesty/state of being"
+          },
           "meanings": [
-            {"meaning": "being, worldly existence, birth/rebirth in saṃsāra; also prosperity/welfare", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical & Jain Sanskrit"}
+            {
+              "meaning": "being, worldly existence, birth/rebirth in saṃsāra; also prosperity/welfare",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
           ],
-          "variants": ["ಭವಂ"],
-          "compounds": ["ಭವದಿನ್ದ", "ಭವದಿಂದ"],
+          "variants": [
+            "ಭವಂ"
+          ],
+          "compounds": [
+            "ಭವದಿನ್ದ",
+            "ಭವದಿಂದ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 748: bhava — coming into existence, worldly existence, state of being.",
           "page_or_folio": "p. 748"
         },
@@ -558,11 +1484,20 @@
           "phonetic_representation": "/mana/",
           "part_of_speech": "noun (neuter)",
           "morphological_form": "stem mana / manas",
-          "grammatical_features": {"semantic_domain": "cognition and devotion"},
+          "grammatical_features": {
+            "semantic_domain": "cognition and devotion"
+          },
           "meanings": [
-            {"meaning": "mind, intellect, inner thought, heart, devotional disposition", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "mind, intellect, inner thought, heart, devotional disposition",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಮನಂ", "ಮನಸ್"],
+          "variants": [
+            "ಮನಂ",
+            "ಮನಸ್"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 783: manas — mind, intellect, spirit, heart.",
           "page_or_folio": "p. 783"
@@ -579,12 +1514,22 @@
           "phonetic_representation": "/kaːraɳa/",
           "part_of_speech": "noun (neuter)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"semantic_domain": "causality and philosophy"},
+          "grammatical_features": {
+            "semantic_domain": "causality and philosophy"
+          },
           "meanings": [
-            {"meaning": "cause, reason, instrument, motive, origin", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "cause, reason, instrument, motive, origin",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಕಾರಣಂ"],
-          "compounds": ["ಕಾರಣವೆನ್ದು"],
+          "variants": [
+            "ಕಾರಣಂ"
+          ],
+          "compounds": [
+            "ಕಾರಣವೆನ್ದು"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 274: kāraṇa — cause, reason, motive, means.",
           "page_or_folio": "p. 274"
         },
@@ -600,12 +1545,23 @@
           "phonetic_representation": "/navakaːra/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "Jain liturgical term (Navakāra / Namōkāra mantra)",
-          "grammatical_features": {"jain_context": "fundamental fivefold Jain salutation mantra (Pañca-namaskāra)"},
+          "grammatical_features": {
+            "jain_context": "fundamental fivefold Jain salutation mantra (Pañca-namaskāra)"
+          },
           "meanings": [
-            {"meaning": "the sacred Jain Navakāra (Namōkāra) salutation mantra honoring the five supreme beings (Pañca-Parameṣṭhins)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Jain tradition"}
+            {
+              "meaning": "the sacred Jain Navakāra (Namōkāra) salutation mantra honoring the five supreme beings (Pañca-Parameṣṭhins)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain tradition"
+            }
           ],
-          "variants": ["ಣಮೋಕಾರ", "ನಮೋಕಾರ"],
-          "compounds": ["ನವಕಾರಮಂತ್ರ"],
+          "variants": [
+            "ಣಮೋಕಾರ",
+            "ನಮೋಕಾರ"
+          ],
+          "compounds": [
+            "ನವಕಾರಮಂತ್ರ"
+          ],
           "attested_usage": "Kittel (1894), p. 846; Monier-Williams (1899), p. 528: namaskāra / Jain Navakāra — reverential salutation.",
           "page_or_folio": "p. 528 / Kittel p. 846"
         },
@@ -621,12 +1577,23 @@
           "phonetic_representation": "/sakala/",
           "part_of_speech": "adjective",
           "morphological_form": "bahuvrīhi compound (sa + kalā, 'with all parts')",
-          "grammatical_features": {"meaning_scope": "totality"},
+          "grammatical_features": {
+            "meaning_scope": "totality"
+          },
           "meanings": [
-            {"meaning": "all, entire, whole, complete, possessing all parts", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "all, entire, whole, complete, possessing all parts",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": [],
-          "compounds": ["ಸಕಲಾಗಮ"],
+          "variants": [
+            "ಸಕಲಾನ್ಕ",
+            "ಸಕಲಾಗಮ"
+          ],
+          "compounds": [
+            "ಸಕಲಾಗಮ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 1124: sakala — complete, entire, whole, all.",
           "page_or_folio": "p. 1124"
         },
@@ -642,12 +1609,23 @@
           "phonetic_representation": "/aːɡama/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"jain_context": "canonical Jain scriptures / traditional sacred doctrine"},
+          "grammatical_features": {
+            "jain_context": "canonical Jain scriptures / traditional sacred doctrine"
+          },
           "meanings": [
-            {"meaning": "sacred scripture, canonical tradition, handed-down doctrinal treatise (Jain Āgamas)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical & Jain Sanskrit"}
+            {
+              "meaning": "sacred scripture, canonical tradition, handed-down doctrinal treatise (Jain Āgamas)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
           ],
-          "variants": ["ಆಗಮಂ"],
-          "compounds": ["ಸಕಲಾಗಮ"],
+          "variants": [
+            "ಆಗಮಂ",
+            "ಸಕಲಾಗಮ"
+          ],
+          "compounds": [
+            "ಸಕಲಾಗಮ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 129: āgama — traditional doctrine, sacred scripture, authoritative canon.",
           "page_or_folio": "p. 129"
         },
@@ -663,12 +1641,25 @@
           "phonetic_representation": "/kamala/",
           "part_of_speech": "noun (neuter)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"symbolism": "lotus; also lotus-petal diagram (Padma/Kamala-bandha)"},
+          "grammatical_features": {
+            "symbolism": "lotus; also lotus-petal diagram (Padma/Kamala-bandha)"
+          },
           "meanings": [
-            {"meaning": "lotus flower; also symbolic lotus-figure or sacred seat", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "lotus flower; also symbolic lotus-figure or sacred seat",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಕಮಲಂ"],
-          "compounds": ["ಕಮಲಗ"],
+          "variants": [
+            "ಕಮಲಂ",
+            "ಕಮಲಗಳ್",
+            "ಕಮಲಗಳೇಳು",
+            "ಕಮಲದ"
+          ],
+          "compounds": [
+            "ಕಮಲಗ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 252: kamala — lotus.",
           "page_or_folio": "p. 252"
         },
@@ -684,12 +1675,23 @@
           "phonetic_representation": "/vimala/",
           "part_of_speech": "adjective",
           "morphological_form": "privative compound (vi-mala, 'free from impurity')",
-          "grammatical_features": {"semantic_domain": "spiritual purity"},
+          "grammatical_features": {
+            "semantic_domain": "spiritual purity"
+          },
           "meanings": [
-            {"meaning": "spotless, stainless, pure, clear, free from karmic impurity", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical & Jain Sanskrit"}
+            {
+              "meaning": "spotless, stainless, pure, clear, free from karmic impurity",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
           ],
-          "variants": [],
-          "compounds": ["ವಿಮಲಾಂಕ", "ವಿಮಲಾನ್ಕ"],
+          "variants": [
+            "ವಿಮಲಾನ್ಕ"
+          ],
+          "compounds": [
+            "ವಿಮಲಾಂಕ",
+            "ವಿಮಲಾನ್ಕ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 980: vimala — stainless, pure, clean, bright.",
           "page_or_folio": "p. 980"
         },
@@ -705,12 +1707,29 @@
           "phonetic_representation": "/aŋka/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"technical_siri_bhoovalaya": "numerical digit / symbol code 1–64"},
+          "grammatical_features": {
+            "technical_siri_bhoovalaya": "numerical digit / symbol code 1–64"
+          },
           "meanings": [
-            {"meaning": "number, numeral, numerical digit, mark, sign (in Siri Bhoovalaya: the encoded numerals 1–64)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "number, numeral, numerical digit, mark, sign (in Siri Bhoovalaya: the encoded numerals 1–64)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಅನ್ಕ", "ಆನ್ಕ"],
-          "compounds": ["ನವಮಾಂಕ", "ವಿಮಲಾನ್ಕ"],
+          "variants": [
+            "ಅನ್ಕ",
+            "ಆನ್ಕ",
+            "ನ್ಕವ",
+            "ಅನ್ಕದೋಳ್",
+            "ತಮಲಾನ್ಕ",
+            "ವಿಮಲಾನ್ಕ",
+            "ಸಕಲಾನ್ಕ"
+          ],
+          "compounds": [
+            "ನವಮಾಂಕ",
+            "ವಿಮಲಾನ್ಕ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 7: aṅka — numerical figure, cipher, mark, sign.",
           "page_or_folio": "p. 7"
         },
@@ -726,12 +1745,22 @@
           "phonetic_representation": "/krama/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"technical_siri_bhoovalaya": "ordered sequence / traversal order"},
+          "grammatical_features": {
+            "technical_siri_bhoovalaya": "ordered sequence / traversal order"
+          },
           "meanings": [
-            {"meaning": "order, regular sequence, step, method, progression", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "order, regular sequence, step, method, progression",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಕ್ರಮದ"],
-          "compounds": ["ಕ್ರಮಪಲ್ಲಟನೆ"],
+          "variants": [
+            "ಕ್ರಮದ"
+          ],
+          "compounds": [
+            "ಕ್ರಮಪಲ್ಲಟನೆ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 319: krama — step, regular order, succession, method.",
           "page_or_folio": "p. 319"
         },
@@ -747,12 +1776,23 @@
           "phonetic_representation": "/sama/",
           "part_of_speech": "adjective",
           "morphological_form": "adjectival stem",
-          "grammatical_features": {"math_and_prosody": "even / equal (paired with besa 'odd')"},
+          "grammatical_features": {
+            "math_and_prosody": "even / equal (paired with besa 'odd')"
+          },
           "meanings": [
-            {"meaning": "even, equal, uniform, balanced, symmetrical", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "even, equal, uniform, balanced, symmetrical",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಸಮಂ"],
-          "compounds": ["ಸಮಬೆಸ"],
+          "variants": [
+            "ಸಮಂ",
+            "ಸಮವನು"
+          ],
+          "compounds": [
+            "ಸಮಬೆಸ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 1152: sama — even, level, equal, same.",
           "page_or_folio": "p. 1152"
         },
@@ -768,12 +1808,22 @@
           "phonetic_representation": "/vaːɳi/",
           "part_of_speech": "noun (feminine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"jain_context": "divine speech / Jinavāṇī (voice/teaching of the Jina)"},
+          "grammatical_features": {
+            "jain_context": "divine speech / Jinavāṇī (voice/teaching of the Jina)"
+          },
           "meanings": [
-            {"meaning": "speech, voice, sacred utterance, eloquence (in Jain usage: Jinavāṇī, the teaching of the Tīrthaṅkaras)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical & Jain Sanskrit"}
+            {
+              "meaning": "speech, voice, sacred utterance, eloquence (in Jain usage: Jinavāṇī, the teaching of the Tīrthaṅkaras)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
           ],
-          "variants": ["ವಾಣೀ"],
-          "compounds": ["ಜಿನವಾಣಿ"],
+          "variants": [
+            "ವಾಣೀ"
+          ],
+          "compounds": [
+            "ಜಿನವಾಣಿ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 939: vāṇī — voice, speech, words, eloquence.",
           "page_or_folio": "p. 939"
         },
@@ -789,11 +1839,20 @@
           "phonetic_representation": "/prakaʈa/",
           "part_of_speech": "adjective",
           "morphological_form": "adjectival stem",
-          "grammatical_features": {"semantic_domain": "manifestation/disclosure"},
+          "grammatical_features": {
+            "semantic_domain": "manifestation/disclosure"
+          },
           "meanings": [
-            {"meaning": "manifest, clear, evident, revealed, openly displayed", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "manifest, clear, evident, revealed, openly displayed",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಪ್ರಕಟಂ"],
+          "variants": [
+            "ಪ್ರಕಟಂ",
+            "ಪ್ರಕಟದೊಳ"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 653: prakaṭa — evident, clear, manifest, displayed.",
           "page_or_folio": "p. 653"
@@ -810,11 +1869,19 @@
           "phonetic_representation": "/ɡandʰa/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"jain_context": "fragrance / sandalwood offering"},
+          "grammatical_features": {
+            "jain_context": "fragrance / sandalwood offering"
+          },
           "meanings": [
-            {"meaning": "fragrance, scent, perfume, aromatic offering", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "fragrance, scent, perfume, aromatic offering",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಗನ್ಧ"],
+          "variants": [
+            "ಗನ್ಧ"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 345: gandha — smell, odour, fragrance, perfume.",
           "page_or_folio": "p. 345"
@@ -831,12 +1898,24 @@
           "phonetic_representation": "/hr̩daja/",
           "part_of_speech": "noun (neuter)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"semantic_domain": "heart / core essence"},
+          "grammatical_features": {
+            "semantic_domain": "heart / core essence"
+          },
           "meanings": [
-            {"meaning": "heart, core, inner essence, mind, secret center", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "heart, core, inner essence, mind, secret center",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ಹ್ರುದಯ"],
-          "compounds": ["ಹೃದಯಕಮಲ"],
+          "variants": [
+            "ಹ್ರುದಯ",
+            "ಮ್ಮಹ್ರುದಯ",
+            "ಹ್ರುದಯದೊಳಾ"
+          ],
+          "compounds": [
+            "ಹೃದಯಕಮಲ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 1302: hṛdaya — heart, soul, essence, core.",
           "page_or_folio": "p. 1302"
         },
@@ -852,12 +1931,22 @@
           "phonetic_representation": "/valaja/",
           "part_of_speech": "noun (masculine/neuter)",
           "morphological_form": "nominal stem",
-          "grammatical_features": {"semantic_domain": "ring, enclosure, circular matrix"},
+          "grammatical_features": {
+            "semantic_domain": "ring, enclosure, circular matrix"
+          },
           "meanings": [
-            {"meaning": "circle, ring, circumference, enclosure, circular boundary", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Sanskrit & Old Kannada"}
+            {
+              "meaning": "circle, ring, circumference, enclosure, circular boundary",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
           ],
-          "variants": ["ವ್ಲಯ"],
-          "compounds": ["ಭೂವಲಯ"],
+          "variants": [
+            "ವ್ಲಯ"
+          ],
+          "compounds": [
+            "ಭೂವಲಯ"
+          ],
           "attested_usage": "Monier-Williams (1899), p. 928: valaya — bracelet, ring, circle, circumference.",
           "page_or_folio": "p. 928"
         },
@@ -873,14 +1962,746 @@
           "phonetic_representation": "/mahaːviːra/",
           "part_of_speech": "proper noun (masculine)",
           "morphological_form": "karmadhāraya compound (mahā 'great' + vīra 'hero')",
-          "grammatical_features": {"jain_context": "24th Tīrthaṅkara Vardhamāna Mahāvīra"},
+          "grammatical_features": {
+            "jain_context": "24th Tīrthaṅkara Vardhamāna Mahāvīra"
+          },
           "meanings": [
-            {"meaning": "Great Hero; epithet of Vardhamāna Mahāvīra, the 24th Jain Tīrthaṅkara", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Classical Jain Sanskrit"}
+            {
+              "meaning": "Great Hero; epithet of Vardhamāna Mahāvīra, the 24th Jain Tīrthaṅkara",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain Sanskrit"
+            }
           ],
-          "variants": ["ಮಹಾವೀ"],
+          "variants": [
+            "ಮಹಾವೀ"
+          ],
           "compounds": [],
           "attested_usage": "Monier-Williams (1899), p. 799: mahāvīra — great hero; name of the 24th Jina/Tīrthaṅkara.",
           "page_or_folio": "p. 799"
+        },
+        {
+          "headword": "ಪುಸ್ತಕ",
+          "lemma": "ಪುಸ್ತಕ",
+          "root_word": "pustaka",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "pustaka",
+          "phonetic_representation": "/pustaka/",
+          "part_of_speech": "noun (neuter)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "jain_ascetic_emblem": "sacred palm-leaf manuscript carried for scriptural study (svādhyāya)"
+          },
+          "meanings": [
+            {
+              "meaning": "book, manuscript, sacred scripture (one of the emblems of a Jain scholar-ascetic)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
+          ],
+          "variants": [],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 640: pustaka — manuscript, book.",
+          "page_or_folio": "p. 640"
+        },
+        {
+          "headword": "ಪಿಂಛ",
+          "lemma": "ಪಿಚ್ಛ",
+          "root_word": "piccha / piñcha",
+          "language": "Sanskrit",
+          "language_variety": "Jain Sanskrit (tatsama in Old Kannada)",
+          "historical_stage": "Classical Jain Sanskrit",
+          "script": "Kannada",
+          "transliteration": "piñcha",
+          "phonetic_representation": "/pintɕʰa/",
+          "part_of_speech": "noun (neuter)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "jain_ascetic_emblem": "Digambara peacock-feather whisk used to gently brush aside tiny insects (ahiṃsā)"
+          },
+          "meanings": [
+            {
+              "meaning": "peacock-feather whisk (pinchhi / piñcha), iconic emblem of Digambara Jain ascetics for practicing non-violence (ahiṃsā)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಪಿನ್ಛ",
+            "ಪಿಚ್ಛ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 625: piccha / piñcha — tail-feather of a peacock; Jain monk's brush.",
+          "page_or_folio": "p. 625"
+        },
+        {
+          "headword": "ಪಾತ್ರೆ",
+          "lemma": "ಪಾತ್ರ",
+          "root_word": "pātra",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit (tatsama in Kannada)",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "pātre",
+          "phonetic_representation": "/paːtre/",
+          "part_of_speech": "noun",
+          "morphological_form": "genitive pātreya ('of the vessel')",
+          "grammatical_features": {
+            "semantic_domain": "ascetic vessel or worthy recipient"
+          },
+          "meanings": [
+            {
+              "meaning": "vessel, bowl, receptacle; also worthy recipient of sacred knowledge",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಪಾತ್ರೆಯ",
+            "ಪಾತ್ರ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 613: pātra — drinking-vessel, bowl, receptacle, worthy recipient.",
+          "page_or_folio": "p. 613"
+        },
+        {
+          "headword": "ಕಮಂಡಲ",
+          "lemma": "ಕಮಂಡಲು",
+          "root_word": "kamaṇḍalu",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "kamaṇḍala",
+          "phonetic_representation": "/kamaɳɖala/",
+          "part_of_speech": "noun (masculine/neuter)",
+          "morphological_form": "genitive kamaṇḍalada ('of the water-gourd')",
+          "grammatical_features": {
+            "jain_ascetic_emblem": "wooden or gourd water-vessel carried by Digambara Jain ascetics for ritual purity (śauca)"
+          },
+          "meanings": [
+            {
+              "meaning": "ascetic's water-pot or gourd (kamaṇḍalu), paired with the piñcha as the defining emblem of Digambara Jain monks",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಕಮನ್ಡಲದ",
+            "ಕಮಂಡಲದ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 252: kamaṇḍalu — gourd or vessel used by ascetics for holding water.",
+          "page_or_folio": "p. 252"
+        },
+        {
+          "headword": "ಮಂತ್ರ",
+          "lemma": "ಮಂತ್ರ",
+          "root_word": "man (√man, to contemplate)",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "mantra",
+          "phonetic_representation": "/mantra/",
+          "part_of_speech": "noun (masculine)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "jain_context": "sacred contemplative formula (Navakāra Mantra)"
+          },
+          "meanings": [
+            {
+              "meaning": "sacred formula, chant, contemplative incantation (specifically the Jain Navakāra Mantra)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಮನ್ತ್ರ"
+          ],
+          "compounds": [
+            "ನವಕಾರಮಂತ್ರ"
+          ],
+          "attested_usage": "Monier-Williams (1899), p. 785: mantra — sacred text, prayer, mystical formula.",
+          "page_or_folio": "p. 785"
+        },
+        {
+          "headword": "ಸಿದ್ಧಿ",
+          "lemma": "ಸಿದ್ಧಿ",
+          "root_word": "sidh (√sidh, to succeed/perfect)",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "siddhi",
+          "phonetic_representation": "/siddʰi/",
+          "part_of_speech": "noun (feminine)",
+          "morphological_form": "dative siddhige ('for spiritual attainment')",
+          "grammatical_features": {
+            "jain_context": "liberation (mokṣa) and spiritual accomplishment"
+          },
+          "meanings": [
+            {
+              "meaning": "spiritual accomplishment, perfection, complete attainment, liberation (siddhige: 'for attainment/perfection')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಸಿಧಿಗೆ",
+            "ಸಿದ್ಧಿಗೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 1216: siddhi — accomplishment, fulfillment, perfection, beatitude.",
+          "page_or_folio": "p. 1216"
+        },
+        {
+          "headword": "ಮಹಿಮಾ",
+          "lemma": "ಮಹಿಮನ್",
+          "root_word": "mah (√mah, to be great)",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "mahimā",
+          "phonetic_representation": "/mahimaː/",
+          "part_of_speech": "noun (masculine)",
+          "morphological_form": "nominative mahimā / genitive mahimeya",
+          "grammatical_features": {
+            "semantic_domain": "spiritual grandeur and eminence"
+          },
+          "meanings": [
+            {
+              "meaning": "greatness, glory, majesty, exalted power",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಮಹಿಮೆಯ",
+            "ಮಹಿಮೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 803: mahiman — greatness, majesty, glory, might.",
+          "page_or_folio": "p. 803"
+        },
+        {
+          "headword": "ಅಕ್ಷರ",
+          "lemma": "ಅಕ್ಷರ",
+          "root_word": "a-kṣara ('imperishable')",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "akṣara",
+          "phonetic_representation": "/akʂara/",
+          "part_of_speech": "noun (neuter)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "phonetics": "letter, phoneme, imperishable syllable"
+          },
+          "meanings": [
+            {
+              "meaning": "letter, phoneme, imperishable syllable (the 64 Mūla Varṇa sound-units encoded as numbers 1–64)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಅಕ್ಷರದ",
+            "ೊಳಕ್ಷರ",
+            "ಅಕ್ಷರದನ್ಕವ",
+            "ೊಳಕ್ಷರದ"
+          ],
+          "compounds": [
+            "ಅಕ್ಷರದಂಕ"
+          ],
+          "attested_usage": "Monier-Williams (1899), p. 3: akṣara — imperishable; a syllable, letter, sound.",
+          "page_or_folio": "p. 3"
+        },
+        {
+          "headword": "ಸ್ಥಾಪಿಸಿ",
+          "lemma": "ಸ್ಥಾಪನ",
+          "root_word": "sthā (√sthā, causative sthāpayati)",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit (Kannada absolutive)",
+          "historical_stage": "Classical Sanskrit & Old Kannada",
+          "script": "Kannada",
+          "transliteration": "sthāpisi",
+          "phonetic_representation": "/stʰaːpisi/",
+          "part_of_speech": "verb (absolutive participle)",
+          "morphological_form": "past participle ('having placed/established')",
+          "grammatical_features": {
+            "valency": "transitive"
+          },
+          "meanings": [
+            {
+              "meaning": "having placed, established, fixed, arranged systematically",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಸ್ಥಾಪಿಸು"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 1263: sthāpana / √sthā (caus.) — placing, fixing, establishing.",
+          "page_or_folio": "p. 1263"
+        },
+        {
+          "headword": "ಮಹಾವ್ರತ",
+          "lemma": "ಮಹಾವ್ರತ",
+          "root_word": "mahā + vrata",
+          "language": "Sanskrit",
+          "language_variety": "Jain Sanskrit",
+          "historical_stage": "Classical Jain Sanskrit",
+          "script": "Kannada",
+          "transliteration": "mahāvrata",
+          "phonetic_representation": "/mahaːvrata/",
+          "part_of_speech": "noun (neuter)",
+          "morphological_form": "karmadhāraya compound ('great vow')",
+          "grammatical_features": {
+            "jain_ethics": "Five Great Vows of Jain ascetics (Tattvārthasūtra 7.1–2)"
+          },
+          "meanings": [
+            {
+              "meaning": "the Great Vows (Mahāvrata) of Jain ascetics: non-violence (ahiṃsā), truth (satya), non-stealing (asteya), celibacy (brahmacarya), and non-possession (aparigraha)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಮ್ಹಾವ್ರ್ತಉ",
+            "ಮಹಾವ್ರತವು"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 800; Umāsvāti Tattvārthasūtra 7.1–2: mahāvrata — the five great ascetic vows.",
+          "page_or_folio": "p. 800"
+        },
+        {
+          "headword": "ಶಕ್ತಿ",
+          "lemma": "ಶಕ್ತಿ",
+          "root_word": "śak (√śak, to be able)",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "śakti",
+          "phonetic_representation": "/ɕakti/",
+          "part_of_speech": "noun (feminine)",
+          "morphological_form": "dative śaktige ('according to capacity/power')",
+          "grammatical_features": {
+            "semantic_domain": "spiritual/intellectual capacity"
+          },
+          "meanings": [
+            {
+              "meaning": "power, ability, spiritual capacity, competence",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಶಕ್ತಿಗೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 1044: śakti — power, ability, strength, capacity.",
+          "page_or_folio": "p. 1044"
+        },
+        {
+          "headword": "ವರ",
+          "lemma": "ವರ",
+          "root_word": "vṛ (√vṛ, to choose)",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "vara",
+          "phonetic_representation": "/vara/",
+          "part_of_speech": "noun / adjective",
+          "morphological_form": "vara + āda ('becoming a boon/blessing')",
+          "grammatical_features": {
+            "semantic_domain": "blessing, supreme gift"
+          },
+          "meanings": [
+            {
+              "meaning": "boon, blessing, supreme gift, choicest excellence (varavāda: 'that which serves as a boon')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ವರವಾದ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 921: vara — choicest, best, boon, blessing.",
+          "page_or_folio": "p. 921"
+        },
+        {
+          "headword": "ಓಂಕಾರ",
+          "lemma": "ಓಂಕಾರ",
+          "root_word": "ōm + kāra",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "ōṃkāra",
+          "phonetic_representation": "/oːŋkaːra/",
+          "part_of_speech": "noun (masculine)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "jain_context": "sacred five-syllable contraction of the Pañca-Parameṣṭhins (a-a-ā-u-m)"
+          },
+          "meanings": [
+            {
+              "meaning": "the sacred primordial syllable Ōm (in Jain tradition symbolizing the five supreme beings: Arhat, Aśarīra/Siddha, Ācārya, Upādhyāya, Muni)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಓಮ್ಕಾರ",
+            "ಓಮ್ಕಾರದ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 235: oṃkāra — the sacred syllable om.",
+          "page_or_folio": "p. 235"
+        },
+        {
+          "headword": "ಅತಿಶಯ",
+          "lemma": "ಅತಿಶಯ",
+          "root_word": "ati + śī",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Jain Sanskrit",
+          "script": "Kannada",
+          "transliteration": "atiśaya",
+          "phonetic_representation": "/atiɕaja/",
+          "part_of_speech": "noun (masculine)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "jain_context": "the 34 miraculous excellences (atiśaya) of a Tīrthaṅkara"
+          },
+          "meanings": [
+            {
+              "meaning": "pre-eminence, superlative excellence, miraculous spiritual eminence (in Jainism: the 34 Atiśayas of a Jina)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ದತಿಶಯ",
+            "ತಿಶಯ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 14: atiśaya — pre-eminence, superiority, excellence.",
+          "page_or_folio": "p. 14"
+        },
+        {
+          "headword": "ಪ್ರಾಭೃತ",
+          "lemma": "ಪ್ರಾಭೃತ",
+          "root_word": "pra + ā + bhṛ (Skt. source of Prakrit pāhuḍa)",
+          "language": "Sanskrit",
+          "language_variety": "Jain Sanskrit",
+          "historical_stage": "Classical Jain Sanskrit",
+          "script": "Kannada",
+          "transliteration": "prābhṛta",
+          "phonetic_representation": "/praːbʰr̩ta/",
+          "part_of_speech": "noun (neuter)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "jain_literature": "canonical treatise/offering (Prakrit pāhuḍa, as in Kundakunda's Aṣṭapāhuḍa)"
+          },
+          "meanings": [
+            {
+              "meaning": "sacred gift, doctrinal treatise, offering (Sanskrit original of Jain Prakrit pāhuḍa)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಪ್ರಾಭ್ರುತ",
+            "ಪ್ರಾಭ್ರುತವೆನುವ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 707: prābhṛta — offering, present, treatise (Jain pāhuḍa).",
+          "page_or_folio": "p. 707"
+        },
+        {
+          "headword": "ಕಾವ್ಯ",
+          "lemma": "ಕಾವ್ಯ",
+          "root_word": "kavi ('poet/seer')",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "kāvya",
+          "phonetic_representation": "/kaːvja/",
+          "part_of_speech": "noun (neuter)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "poetics": "classical poetic composition / citra-kāvya"
+          },
+          "meanings": [
+            {
+              "meaning": "classical poem, poetic composition, literary masterwork",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit & Old Kannada"
+            }
+          ],
+          "variants": [
+            "ಕಾವ್ಯ್"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 279: kāvya — endowed with the qualities of a sage/poet; a poem.",
+          "page_or_folio": "p. 279"
+        },
+        {
+          "headword": "ಭಂಗ",
+          "lemma": "ಭಂಗ",
+          "root_word": "bhañj (√bhañj, to break/divide)",
+          "language": "Sanskrit",
+          "language_variety": "Jain Sanskrit",
+          "historical_stage": "Classical Jain Sanskrit",
+          "script": "Kannada",
+          "transliteration": "bhaṅga",
+          "phonetic_representation": "/bʰaŋɡa/",
+          "part_of_speech": "noun (masculine)",
+          "morphological_form": "nominal stem",
+          "grammatical_features": {
+            "jain_logic": "mode of conditional predication in Sapta-bhaṅgī (Syādvāda) or combinatorial permutation"
+          },
+          "meanings": [
+            {
+              "meaning": "mode, division, combinatorial permutation; in Jain epistemology, one of the seven conditional predications (Sapta-bhaṅgī / ēḷu bhaṅga)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಭನ್ಗ"
+          ],
+          "compounds": [
+            "ಏಳುಭಂಗ"
+          ],
+          "attested_usage": "Monier-Williams (1899), p. 743: bhaṅga — division, mode, step in syllogistic analysis (Jain Sapta-bhaṅgī).",
+          "page_or_folio": "p. 743"
+        },
+        {
+          "headword": "ದ್ವಿಸಂಯೋಗ",
+          "lemma": "ದ್ವಿಸಂಯೋಗ",
+          "root_word": "dvi ('two') + saṃyoga ('conjunction/combination')",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "dvisaṃyōga",
+          "phonetic_representation": "/dvisamjoːɡa/",
+          "part_of_speech": "noun (compound)",
+          "morphological_form": "tatpuruṣa compound",
+          "grammatical_features": {
+            "technical_siri_bhoovalaya": "twofold conjunction of consonants and vowels or paired numerals"
+          },
+          "meanings": [
+            {
+              "meaning": "twofold combination, binary conjunction (pairing of consonants and vowels / numeric elements)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ದ್ವಿಸಮ್ಯೋಗ",
+            "ದ್ವಿಸಮ್ಯೋಗದೊಳಗೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 504 & p. 1112: dvi (two) + saṃyoga (conjunction, union, combination).",
+          "page_or_folio": "p. 504, 1112"
+        },
+        {
+          "headword": "ಅಷ್ಟಮ",
+          "lemma": "ಅಷ್ಟಮ",
+          "root_word": "aṣṭan ('eight') + -ma (ordinal)",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "aṣṭama",
+          "phonetic_representation": "/aʂʈama/",
+          "part_of_speech": "ordinal adjective",
+          "morphological_form": "ordinal ('eighth')",
+          "grammatical_features": {
+            "jain_context": "eighth; also denotes the 8th Tīrthaṅkara Candraprabha or an eightfold-perfected Jina"
+          },
+          "meanings": [
+            {
+              "meaning": "eighth (in Adhyaya 1 Śloka 1 on printed p.39: 'aṣṭama Jina' — the eighth Tīrthaṅkara Candraprabha or the Jina endowed with the eight attributes; cf. variant 'āptanu Jina' = trustworthy/perfected Jina)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical & Jain Sanskrit"
+            }
+          ],
+          "variants": [],
+          "compounds": [
+            "ಅಷ್ಟಮಜಿನ"
+          ],
+          "attested_usage": "Monier-Williams (1899), p. 117: aṣṭama — the eighth.",
+          "page_or_folio": "p. 117"
+        },
+        {
+          "headword": "ಅವತಾರ",
+          "lemma": "ಅವತಾರ",
+          "root_word": "ava + √tṝ ('to descend')",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit (tatsama in Old Kannada)",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "avatāra",
+          "phonetic_representation": "/avataːra/",
+          "part_of_speech": "noun (masculine)",
+          "morphological_form": "nominal stem (genitive avatāradā)",
+          "grammatical_features": {
+            "gender": "masculine"
+          },
+          "meanings": [
+            {
+              "meaning": "descent, appearance, manifestation, embodiment",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಅವತ್ರದಾ",
+            "ಅವತಾರದಾ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 99: avatāra — descent, appearance, manifestation.",
+          "page_or_folio": "p. 99"
+        },
+        {
+          "headword": "ಅವಯವ",
+          "lemma": "ಅವಯವ",
+          "root_word": "ava + √yu",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "avayava",
+          "phonetic_representation": "/avajava/",
+          "part_of_speech": "noun (masculine)",
+          "morphological_form": "nominal stem (with sandhi d-avayavav-ade)",
+          "grammatical_features": {
+            "gender": "masculine"
+          },
+          "meanings": [
+            {
+              "meaning": "limb, constituent member, part, structural component",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ದವಯವವದೆ",
+            "ಅವಯವವದೆ"
+          ],
+          "compounds": [],
+          "attested_usage": "Monier-Williams (1899), p. 100: avayava — limb, member, part, component.",
+          "page_or_folio": "p. 100"
+        },
+        {
+          "headword": "ನವ",
+          "lemma": "ನವ",
+          "root_word": "nava",
+          "language": "Sanskrit",
+          "language_variety": "Classical & Jain Sanskrit",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "nava",
+          "phonetic_representation": "/nava/",
+          "part_of_speech": "adjective / numeral",
+          "morphological_form": "stem (nava 'nine' or 'ever-new/fresh')",
+          "grammatical_features": {
+            "homonymy": "nine (navan) / new, fresh (nava)"
+          },
+          "meanings": [
+            {
+              "meaning": "nine (e.g. nine auspicious emblems / Navamāṅgala) or ever-new, fresh",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ನವಮನ್ಗಲದ",
+            "ನವಮಂಗಳ"
+          ],
+          "compounds": [
+            "ನವಮಂಗಳ"
+          ],
+          "attested_usage": "Monier-Williams (1899), p. 531: nava — new, fresh; navan — nine.",
+          "page_or_folio": "p. 531"
+        },
+        {
+          "headword": "ಸಿದ್ಧ",
+          "lemma": "ಸಿದ್ಧ",
+          "root_word": "√sidh ('to accomplish, perfect')",
+          "language": "Sanskrit",
+          "language_variety": "Jain & Classical Sanskrit",
+          "historical_stage": "Classical Jain Sanskrit",
+          "script": "Kannada",
+          "transliteration": "siddha",
+          "phonetic_representation": "/siddʰa/",
+          "part_of_speech": "noun / past participle",
+          "morphological_form": "past participle of √sidh",
+          "grammatical_features": {
+            "jain_canon": "liberated, perfected soul (one of the Pañca-Parameṣṭhins)"
+          },
+          "meanings": [
+            {
+              "meaning": "perfected, accomplished; in Jainism, a liberated soul free from all karma (mahāsiddha: supremely perfected)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Jain Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಮಹಸಿಧ",
+            "ಮಹಸಿದ್ಧ"
+          ],
+          "compounds": [
+            "ಮಹಸಿದ್ಧ"
+          ],
+          "attested_usage": "Monier-Williams (1899), p. 1215: siddha — accomplished, perfected, liberated saint.",
+          "page_or_folio": "p. 1215"
+        },
+        {
+          "headword": "ಮಮ",
+          "lemma": "ಅಸ್ಮದ್",
+          "root_word": "asmad (1st-person pronoun)",
+          "language": "Sanskrit",
+          "language_variety": "Classical Sanskrit (tatsama in Old Kannada verse)",
+          "historical_stage": "Classical Sanskrit",
+          "script": "Kannada",
+          "transliteration": "mama",
+          "phonetic_representation": "/mama/",
+          "part_of_speech": "pronoun (1st person singular genitive)",
+          "morphological_form": "genitive singular ('my, of me')",
+          "grammatical_features": {
+            "case": "genitive",
+            "person": "1st singular"
+          },
+          "meanings": [
+            {
+              "meaning": "my, of me (e.g. mama hṛdayadoḷ 'within my heart')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Classical Sanskrit"
+            }
+          ],
+          "variants": [
+            "ಮ್ಮ"
+          ],
+          "compounds": [
+            "ಮಮಹೃದಯ"
+          ],
+          "attested_usage": "Monier-Williams (1899), p. 789: mama — my, of me.",
+          "page_or_folio": "p. 789"
         }
       ]
     },
@@ -915,12 +2736,24 @@
           "phonetic_representation": "/paːhuɖa/",
           "part_of_speech": "noun (neuter)",
           "morphological_form": "Prakrit tadbhava of Sanskrit prābhṛta",
-          "grammatical_features": {"jain_tradition": "title of Digambara Prakrit treatises (e.g. Kundakunda's Aṣṭapāhuḍa; Siri Bhoovalaya Maṅgala Pāhuḍa)"},
+          "grammatical_features": {
+            "jain_tradition": "title of Digambara Prakrit treatises (e.g. Kundakunda's Aṣṭapāhuḍa; Siri Bhoovalaya Maṅgala Pāhuḍa)"
+          },
           "meanings": [
-            {"meaning": "gift, offering, sacred treatise or discourse (Jain Prakrit equivalent of Sanskrit prābhṛta; used in Siri Bhoovalaya's heading 'Maṅgala Pāhuḍa')", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Digambara Jain Prakrit tradition"}
+            {
+              "meaning": "gift, offering, sacred treatise or discourse (Jain Prakrit equivalent of Sanskrit prābhṛta; used in Siri Bhoovalaya's heading 'Maṅgala Pāhuḍa')",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Digambara Jain Prakrit tradition"
+            }
           ],
-          "variants": ["ಪಾಹುಡವು", "ಪ್ರಾಭೃತ"],
-          "compounds": ["ಮಂಗಲಪಾಹುಡ"],
+          "variants": [
+            "ಪಾಹುಡವು",
+            "ಪ್ರಾಭೃತ",
+            "ಪಾಹುಢ್ವು"
+          ],
+          "compounds": [
+            "ಮಂಗಲಪಾಹುಡ"
+          ],
           "attested_usage": "Sheth, Paia-Sadda-Mahannavo (1928), s.v. pāhuḍa (< Skt. prābhṛta): offering, sacred treatise; standard term in Digambara Jain Prakrit literature.",
           "page_or_folio": "s.v. pāhuḍa"
         },
@@ -936,11 +2769,19 @@
           "phonetic_representation": "/dʑiɳa/",
           "part_of_speech": "noun (masculine)",
           "morphological_form": "Prakrit retroflexion n > ṇ (Pischel §224)",
-          "grammatical_features": {"phonology": "Prakrit dental n > retroflex ṇ"},
+          "grammatical_features": {
+            "phonology": "Prakrit dental n > retroflex ṇ"
+          },
           "meanings": [
-            {"meaning": "Jina, spiritual conqueror, Tīrthaṅkara (Prakrit form of Sanskrit jina)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Jain Literary Prakrit"}
+            {
+              "meaning": "Jina, spiritual conqueror, Tīrthaṅkara (Prakrit form of Sanskrit jina)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Jain Literary Prakrit"
+            }
           ],
-          "variants": ["ಜಿನ"],
+          "variants": [
+            "ಜಿನ"
+          ],
           "compounds": [],
           "attested_usage": "Pischel (1900) §224; Sheth (1928) s.v. jiṇa: Prakrit form of Jina.",
           "page_or_folio": "s.v. jiṇa"
@@ -957,12 +2798,22 @@
           "phonetic_representation": "/aʈʈʰa/",
           "part_of_speech": "numeral",
           "morphological_form": "Prakrit cluster assimilation ṣṭ > ṭṭh (Pischel §303)",
-          "grammatical_features": {"phonology": "Sanskrit ṣṭ > Prakrit ṭṭh"},
+          "grammatical_features": {
+            "phonology": "Sanskrit ṣṭ > Prakrit ṭṭh"
+          },
           "meanings": [
-            {"meaning": "eight (Prakrit cognate of Sanskrit aṣṭa)", "evidence_type": "DIRECT_HISTORICAL_ATTESTATION", "period": "Jain Literary Prakrit"}
+            {
+              "meaning": "eight (Prakrit cognate of Sanskrit aṣṭa)",
+              "evidence_type": "DIRECT_HISTORICAL_ATTESTATION",
+              "period": "Jain Literary Prakrit"
+            }
           ],
-          "variants": ["ಅಷ್ಟ"],
-          "compounds": ["ಅಟ್ಠಪಾಹುಡ"],
+          "variants": [
+            "ಅಷ್ಟ"
+          ],
+          "compounds": [
+            "ಅಟ್ಠಪಾಹುಡ"
+          ],
           "attested_usage": "Pischel (1900) §303; Sheth (1928) s.v. aṭṭha: eight.",
           "page_or_folio": "s.v. aṭṭha"
         }
@@ -989,15 +2840,418 @@
       "review_status": "SOURCE_VERIFIED",
       "passages": [
         {
-          "chunk_type": "LITERARY_PASSAGE",
-          "headword": "ಅಷ್ಟ ಮಹಾಪ್ರಾತಿಹಾರ್ಯ ವೈಭವದಿಂದ",
-          "lemma": "ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ",
-          "language": "Old Kannada",
-          "historical_stage": "Old Kannada with Sanskrit tatsamas & Prakrit pāhuḍa heading",
-          "transliteration": "aṣṭa mahāprātihārya vaibhavadinda | aṣṭaguṇagaḷōḷ amarar || sṛṣṭige maṅgaḷa paryāyadinata | aṣṭama jinageraguvenu || 1 ||",
-          "original_text": "ಸಿರಿಭೂವಲಯ ಸಿದ್ಧಾಂತದ ಮಂಗಲ ಪಾಹುಡವು — ಅಧ್ಯಾಯ 1, ಪದ್ಯ 1:\nಅಷ್ಟ ಮಹಾಪ್ರಾತಿಹಾರ್ಯ ವೈಭವದಿಂದ | ಅಷ್ಟಗುಣಗಳೋಳ್ ಅಮರಮ್ ||\nಸೃಷ್ಟಿಗೆ ಮಂಗಳ ಪರ್ಯಾಯದಿನಿತ | ಅಷ್ಟಮ ಜಿನಗೆರಗುವೆನು || 1 ||",
-          "meaning_summary": "Auspicious opening invocation (Maṅgala Pāhuḍa) of Siri Bhoovalaya Adhyaya 1: 'With the splendour (vaibhavadinda) of the eight great miraculous manifestations (aṣṭa-mahā-prātihārya), amidst the eight infinite qualities (aṣṭa-guṇagaḷōḷ), auspicious (maṅgaḷa) to the universe (sṛṣṭige) through its modes (paryāya), I bow (eraguvenu) to the eighth Jina (aṣṭama-jina, Chandraprabha Tīrthaṅkara).'",
-          "page_or_folio": "PDF p. 67 / Printed p. 104, Verse 1"
+          "passage_id": "adhyaya1-shloka-1S",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "1S",
+          "lemma": "Adhyaya 1 Śloka 1 (Maṅgalācaraṇa)",
+          "language": "Old Kannada / Jain Sanskrit",
+          "historical_stage": "Old Kannada (Halagannada) with Jain Sanskrit tatsamas",
+          "transliteration": "Aṣṭa-mahā-prātihārya vaibhavadinda aṣṭa-guṇagaḷōḷ ondam sṛṣṭige maṅgaḷa paryāyadin-ita aṣṭama Jinag-eraguvenu",
+          "original_text": "ಅಷ್ಟ ಮಹಾಪ್ರಾತಿಹಾರ್ಯ ವೈಭವದಿಂದ । ಅಷ್ಟಗುಣಗಳೋಳ್ ಓಮ್ದಮ್ ॥ ಸೃಷ್ಟಿಗೆ ಮಂಗಳ ಪರ್ಯಾಯದಿನಿತ । ಅಷ್ಟಮ ಜಿನಗೆರಗುವೆನು ॥ ೧ ॥",
+          "meaning_summary": "Endowed with the majesty of the Eight Great Miraculous Attendants (aṣṭa-mahā-prātihārya) and united in the Eight Infinite Attributes (aṣṭa-guṇa), I bow in reverence to the Eighth Jina (Candraprabha — or the perfected Jina) who bestows auspiciousness upon all creation across its unfolding modes (paryāya).",
+          "grammatical_info": {
+            "shloka_label": "1S",
+            "step_range": [
+              1,
+              96
+            ],
+            "historical_context": "Opening auspicious benediction (Maṅgalācaraṇa) of Siri Bhoovalaya, Adhyaya 1 (Maṅgala Pāhuḍa, Puta 1). Composed in Old Kannada (Halagannada) metres infused with Digambara Jain Sanskrit ontology (Tattvārthasūtra 5.38, 10.4): note Halagannada instrumental -inda ('by/with'), plural locative -gaḷōḷ ('within/among'), dative -ge ('to'), and 1st-person verb eraguvenu ('I bow down', Kittel 1894 p. 265).",
+            "philosophical_terms": [
+              {
+                "term": "ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ (Aṣṭa-mahā-prātihārya)",
+                "tradition": "Jain Tīrthaṅkara Iconography & Āgama",
+                "explanation": "The eight supernatural attendants accompanying an omniscient Tīrthaṅkara: Aśoka tree, shower of celestial flowers, divine voice (Divyadhvani), fly-whisks, lion-throne, halo, heavenly drums, and triple parasol.",
+                "source_reference": "Monier-Williams (1899) p. 706; Umāsvāti Tattvārthasūtra tradition"
+              },
+              {
+                "term": "ಅಷ್ಟಗುಣ (Aṣṭa-guṇa)",
+                "tradition": "Jain Ontology (Tattvārthasūtra 10.4)",
+                "explanation": "The eight infinite intrinsic attributes of a liberated Siddha/Jina: infinite knowledge, perception, energy, bliss, subtlety, interpenetrability, agurulaghu, and freedom from obstruction.",
+                "source_reference": "Tattvārthasūtra 10.4 (Jaini 1920); Monier-Williams p. 357"
+              },
+              {
+                "term": "ಪರ್ಯಾಯ (Paryāya)",
+                "tradition": "Jain Metaphysics (Tattvārthasūtra 5.38)",
+                "explanation": "Successive modes or modifications through which eternal substances (dravyas) manifest across cosmic time.",
+                "source_reference": "Tattvārthasūtra 5.38 (Jaini 1920); Monier-Williams p. 609"
+              }
+            ],
+            "alternative_interpretations": [
+              {
+                "span": "ಅಷ್ಟಮ ಜಿನ (aṣṭama Jina)",
+                "reading_a": "Printed p. 39 numerical Chakra & p. 104 witness literally read 'aṣṭama Jina' — the Eighth Tīrthaṅkara (Candraprabha) or the Jina endowed with the eight attributes.",
+                "reading_b": "Some later editorial editions read 'āptanu Jina' (ಆಪ್ತನು ಜಿನ — 'the trustworthy, infallible Jina').",
+                "scholarly_note": "Both readings are preserved transparently; the numerical Chakra matrix on p. 39 yields ಅಷ್ಟಮಜಿನ (58-38-1-52-1-35-4-47-1)."
+              }
+            ]
+          },
+          "page_or_folio": "Printed p. 104 / PDF p. 67 (Śloka 1)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Sanskrit (Adhyaya 1, Puta 1)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        },
+        {
+          "passage_id": "adhyaya1-shloka-2s",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "2s",
+          "lemma": "Adhyaya 1 Śloka 2 (Ascetic Emblems & Navakāra)",
+          "language": "Old Kannada / Jain Sanskrit",
+          "historical_stage": "Old Kannada (Halagannada) with Digambara Jain Sanskrit terms",
+          "transliteration": "Ṭavaṇeya kōlu pustaka piñcha pātreya avatāradā kamaṇḍalada Navakāra mantra siddhige kāraṇavendu Bhuvalayadoḷu pēḷda mahimā",
+          "original_text": "ಟವಣೆಯ ಕೋಲು ಪುಸ್ತಕ ಪಿಂಛ ಪಾತ್ರೆಯ, ಅವತಾರದಾ ಕಮಂಡಲದ । ನವಕಾರ ಮಂತ್ರ ಸಿದ್ಧಿಗೆ ಕಾರಣವೆಂದು, ಭುವಲಯದೋಳು ಪೇಳ್ದ ಮಹಿಮಾ ॥ ೨ ॥",
+          "meaning_summary": "The majesty proclaimed within the Bhoovalaya states that the emblems of Jain ascetic discipline — the tally-rod (ṭavaṇeya kōlu), scripture (pustaka), peacock-feather whisk (piñcha), alms-vessel (pātre), and the sacred water-gourd (kamaṇḍala) — together with the Navakāra Mantra, serve as the foundation for spiritual accomplishment (siddhi).",
+          "grammatical_info": {
+            "shloka_label": "2s",
+            "step_range": [
+              97,
+              198
+            ],
+            "historical_context": "Invokes the canonical possessions of a Digambara Jain Muni (piñcha, kamaṇḍalu, pustaka) alongside the Pañca-namaskāra (Navakāra) mantra. Note archaic Old Kannada initial p- in pēḷda ('told/proclaimed', modern Kannada hēḷida — Śabdamaṇidarpaṇa / Kittel 1894 p. 1030) and locative -doḷu ('within').",
+            "philosophical_terms": [
+              {
+                "term": "ಪಿಂಛ & ಕಮಂಡಲ (Piñcha & Kamaṇḍalu)",
+                "tradition": "Digambara Jain Monastic Discipline",
+                "explanation": "The peacock-feather whisk used to gently sweep living creatures from harm (ahiṃsā) and the ascetic water-gourd — the sole permitted material implements of a Digambara monk.",
+                "source_reference": "Monier-Williams (1899) pp. 252, 624; Tattvārthasūtra 7.1–2"
+              },
+              {
+                "term": "ನವಕಾರ ಮಂತ್ರ (Navakāra / Pañca-namaskāra Mantra)",
+                "tradition": "Pan-Jain Liturgical Canon",
+                "explanation": "The supreme fivefold salutation to Arhats, Siddhas, Ācāryas, Upādhyāyas, and all Sādhus, revered as the root of spiritual perfection (siddhi).",
+                "source_reference": "Monier-Williams (1899) p. 785; Digambara liturgical tradition"
+              }
+            ],
+            "alternative_interpretations": [
+              {
+                "span": "ಟಣೆಯ / ಟವಣೆಯ ಕೋಲು (ṭavaṇeya kōlu)",
+                "reading_a": "In Old Kannada accounting/lexicon (Kittel 1894 p. 684), ṭavaṇe means 'installment, tally, reckoning-ledger', so ṭavaṇeya kōlu denotes a measuring/reckoning rod or numerical grid-stick.",
+                "reading_b": "In ascetic or scribal contexts, commentators also link it to the measuring-staff or writing stylus used to inscribe palm-leaf manuscripts (pustaka).",
+                "scholarly_note": "The p. 39 matrix spells ಟಣೆಯಕೋಲು (missing ವ from ಟವಣೆ, which appears explicitly in Śloka 3 as ಟವಣೆಯೊಳ್)."
+              }
+            ]
+          },
+          "page_or_folio": "Printed p. 104 / PDF p. 67 (Śloka 2)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Sanskrit (Adhyaya 1, Puta 1)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        },
+        {
+          "passage_id": "adhyaya1-shloka-3s",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "3s",
+          "lemma": "Adhyaya 1 Śloka 3 (Numerical Encoding & Mahāvrata)",
+          "language": "Old Kannada / Jain Sanskrit",
+          "historical_stage": "Old Kannada (Halagannada) with Jain Sanskrit terms",
+          "transliteration": "Ṭavaṇeyoḷ-akṣarad-aṅkava sthāpisid-avayavav-ade mahāvratavu avaravarige takka śaktige varavāda navamaṅgalada Bhuvalaya",
+          "original_text": "ಟವಣೆಯೊಳಕ್ಷರದಂಕವ ಸ್ಥಾಪಿಸಿ, ದವಯವವದೆ ಮಹಾವ್ರತವು । ಅವರವರಿಗೆ ತಕ್ಕ ಶಕ್ತಿಗೆ ವರವಾದ, ನವಮಂಗಳದ ಭುವಲಯ ॥ ೩ ॥",
+          "meaning_summary": "Having established the numerical symbols (aṅka) of the letters (akṣara) within the structured grid-table (ṭavaṇe), its very structural limbs embody the Great Vow (mahāvrata); thus this ninefold-auspicious Bhoovalaya serves as a boon suited to each seeker according to their individual capacity (śakti).",
+          "grammatical_info": {
+            "shloka_label": "3s",
+            "step_range": [
+              199,
+              297
+            ],
+            "historical_context": "Explicitly describes the foundational encoding principle of Siri Bhoovalaya: placing numerical indices for phonemes/letters (akṣarad-aṅka) into a structured grid (ṭavaṇe) so that readers of varying linguistic and intellectual capacity (avaravarige takka śaktige) may extract verses suited to them.",
+            "philosophical_terms": [
+              {
+                "term": "ಮಹಾವ್ರತ (Mahāvrata)",
+                "tradition": "Jain Ethics (Tattvārthasūtra 7.1–2)",
+                "explanation": "The five Great Vows undertaken by Jain ascetics: non-violence (ahiṃsā), truth (satya), non-stealing (asteya), celibacy (brahmacarya), and non-possession (aparigraha).",
+                "source_reference": "Tattvārthasūtra 7.1–2 (Jaini 1920); Monier-Williams p. 799"
+              },
+              {
+                "term": "ಅಕ್ಷರದ ಅಂಕ (Akṣarad-aṅka)",
+                "tradition": "Siri Bhoovalaya Numerical Phonetics",
+                "explanation": "The assignment of fixed numeric identifiers (1–64 Mūla Varṇas) to phonetic letters within the 27×27 grid.",
+                "source_reference": "Monier-Williams pp. 3, 7; Printed pp. 38–39"
+              }
+            ],
+            "alternative_interpretations": [
+              {
+                "span": "ನವಮಂಗಳ (nava-maṅgala)",
+                "reading_a": "'Ninefold auspiciousness' (numeral nava = 9, echoing the 9-fold navamāṅka / 3×3 sub-blocks of the 27×27 Cakra).",
+                "reading_b": "'Ever-new, fresh auspiciousness' (adjective nava = new/fresh, Monier-Williams p. 531).",
+                "scholarly_note": "Both numeric and poetic senses operate simultaneously in classical citrakāvya punning (śleṣa)."
+              }
+            ]
+          },
+          "page_or_folio": "Printed p. 104 / PDF p. 67 (Śloka 3)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Sanskrit (Adhyaya 1, Puta 1)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        },
+        {
+          "passage_id": "adhyaya1-shloka-4s",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "4s",
+          "lemma": "Adhyaya 1 Śloka 4 (Oṃkāra & Mahāvīra's Teaching)",
+          "language": "Old Kannada / Jain Sanskrit",
+          "historical_stage": "Old Kannada (Halagannada) with Jain Sanskrit terms",
+          "transliteration": "Vihavāṇi Oṃkārad-atiśaya vihan-inna Mahāvīra-vāṇi endenuva mahimeya maṅgala prābhṛtavenuva mahāsiddha kāvya Bhūvalaya",
+          "original_text": "ವಿಹವಾಣಿ ಓಂಕಾರದತಿಶಯ ವಿಹನಿನ್ನ, ಮಹಾವೀರವಾಣಿ ಎಂದೆನ್ನುವ । ಮಹಿಮೆಯ ಮಂಗಳ ಪ್ರಾಭೃತವೆನ್ನುವ, ಮಹಸಿದ್ಧ ಕಾವ್ಯ ಭೂವಲಯ ॥ ೪ ॥",
+          "meaning_summary": "Resplendent with the pre-eminence (atiśaya) of the sacred Oṃkāra and celebrated as the living voice of Lord Mahāvīra (Mahāvīra-vāṇi), this supremely accomplished poetic composition (mahāsiddha kāvya) Bhoovalaya is hailed as the glorious Auspicious Treatise (Maṅgala Prābhṛta / Pāhuḍa).",
+          "grammatical_info": {
+            "shloka_label": "4s",
+            "step_range": [
+              298,
+              396
+            ],
+            "historical_context": "Links Siri Bhoovalaya directly to the Jain doctrinal lineage of Mahāvīra's discourse (Divyadhvani / Mahāvīra-vāṇi) and the Digambara Pāhuḍa (Sanskrit Prābhṛta) treatise genre (cf. Ācārya Kundakunda's Aṣṭapāhuḍa).",
+            "philosophical_terms": [
+              {
+                "term": "ಓಂಕಾರ & ಅತಿಶಯ (Oṃkāra & Atiśaya)",
+                "tradition": "Jain Mantric & Tīrthaṅkara Theology",
+                "explanation": "In Jain tradition, Oṃ (A-A-Ā-U-M) condenses the five Pañca-Parameṣṭhins; Atiśaya denotes the 34 miraculous spiritual excellences of a Tīrthaṅkara.",
+                "source_reference": "Monier-Williams (1899) pp. 14, 235"
+              },
+              {
+                "term": "ಮಂಗಳ ಪ್ರಾಭೃತ (Maṅgala Prābhṛta / Pāhuḍa)",
+                "tradition": "Digambara Jain Canonical Literature",
+                "explanation": "Prābhṛta (Prakrit pāhuḍa) signifies a sacred doctrinal offering or treatise — echoed verbatim in the Chapter 1 colophon 'Siribhūvalaya Siddhāntada Maṅgala Pāhuḍavu'.",
+                "source_reference": "Monier-Williams p. 707; Sheth Paia-Sadda-Mahannavo (1928) s.v. pāhuḍa"
+              }
+            ],
+            "alternative_interpretations": []
+          },
+          "page_or_folio": "Printed p. 104 / PDF p. 67 (Śloka 4)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Sanskrit (Adhyaya 1, Puta 1)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        },
+        {
+          "passage_id": "adhyaya1-shloka-5s",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "5s",
+          "lemma": "Adhyaya 1 Śloka 5 (Combinatorial Key — 28, 60, 8×8, 7 Bhaṅgas)",
+          "language": "Old Kannada / Jain Sanskrit",
+          "historical_stage": "Old Kannada (Halagannada) technical-poetic key",
+          "transliteration": "Ha-ka-vu dvisaṃyōgadoḷage ippatteṇṭu prakaṭadoḷ-aravattam kūḍe sakalāṅkadōḷ biṭṭa sonneye eṇṭeṇṭu sakalāgama ēḷu bhaṅga",
+          "original_text": "ಹಕವು ದ್ವಿಸಂಯೋಗದೊಳಗೆ ಇಪ್ಪತ್ತೆಂಟು, ಪ್ರಕಟದೊಳರವತ್ತಂ ಕೂಡೆ । ಸಕಲಾಂಕದೋಳ್ ಬಿಟ್ಟ ಸೊನ್ನೆಯು ಎಂಟೆಂಟು, ಸಕಲಾಗಮ ಏಳು ಭಂಗ ॥ ೫ ॥",
+          "meaning_summary": "Within the twofold phonetic conjunction (dvisaṃyōga) of the consonant series (ha-ka) stand twenty-eight (28), which together with the sixty (60) manifested units and the zero-markers set apart across the complete numerals form eight-by-eight (64 symbols), encompassing all sacred scriptures (sakalāgama) through the seven modes (ēḷu bhaṅga / Sapta-bhaṅgī).",
+          "grammatical_info": {
+            "shloka_label": "5s",
+            "step_range": [
+              397,
+              494
+            ],
+            "historical_context": "Encodes the structural arithmetic of the Siri Bhoovalaya system itself (28, 60, 8×8 = 64 Mūla Varṇas, 7 Bhaṅgas) in Old Kannada verse, mirroring both the 64-symbol inventory on printed p. 38 and Jain sevenfold logic (Sapta-bhaṅgī).",
+            "philosophical_terms": [
+              {
+                "term": "ಏಳು ಭಂಗ (Ēḷu Bhaṅga / Sapta-bhaṅgī)",
+                "tradition": "Jain Epistemology (Syādvāda)",
+                "explanation": "The seven modes of conditional predication in Jain philosophy (syād-asti, syān-nāsti, etc.), also linked to seven structural reading divisions/permutations in Siri Bhoovalaya.",
+                "source_reference": "Monier-Williams p. 743; Kittel p. 285"
+              },
+              {
+                "term": "ದ್ವಿಸಂಯೋಗ & ಎಂಟೆಂಟು (Dvisaṃyōga & 8×8 = 64)",
+                "tradition": "Siri Bhoovalaya Phonetic Combinatorics",
+                "explanation": "Twofold pairing of consonants/vowels and the 64 (eṇṭeṇṭu = 8×8) fundamental numeric phonetic units (1–64 Mūla Varṇas).",
+                "source_reference": "Kittel pp. 262, 187; Monier-Williams pp. 504, 1112"
+              }
+            ],
+            "alternative_interpretations": [
+              {
+                "span": "ಹಕವು ... ಇಪ್ಪತ್ತೆಂಟು ... ಅರವತ್ತಂ ... ಎಂಟೆಂಟು",
+                "reading_a": "Combinatorial decoding key specifying the 64 (8×8) symbol alphabet (vowels + consonants + yogavāhas/sonne) and 7 structural bhaṅgas.",
+                "reading_b": "Secondary commentaries also compare 28+36=64 or 60+4=64 to the 64-symbol table (27 vowels/plutas + 33 consonants + 4 yogavāhas = 64).",
+                "scholarly_note": "Exact mathematical correspondence to every detail of the 28/60/zero clause remains an active topic of Siri Bhoovalaya research."
+              }
+            ]
+          },
+          "page_or_folio": "Printed p. 104 / PDF p. 67 (Śloka 5)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Sanskrit (Adhyaya 1, Puta 1)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        },
+        {
+          "passage_id": "adhyaya1-shloka-6s",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "6s",
+          "lemma": "Adhyaya 1 Śloka 6 (Seven Lotuses & Numerical Sequence)",
+          "language": "Old Kannada / Jain Sanskrit",
+          "historical_stage": "Old Kannada (Halagannada) numerical-poetic verse",
+          "transliteration": "Kamalagaḷ-ēḷu mundake pōgutirdāga kramadoḷag-eraḍu kālnūru tamalāṅka aidu sonneyu āru eraḍ-aidu kamalada gandha Bhūvalaya",
+          "original_text": "ಕಮಲಗಳೇಳು ಮುಂದಕೆ ಪೋಗುತಿದಾಗ, ಕ್ರಮದೊಳಗೆರಡು ಕಾಲ್ನೂರು । ತಮಲಾಂಕ ಐದು ಸೊನ್ನೆಯು ಆರು ಎರಡೈದು, ಕಮಲದ ಗಂಧ ಭೂವಲಯ ॥ ೬ ॥",
+          "meaning_summary": "As the seven lotuses (kamalagaḷ-ēḷu) advance forward in ordered sequence (kramadoḷage), two quarter-hundreds (kālnūru = 25; two×25 = 50), five dark/hidden numerals (tamalāṅka), six zero-places (sonneyu āru), and two-fives unfold — exhaling the fragrance of the lotus that is the Bhoovalaya.",
+          "grammatical_info": {
+            "shloka_label": "6s",
+            "step_range": [
+              495,
+              596
+            ],
+            "historical_context": "Continues the numerical-metaphorical description of Cakra geometry using Old Kannada initial p- (pōgutirdāga 'while going forward', Kittel p. 1054) and archaic arithmetic terms (kālnūru 'quarter-hundred = 25', Kittel p. 414).",
+            "philosophical_terms": [
+              {
+                "term": "ಕಮಲಗಳೇಳು (Kamalagaḷ-ēḷu — Seven Lotuses)",
+                "tradition": "Jain Citrakāvya & Meditative Symbolism",
+                "explanation": "Poetic metaphor for the seven expanding petal-rings / śloka cycles unfolding across the Cakra matrix.",
+                "source_reference": "Monier-Williams p. 252; Kittel p. 285"
+              },
+              {
+                "term": "ಕಾಲ್ನೂರು (Kālnūru — Quarter-Hundred)",
+                "tradition": "Old Kannada Metrology & Arithmetic",
+                "explanation": "Classical Halagannada compound kāl ('one-quarter') + nūru ('hundred') = 25 (eraḍu kālnūru = 2×25 = 50).",
+                "source_reference": "Kittel (1894) p. 414"
+              }
+            ],
+            "alternative_interpretations": [
+              {
+                "span": "ತಮಲಾಂಕ ಐದು ಸೊನ್ನೆಯು ಆರು ಎರಡೈದು",
+                "reading_a": "Encoded numeric key parameters (5, 6, 2, 5 / 2×5) describing step counts, zero/spacer counts, or verse-length arithmetic.",
+                "reading_b": "Poetic imagery pairing lotus-petals and fragrance (kamalada gandha) with rhythmic syllabic counts.",
+                "scholarly_note": "The precise Bandha-parameter mapping of these numerals in Śloka 6 is documented as an active research question."
+              }
+            ]
+          },
+          "page_or_folio": "Printed p. 104 / PDF p. 67 (Śloka 6)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Sanskrit (Adhyaya 1, Puta 1)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        },
+        {
+          "passage_id": "adhyaya1-shloka-7s",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "7s",
+          "lemma": "Adhyaya 1 Śloka 7 (Even/Odd Division & Lotus Movement)",
+          "language": "Old Kannada / Jain Sanskrit",
+          "historical_stage": "Old Kannada (Halagannada) closing verse of Puta 1",
+          "transliteration": "Mama hṛdayadōḷā kamalagaḷ calipāga vimalāṅka geluvandavadu samavanu besadōḷu bhāgise sonneyā kramaviha kāvya Bhūvalaya",
+          "original_text": "ಮಮಹೃದಯದೋಳಾ ಕಮಲಗಳ್ ಚಲಿಪಾಗ । ವಿಮಲಾಂಕ ಗೆಲುವಂದವದು । ಸಮವನು ಬೆಸದೋಳು ಭಾಗಿಸೆ ಸೊನ್ನೆಯ, ಕ್ರಮವಿಹ ಕಾವ್ಯ ಭೂವಲಯ ॥ ೭ ॥",
+          "meaning_summary": "When those lotuses move within my heart, the pure numerals (vimalāṅka) shine forth in triumph; when the even (sama) is divided within the odd (besa), there emerges the ordered sequence of zero-points — such is the structured poetic work Bhoovalaya.",
+          "grammatical_info": {
+            "shloka_label": "7s",
+            "step_range": [
+              597,
+              697
+            ],
+            "historical_context": "Concluding seventh śloka of Puta 1 (steps 597–697), combining meditative devotion ('within my heart') with an explicit parity/division clue ('dividing the even by/within the odd', Old Kannada sama and besa — Kittel p. 1126, Monier-Williams p. 1152).",
+            "philosophical_terms": [
+              {
+                "term": "ಸಮ & ಬೆಸ (Sama & Besa — Even & Odd)",
+                "tradition": "Old Kannada Prosody & Cakra Mathematics",
+                "explanation": "Even (sama) and odd (besa) counts/positions — central to both Kannada chandas (prosody) and the 27×27 odd-order grid arithmetic of Siri Bhoovalaya.",
+                "source_reference": "Kittel (1894) p. 1126; Monier-Williams p. 1152"
+              },
+              {
+                "term": "ವಿಮಲಾಂಕ (Vimalāṅka — Pure Numerals)",
+                "tradition": "Jain Literary Aesthetics",
+                "explanation": "Spotless/pure numerical signs representing uncorrupted phonetic truth within the Cakra.",
+                "source_reference": "Monier-Williams pp. 7, 980"
+              }
+            ],
+            "alternative_interpretations": [
+              {
+                "span": "ವಿಮಲಾಂಕ ಗೆಲುವಂದವದು vs ಕ್ರಮವಿಹ ಗೆಲುವಂದವದು",
+                "reading_a": "The p. 39 numerical matrix literally decodes ವಿಮಲಾನ್ಕಗೆಲುವನ್ದವದು ('the pure numerals triumph/prevail').",
+                "reading_b": "Printed p. 104 verse transcription prints ಕ್ರಮವಿಹ ಗೆಲುವಂದವದು in pada 2.",
+                "scholarly_note": "Exact preservation of the p. 39 numerical matrix reveals the authentic textual variant 'vimalāṅka' (pure numerals, mirroring 'tamalāṅka' in Śloka 6 and 'sakalāṅka' in Śloka 5)."
+              }
+            ]
+          },
+          "page_or_folio": "Printed p. 104 / PDF p. 67 (Śloka 7)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Sanskrit (Adhyaya 1, Puta 1)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        },
+        {
+          "passage_id": "adhyaya1-colophon-Title",
+          "chunk_type": "PRIMARY_SHLOKA_WITNESS",
+          "headword": "Title",
+          "lemma": "Adhyaya 1 Colophon (Title)",
+          "language": "Old Kannada / Jain Prakrit",
+          "historical_stage": "Old Kannada with Jain Prakrit pāhuḍa",
+          "transliteration": "Siri-Bhūvalaya Siddhāntada Maṅgala Pāhuḍavu",
+          "original_text": "ಸಿರಿಭೂವಲಯ ಸಿದ್ಧಾಂತದ ಮಂಗಳ ಪಾಹುಡವು",
+          "meaning_summary": "The Auspicious Treatise (Maṅgala Pāhuḍa) of the Siri Bhoovalaya Established Doctrine (Siddhānta).",
+          "grammatical_info": {
+            "shloka_label": "Title",
+            "step_range": [
+              698,
+              729
+            ],
+            "historical_context": "Final 32-step colophon encoded at steps 698–729 of Puta 1 (ending at bottom-center cell (27,14)). Combines Old Kannada honorific siri ('glorious/auspicious', Kittel p. 1564), Sanskrit siddhānta ('canonical doctrine', MW p. 1216) + Kannada genitive -da, and Digambara Jain Prakrit pāhuḍa (< Skt. prābhṛta 'sacred treatise/offering', Sheth 1928) + Kannada nominative -vu.",
+            "philosophical_terms": [
+              {
+                "term": "ಪಾಹುಡ (Pāhuḍa < Skt. Prābhṛta)",
+                "tradition": "Digambara Jain Śaurasenī Prakrit",
+                "explanation": "Sacred doctrinal offering or treatise — a hallmark title of classical Digambara Jain canonical literature.",
+                "source_reference": "Sheth, Paia-Sadda-Mahannavo (1928) s.v. pāhuḍa"
+              },
+              {
+                "term": "ಸಿದ್ಧಾಂತ (Siddhānta)",
+                "tradition": "Classical & Jain Sanskrit Philosophy",
+                "explanation": "Established canonical doctrine or authoritative philosophical system.",
+                "source_reference": "Monier-Williams (1899) p. 1216"
+              }
+            ],
+            "alternative_interpretations": []
+          },
+          "page_or_folio": "Printed pp. 39, 43, 104 (Adhyaya 1 Colophon / Title)",
+          "historical_period": "Siri Bhoovalaya — Old Kannada / Jain Prakrit (Pāhuḍa)",
+          "evidence_category": "PRIMARY_TEXTUAL_WITNESS"
+        }
+      ]
+    },
+    {
+      "id": "src-jain-canon-tattvartha-1920",
+      "title": "Tattvārthasūtra (Umāsvāti, trans. J. L. Jaini 1920) & Śabdamaṇidarpaṇa (Keśirāja, ed. F. Kittel 1872)",
+      "author": "Ācārya Umāsvāti / Keśirāja",
+      "editor": "J. L. Jaini (1920) / Ferdinand Kittel (1872)",
+      "publication_year": 1920,
+      "historical_period": "Classical Jain Philosophy (c. 2nd–13th c. CE) & Old Kannada Grammar",
+      "language": "Sanskrit / Old Kannada",
+      "edition": "Sacred Books of the Jainas Vol. II (1920) & Basel Mission Press (1872)",
+      "publisher": "Central Jaina Publishing House / Basel Mission Press",
+      "source_category": "PHILOSOPHICAL_COMMENTARY",
+      "source_url": "https://archive.org/details/tattvarthadhigam00umas",
+      "licence": "Public Domain (1872 / 1920)",
+      "copyright_status": "PUBLIC_DOMAIN",
+      "extraction_method": "STRUCTURED_SCHOLARLY_TRANSCRIPTION",
+      "ocr_status": "NOT_REQUIRED",
+      "source_quality": "TIER_A",
+      "review_status": "SOURCE_VERIFIED",
+      "entries": [],
+      "passages": [
+        {
+          "passage_id": "phil-asta-maha-pratiharya",
+          "original_text": "ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ (Aṣṭa-mahā-prātihārya): The eight supernatural miraculous attendants accompanying a Tīrthaṅkara upon attaining omniscience (Kevala-jñāna): Aśoka tree, shower of celestial flowers, divine speech (Divyadhvani), fly-whisks (Cāmara), lion-throne (Siṃhāsana), radiant halo (Bhāmaṇḍala), heavenly drums (Dundubhi), and triple parasol (Chatra).",
+          "page_or_folio": "Jain Tīrthaṅkara Iconography & Āgama Tradition",
+          "historical_period": "Classical Jain Tradition",
+          "evidence_category": "PHILOSOPHICAL_COMMENTARY",
+          "chunk_type": "PHILOSOPHICAL_COMMENTARY",
+          "headword": "ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ",
+          "lemma": "Aṣṭa-mahā-prātihārya",
+          "transliteration": "aṣṭa-mahā-prātihārya",
+          "meaning_summary": "Eight supernatural miraculous attendants of an omniscient Tīrthaṅkara."
+        },
+        {
+          "passage_id": "phil-asta-guna-paryaya",
+          "original_text": "ಅಷ್ಟಗುಣ & ಪರ್ಯಾಯ (Aṣṭa-guṇa & Paryāya): In Umāsvāti's Tattvārthasūtra (5.38, 10.4), substance (dravya) possesses intrinsic attributes (guṇa) and dynamic modes/modifications (paryāya). A liberated Siddha/Jina manifests eight infinite attributes (aṣṭa-guṇa): infinite knowledge, infinite perception, infinite energy, infinite bliss, subtlety, interpenetrability, neither-heavy-nor-light nature, and freedom from obstruction.",
+          "page_or_folio": "Tattvārthasūtra 5.38 & 10.4 (Jaini 1920)",
+          "historical_period": "Classical Jain Philosophy",
+          "evidence_category": "PHILOSOPHICAL_COMMENTARY",
+          "chunk_type": "PHILOSOPHICAL_COMMENTARY",
+          "headword": "ಅಷ್ಟಗುಣ",
+          "lemma": "Aṣṭa-guṇa & Paryāya",
+          "transliteration": "aṣṭa-guṇa, paryāya",
+          "meaning_summary": "Eight infinite qualities of a liberated Siddha and dynamic modes (paryāya) of substances (Tattvārthasūtra 5.38, 10.4)."
+        },
+        {
+          "passage_id": "phil-digambara-ascetic-navakara",
+          "original_text": "ಪಿಂಛ, ಕಮಂಡಲ, ಪುಸ್ತಕ, ಮಹಾವ್ರತ & ನವಕಾರ ಮಂತ್ರ: Digambara Jain ascetics observe the five Mahāvratas (Tattvārthasūtra 7.1–2) while carrying only the peacock-feather whisk (piñcha), water-gourd (kamaṇḍalu), and scripture (pustaka). The Navakāra (Pañca-namaskāra) mantra invokes the five supreme beings (Pañca-Parameṣṭhins) as the foundation of spiritual attainment (siddhi).",
+          "page_or_folio": "Tattvārthasūtra 7.1–2 (Jaini 1920)",
+          "historical_period": "Classical Digambara Jain Tradition",
+          "evidence_category": "PHILOSOPHICAL_COMMENTARY",
+          "chunk_type": "PHILOSOPHICAL_COMMENTARY",
+          "headword": "ನವಕಾರ",
+          "lemma": "Digambara Ascetic Emblems & Navakāra",
+          "transliteration": "piñcha, kamaṇḍalu, pustaka, mahāvrata, navakāra",
+          "meaning_summary": "Digambara Jain ascetic implements, five Mahāvratas, and Pañca-namaskāra (Navakāra) mantra."
+        },
+        {
+          "passage_id": "phil-saptabhangi-halagannada",
+          "original_text": "ಸಪ್ತಭಂಗೀ (ಏಳು ಭಂಗ) & ಹಳಗನ್ನಡ ವ್ಯಾಕರಣ (Śabdamaṇidarpaṇa, Keśirāja c. 1260 CE): Old Kannada (Halagannada) preserves pre-10th c. initial p- (pēḷ 'to tell', pōgu 'to go'), locative suffix -oḷ/-ōḷ ('within/among'), instrumental -inda ('by/with'), dative -ge ('to/for'), and 1st-person verbal ending -venu (eraguvenu 'I bow down'). Jain epistemology analyzes reality through the sevenfold conditional predications (Sapta-bhaṅgī / ēḷu bhaṅga).",
+          "page_or_folio": "Śabdamaṇidarpaṇa sūtras 109–120 (Kittel 1872)",
+          "historical_period": "Old Kannada (c. 8th–13th c. CE)",
+          "evidence_category": "GRAMMATICAL_AND_PHILOSOPHICAL_COMMENTARY",
+          "chunk_type": "PHILOSOPHICAL_COMMENTARY",
+          "headword": "ಭಂಗ",
+          "lemma": "Sapta-bhaṅgī & Halagannada Grammar",
+          "transliteration": "sapta-bhaṅgī, halagannada",
+          "meaning_summary": "Jain sevenfold conditional predication (Sapta-bhaṅgī) and Old Kannada morphology (Keśirāja Śabdamaṇidarpaṇa)."
         }
       ]
     }

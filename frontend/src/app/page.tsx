@@ -293,16 +293,25 @@ export default function DigitalTraversalHomePage() {
                 Start: <strong>R{selectedCell.row}, C{selectedCell.col}</strong> ·{" "}
                 <strong>{selectedCell.value ?? "—"}</strong>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditValue(selectedCell.value || "");
-                  setEditingCell((v) => !v);
-                }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-emerald-300 text-[11px] hover:bg-emerald-100 shrink-0"
-              >
-                <Edit3 className="w-3 h-3" /> Verify
-              </button>
+              {matrixDetail?.is_immutable_verified ? (
+                <span
+                  title="All 729 numerical values (1–64) verified from printed p. 39 and locked immutable."
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 border border-emerald-400 text-[10px] font-mono-tech font-semibold text-emerald-900 shrink-0"
+                >
+                  <CheckCircle2 className="w-3 h-3" /> Verified v{matrixDetail.active_version}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditValue(selectedCell.value || "");
+                    setEditingCell((v) => !v);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-emerald-300 text-[11px] hover:bg-emerald-100 shrink-0"
+                >
+                  <Edit3 className="w-3 h-3" /> Verify
+                </button>
+              )}
             </div>
           ) : (
             <div className="text-[12px] text-[var(--text-secondary)] leading-snug">
@@ -578,6 +587,39 @@ export default function DigitalTraversalHomePage() {
               </div>
             )}
 
+            {/* Per-Śloka Reconstructed Kannada Breakdown (when full multi-śloka Chakra Bandha executes) */}
+            {result.shloka_segments && result.shloka_segments.length > 0 && (
+              <div className="pt-2 border-t border-[var(--border-neutral)] space-y-1.5">
+                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Reconstructed Śloka Breakdown ({result.shloka_segments.length} verified segments)
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {result.shloka_segments.map((seg) => (
+                    <div
+                      key={`${seg.label}-${seg.step_start}`}
+                      className="p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] flex flex-col gap-1"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tech text-[var(--text-secondary)]">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                          <span
+                            className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: seg.color_hex }}
+                          />
+                          {seg.label}
+                        </span>
+                        <span>
+                          Steps #{seg.step_start}–#{seg.step_end} ({seg.cell_count} cells) · (R{seg.start_coord.row},C{seg.start_coord.col}) → (R{seg.end_coord.row},C{seg.end_coord.col})
+                        </span>
+                      </div>
+                      <div className="font-kannada text-[16px] leading-relaxed text-[var(--text-primary)] break-words" lang="kn">
+                        {seg.decoded_kannada}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Selected Character-to-Cell Provenance Readout */}
             {selectedCharSpan && !selectedCharSpan.is_segment_break && (
               <div className="p-2.5 rounded bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-mono-tech flex flex-wrap items-center justify-between gap-2">
@@ -673,10 +715,61 @@ export default function DigitalTraversalHomePage() {
               )}
             </div>
 
-            {/* 1. Complete Passage English Meaning */}
-            {result.english_meaning || result.english_translation ? (
+            {/* 1. Complete Passage / Per-Śloka Semantic English Meaning */}
+            {result.shloka_interpretations && result.shloka_interpretations.some((s) => s.english_meaning) ? (
+              <div className="space-y-2.5">
+                {result.shloka_interpretations
+                  .filter((s) => s.english_meaning)
+                  .map((si, idx) => (
+                    <div
+                      key={`${si.shloka_label}-${idx}`}
+                      className="p-3.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--text-primary)]">
+                          {si.color_hex && (
+                            <span
+                              className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: si.color_hex }}
+                            />
+                          )}
+                          <span>{si.title || si.shloka_label}</span>
+                          {si.step_start && si.step_end && (
+                            <span className="font-mono-tech text-[10px] font-normal text-[var(--text-secondary)]">
+                              Steps #{si.step_start}–#{si.step_end}
+                            </span>
+                          )}
+                        </div>
+                        {si.source_reference && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono-tech bg-emerald-50 text-emerald-900 border border-emerald-200">
+                            {si.match_type === "FULL_SHLOKA_WITNESS" ? "Verified Witness" : "Partial Clause"} · {Math.round(si.witness_similarity * 100)}%
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[14.5px] leading-relaxed text-[var(--text-primary)] break-words">
+                        {si.english_meaning}
+                      </div>
+                      {si.transliteration && (
+                        <div className="text-[11.5px] italic text-[var(--text-secondary)] break-words">
+                          <strong>IAST:</strong> {si.transliteration}
+                        </div>
+                      )}
+                      {si.source_reference && (
+                        <div className="text-[10.5px] font-mono-tech text-[var(--text-secondary)]">
+                          Reference: {si.source_reference}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                {result.historical_interpretation && (
+                  <div className="text-[12px] text-[var(--text-secondary)] px-1 break-words">
+                    <strong>GraphRAG Synthesis:</strong> {result.historical_interpretation}
+                  </div>
+                )}
+              </div>
+            ) : result.english_meaning || result.english_translation ? (
               <div className="p-3.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] space-y-1.5">
-                <div className="text-[15px] leading-relaxed text-[var(--text-primary)] break-words">
+                <div className="text-[15px] leading-relaxed text-[var(--text-primary)] whitespace-pre-line break-words">
                   {result.english_meaning || result.english_translation}
                 </div>
                 {result.historical_interpretation && (
@@ -691,6 +784,66 @@ export default function DigitalTraversalHomePage() {
               </div>
             )}
 
+            {/* 1b. Historical Context & Grammar Notes */}
+            {result.historical_context && (
+              <div className="p-3 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] text-[12px] space-y-1">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Historical Context &amp; Grammar
+                </div>
+                <div className="text-[var(--text-primary)] leading-relaxed break-words">
+                  {result.historical_context}
+                </div>
+              </div>
+            )}
+
+            {/* 1c. Jain Philosophical & Literary Terminology */}
+            {result.philosophical_terminology && result.philosophical_terminology.length > 0 && (
+              <div className="space-y-1.5 min-w-0">
+                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Jain Philosophical &amp; Literary Terminology ({result.philosophical_terminology.length} attested)
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {result.philosophical_terminology.map((pt, idx) => (
+                    <div
+                      key={`${pt.term}-${idx}`}
+                      className="p-2.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] text-[12px] space-y-1"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-semibold font-kannada" lang="kn">{pt.term}</span>
+                        <span className="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)]">
+                          {pt.tradition}
+                        </span>
+                      </div>
+                      <div className="text-[var(--text-primary)] leading-snug break-words">{pt.explanation}</div>
+                      <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">{pt.source_reference}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 1d. Alternative Scholarly Interpretations */}
+            {result.alternative_interpretations && result.alternative_interpretations.length > 0 && (
+              <div className="space-y-1.5 min-w-0">
+                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Alternative Scholarly Interpretations ({result.alternative_interpretations.length})
+                </div>
+                <div className="space-y-1.5">
+                  {result.alternative_interpretations.map((alt, idx) => (
+                    <div
+                      key={`${alt.span}-${idx}`}
+                      className="p-2.5 rounded-[6px] bg-amber-50/70 border border-amber-200 text-[12px] space-y-1"
+                    >
+                      <div className="font-semibold font-kannada text-amber-950" lang="kn">{alt.span}</div>
+                      <div className="text-[11.5px] text-amber-950"><strong>Reading A:</strong> {alt.reading_a}</div>
+                      <div className="text-[11.5px] text-amber-950"><strong>Reading B:</strong> {alt.reading_b}</div>
+                      <div className="text-[11px] text-amber-900/90 italic">{alt.scholarly_note}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* 2. Word-Level Meaning Breakdown (click any word to expose supporting historical evidence) */}
             {result.word_meanings && result.word_meanings.length > 0 && (
               <div className="space-y-1.5 min-w-0">
@@ -701,11 +854,11 @@ export default function DigitalTraversalHomePage() {
                   <table className="w-full text-left border-collapse text-[12px]">
                     <thead className="sticky top-0 bg-[var(--bg-surface-secondary)] z-10">
                       <tr className="border-b border-[var(--border-neutral)] text-[11px] text-[var(--text-secondary)]">
-                        <th className="py-2 px-3 whitespace-nowrap">Original Word</th>
-                        <th className="py-2 px-3 whitespace-nowrap">Lemma / Root</th>
+                        <th className="py-2 px-3 whitespace-nowrap">Original / Normalized</th>
+                        <th className="py-2 px-3 whitespace-nowrap">Candidate Lemma</th>
                         <th className="py-2 px-3 whitespace-nowrap">Language &amp; Role</th>
-                        <th className="py-2 px-3">Historical Meaning</th>
-                        <th className="py-2 px-3 whitespace-nowrap">Evidence</th>
+                        <th className="py-2 px-3">Historical &amp; Contextual Meaning</th>
+                        <th className="py-2 px-3 whitespace-nowrap">Source &amp; Conf.</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-neutral)] bg-[var(--bg-surface)]">
@@ -718,7 +871,12 @@ export default function DigitalTraversalHomePage() {
                             className="cursor-pointer hover:bg-[var(--brand-surface-light)]/50 align-top"
                           >
                             <td className="py-2 px-3 font-kannada text-[14px] whitespace-nowrap" lang="kn">
-                              {wm.original_word}
+                              {wm.original_form || wm.original_word}
+                              {wm.normalized_form && wm.normalized_form !== (wm.original_form || wm.original_word) ? (
+                                <div className="text-[11px] text-[var(--text-secondary)]">
+                                  norm: {wm.normalized_form}
+                                </div>
+                              ) : null}
                               {wm.transliteration ? (
                                 <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
                                   {wm.transliteration}
@@ -726,33 +884,34 @@ export default function DigitalTraversalHomePage() {
                               ) : null}
                             </td>
                             <td className="py-2 px-3 font-kannada whitespace-nowrap" lang="kn">
-                              {wm.lemma || "—"}
+                              {wm.candidate_lemma || wm.lemma || "—"}
                               {wm.root_word ? (
                                 <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
                                   root: {wm.root_word}
                                 </div>
                               ) : null}
                             </td>
-                            <td className="py-2 px-3 whitespace-nowrap">
-                              <div>{wm.language}</div>
-                              {wm.part_of_speech ? (
-                                <div className="text-[10px] text-[var(--text-secondary)]">{wm.part_of_speech}</div>
+                            <td className="py-2 px-3">
+                              <div className="whitespace-nowrap">{wm.language}</div>
+                              {wm.grammatical_role || wm.part_of_speech ? (
+                                <div className="text-[10px] text-[var(--text-secondary)] max-w-[180px] break-words">
+                                  {wm.grammatical_role || wm.part_of_speech}
+                                </div>
                               ) : null}
                             </td>
                             <td className="py-2 px-3 break-words">
                               <div>{wm.historical_meaning || "Unresolved — no historical attestation found"}</div>
                               {isExp && (
                                 <div className="mt-2 p-2.5 rounded bg-[var(--bg-surface-secondary)] text-[11px] space-y-1 border border-[var(--border-neutral)]">
-                                  {wm.attested_usage && (
+                                  {(wm.contextual_meaning || wm.attested_usage) && (
                                     <div>
-                                      <strong>Supporting passage / usage:</strong> {wm.attested_usage}
+                                      <strong>Contextual meaning / usage:</strong> {wm.contextual_meaning || wm.attested_usage}
                                     </div>
                                   )}
-                                  {wm.source_title && (
+                                  {(wm.supporting_source || wm.source_title) && (
                                     <div>
-                                      <strong>Source citation:</strong> {wm.source_title}
+                                      <strong>Supporting source:</strong> {wm.supporting_source || wm.source_title}
                                       {wm.source_author ? ` (${wm.source_author})` : ""}
-                                      {wm.page_or_folio ? ` · ${wm.page_or_folio}` : ""}
                                     </div>
                                   )}
                                   {wm.historical_period && (
@@ -760,17 +919,22 @@ export default function DigitalTraversalHomePage() {
                                       <strong>Historical period:</strong> {wm.historical_period}
                                     </div>
                                   )}
-                                  {wm.alternative_meanings.length > 1 && (
+                                  {(wm.alternative_interpretations || wm.alternative_meanings).length > 1 && (
                                     <div>
-                                      <strong>Alternative meanings:</strong>{" "}
-                                      {wm.alternative_meanings.map((a) => `[${a.language}] ${a.meaning}`).join(" | ")}
+                                      <strong>Alternative interpretations:</strong>{" "}
+                                      {(wm.alternative_interpretations || wm.alternative_meanings)
+                                        .map((a) => `[${a.language}] ${a.meaning}`)
+                                        .join(" | ")}
                                     </div>
                                   )}
                                 </div>
                               )}
                             </td>
                             <td className="py-2 px-3 font-mono-tech text-[10px] whitespace-nowrap">
-                              {wm.evidence_status}
+                              <div>{wm.confidence !== undefined ? `${Math.round(wm.confidence * 100)}%` : "—"}</div>
+                              <div className="text-[var(--text-secondary)] max-w-[160px] truncate" title={wm.supporting_source || wm.evidence_status}>
+                                {wm.page_or_folio || wm.evidence_status}
+                              </div>
                             </td>
                           </tr>
                         );

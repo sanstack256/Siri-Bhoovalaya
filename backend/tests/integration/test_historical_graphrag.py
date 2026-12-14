@@ -25,11 +25,11 @@ def test_a_to_e_ingestion_graph_construction_vector_multihop_and_hybrid_retrieva
     """Tests A, B, C, D, E: Real historical corpus ingestion, FalkorDB graph construction,
     native vector retrieval, multi-hop graph retrieval, and separated hybrid retrieval.
     """
-    # TEST A — Ingestion of public-domain historical dictionaries & primary reference passages
+    # TEST A — Ingestion of public-domain historical dictionaries, Jain canonical commentaries & primary śloka witnesses
     r_ing = client.post("/api/v1/graphrag/ingest/default-corpus")
     assert r_ing.status_code == 200, r_ing.text
     ing = r_ing.json()
-    assert ing["sources_processed"] >= 4
+    assert ing["sources_processed"] >= 5
 
     # TEST B — Isolated FalkorDB graph construction & SDK health
     r_health = client.get("/api/v1/graphrag/health")
@@ -86,11 +86,27 @@ def test_f_g_h_i_decoded_text_word_meanings_grounded_generation_and_abstention()
         assert lemmas[expected_lemma]["source_title"]
     assert len(body["sources_and_evidence"]) >= 2
     assert body["citation_validation"]["valid"] is True
-    # Grounded historical English meaning built strictly from retrieved FalkorDB attestations
+    # Grounded historical semantic English meaning built strictly from FalkorDB witnesses & dictionaries
     assert body["english_meaning"] is not None
-    assert "Historically attested lexical reading" in body["english_meaning"]
+    assert "Miraculous" in body["english_meaning"] or "miraculous" in body["english_meaning"].lower()
     assert "LLM_PROVIDER unset" not in body["english_meaning"]
     assert body["translation_status"] == "HISTORICAL_GRAPHRAG_MEANING"
+    assert len(body["philosophical_terminology"]) >= 2
+    # Verify all 10 Part 6 word-level semantic fields
+    sample_w = lemmas["ಪ್ರಾತಿಹಾರ್ಯ"]
+    for req_field in (
+        "original_form",
+        "normalized_form",
+        "candidate_lemma",
+        "language",
+        "grammatical_role",
+        "historical_meaning",
+        "contextual_meaning",
+        "supporting_source",
+        "confidence",
+        "alternative_interpretations",
+    ):
+        assert req_field in sample_w, f"Missing field {req_field}"
 
     # TEST H — Grounded English interpretation with configured LLM + strict citation validation
     svc = get_historical_graphrag_service()

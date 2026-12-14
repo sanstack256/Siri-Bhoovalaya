@@ -1,5 +1,5 @@
 {
-  "spec_version": "colours-3.0.0",
+  "spec_version": "colours-3.1.0",
   "source_id": "SRC_DIAG_ADHYAYA1_PUTA1",
   "source_document": "IMG_20261214_085528970.webp (Adhyaya 1 Puta 1, p.43) & WhatsApp Image 2026-12-13 at 19.49.pdf",
   "epistemic_note": "Colours are strictly visual path-identity attributes sampled from source photographs; they NEVER determine cell numerical values.",
@@ -64,7 +64,7 @@
       "shloka_label": "2s",
       "step_range_puta1": [
         97,
-        203
+        198
       ],
       "associated_boundary_cells": [
         {
@@ -114,8 +114,8 @@
       "fill_hex": "#EBF5FB",
       "shloka_label": "3s",
       "step_range_puta1": [
-        204,
-        319
+        199,
+        297
       ],
       "associated_boundary_cells": [
         {
@@ -159,8 +159,8 @@
       "fill_hex": "#FEF5E7",
       "shloka_label": "4s",
       "step_range_puta1": [
-        320,
-        406
+        298,
+        396
       ],
       "associated_boundary_cells": [
         {
@@ -224,8 +224,8 @@
       "fill_hex": "#F9EBEA",
       "shloka_label": "5s",
       "step_range_puta1": [
-        407,
-        495
+        397,
+        494
       ],
       "associated_boundary_cells": [
         {
@@ -269,7 +269,7 @@
       "fill_hex": "#F2F4F4",
       "shloka_label": "6s",
       "step_range_puta1": [
-        496,
+        495,
         596
       ],
       "associated_boundary_cells": [

@@ -1,5 +1,5 @@
 {
-  "spec_version": "spec-3.0.0",
+  "spec_version": "spec-3.1.0",
   "coordinate_system": "one_based",
   "matrix_dimensions": [
     27,
@@ -429,8 +429,8 @@
         1,
         0
       ],
-      "shloka_label": "4s",
-      "colour_id": "SRC_WARM_OCHRE",
+      "shloka_label": "5s",
+      "colour_id": "SRC_BURNT_MAROON",
       "verified_in_diagrams": [
         "SRC_DIAG_ADHYAYA1_PUTA1",
         "SRC_DIAG_ADHYAYA1_PUTA3",
@@ -1191,12 +1191,12 @@
             "column": 26
           },
           "end": {
-            "row": 2,
-            "column": 20
+            "row": 7,
+            "column": 15
           },
           "step_start": 97,
-          "step_end": 203,
-          "cell_count": 107,
+          "step_end": 198,
+          "cell_count": 102,
           "ordered_coordinates": [
             [
               19,
@@ -1605,29 +1605,9 @@
             [
               7,
               15
-            ],
-            [
-              6,
-              16
-            ],
-            [
-              5,
-              17
-            ],
-            [
-              4,
-              18
-            ],
-            [
-              3,
-              19
-            ],
-            [
-              2,
-              20
             ]
           ],
-          "edge_count": 106,
+          "edge_count": 101,
           "colour_id": "SRC_EMERALD_GREEN",
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -1635,18 +1615,38 @@
           "path_id": "shloka_3s",
           "shloka_label": "3s",
           "start": {
-            "row": 1,
-            "column": 21
+            "row": 6,
+            "column": 16
           },
           "end": {
-            "row": 2,
-            "column": 24
+            "row": 22,
+            "column": 3
           },
-          "step_start": 204,
-          "step_end": 319,
-          "cell_count": 116,
+          "step_start": 199,
+          "step_end": 297,
+          "cell_count": 99,
           "ordered_coordinates": [
             [
+              6,
+              16
+            ],
+            [
+              5,
+              17
+            ],
+            [
+              4,
+              18
+            ],
+            [
+              3,
+              19
+            ],
+            [
+              2,
+              20
+            ],
+            [
               1,
               21
             ],
@@ -2021,97 +2021,9 @@
             [
               22,
               3
-            ],
-            [
-              23,
-              3
-            ],
-            [
-              22,
-              4
-            ],
-            [
-              21,
-              5
-            ],
-            [
-              20,
-              6
-            ],
-            [
-              19,
-              7
-            ],
-            [
-              18,
-              8
-            ],
-            [
-              17,
-              9
-            ],
-            [
-              16,
-              10
-            ],
-            [
-              15,
-              11
-            ],
-            [
-              14,
-              12
-            ],
-            [
-              13,
-              13
-            ],
-            [
-              12,
-              14
-            ],
-            [
-              11,
-              15
-            ],
-            [
-              10,
-              16
-            ],
-            [
-              9,
-              17
-            ],
-            [
-              8,
-              18
-            ],
-            [
-              7,
-              19
-            ],
-            [
-              6,
-              20
-            ],
-            [
-              5,
-              21
-            ],
-            [
-              4,
-              22
-            ],
-            [
-              3,
-              23
-            ],
-            [
-              2,
-              24
             ]
           ],
-          "edge_count": 115,
+          "edge_count": 98,
           "colour_id": "SRC_ROYAL_BLUE",
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -2119,18 +2031,106 @@
           "path_id": "shloka_4s",
           "shloka_label": "4s",
           "start": {
-            "row": 1,
-            "column": 25
+            "row": 23,
+            "column": 3
           },
           "end": {
-            "row": 4,
-            "column": 26
+            "row": 12,
+            "column": 17
           },
-          "step_start": 320,
-          "step_end": 406,
-          "cell_count": 87,
+          "step_start": 298,
+          "step_end": 396,
+          "cell_count": 99,
           "ordered_coordinates": [
             [
+              23,
+              3
+            ],
+            [
+              22,
+              4
+            ],
+            [
+              21,
+              5
+            ],
+            [
+              20,
+              6
+            ],
+            [
+              19,
+              7
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              17,
+              9
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              15,
+              11
+            ],
+            [
+              14,
+              12
+            ],
+            [
+              13,
+              13
+            ],
+            [
+              12,
+              14
+            ],
+            [
+              11,
+              15
+            ],
+            [
+              10,
+              16
+            ],
+            [
+              9,
+              17
+            ],
+            [
+              8,
+              18
+            ],
+            [
+              7,
+              19
+            ],
+            [
+              6,
+              20
+            ],
+            [
+              5,
+              21
+            ],
+            [
+              4,
+              22
+            ],
+            [
+              3,
+              23
+            ],
+            [
+              2,
+              24
+            ],
+            [
               1,
               25
             ],
@@ -2437,49 +2437,9 @@
             [
               12,
               17
-            ],
-            [
-              11,
-              18
-            ],
-            [
-              10,
-              19
-            ],
-            [
-              9,
-              20
-            ],
-            [
-              8,
-              21
-            ],
-            [
-              7,
-              22
-            ],
-            [
-              6,
-              23
-            ],
-            [
-              5,
-              24
-            ],
-            [
-              4,
-              25
-            ],
-            [
-              3,
-              26
-            ],
-            [
-              4,
-              26
             ]
           ],
-          "edge_count": 86,
+          "edge_count": 98,
           "colour_id": "SRC_WARM_OCHRE",
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -2487,18 +2447,58 @@
           "path_id": "shloka_5s",
           "shloka_label": "5s",
           "start": {
-            "row": 3,
-            "column": 27
+            "row": 11,
+            "column": 18
           },
           "end": {
-            "row": 2,
-            "column": 4
+            "row": 3,
+            "column": 3
           },
-          "step_start": 407,
-          "step_end": 495,
-          "cell_count": 89,
+          "step_start": 397,
+          "step_end": 494,
+          "cell_count": 98,
           "ordered_coordinates": [
             [
+              11,
+              18
+            ],
+            [
+              10,
+              19
+            ],
+            [
+              9,
+              20
+            ],
+            [
+              8,
+              21
+            ],
+            [
+              7,
+              22
+            ],
+            [
+              6,
+              23
+            ],
+            [
+              5,
+              24
+            ],
+            [
+              4,
+              25
+            ],
+            [
+              3,
+              26
+            ],
+            [
+              4,
+              26
+            ],
+            [
               3,
               27
             ],
@@ -2849,13 +2849,9 @@
             [
               3,
               3
-            ],
-            [
-              2,
-              4
             ]
           ],
-          "edge_count": 88,
+          "edge_count": 97,
           "colour_id": "SRC_BURNT_MAROON",
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -2863,17 +2859,21 @@
           "path_id": "shloka_6s",
           "shloka_label": "6s",
           "start": {
-            "row": 1,
-            "column": 5
+            "row": 2,
+            "column": 4
           },
           "end": {
             "row": 17,
             "column": 20
           },
-          "step_start": 496,
+          "step_start": 495,
           "step_end": 596,
-          "cell_count": 101,
+          "cell_count": 102,
           "ordered_coordinates": [
+            [
+              2,
+              4
+            ],
             [
               1,
               5
@@ -3279,7 +3279,7 @@
               20
             ]
           ],
-          "edge_count": 100,
+          "edge_count": 101,
           "colour_id": "SRC_SLATE_GREY",
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -8627,9 +8627,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_2s",
-          "shloka_label": "2s",
-          "colour_id": "SRC_EMERALD_GREEN",
+          "path_id": "shloka_3s",
+          "shloka_label": "3s",
+          "colour_id": "SRC_ROYAL_BLUE",
           "shreni_line": 8,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -8651,9 +8651,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_2s",
-          "shloka_label": "2s",
-          "colour_id": "SRC_EMERALD_GREEN",
+          "path_id": "shloka_3s",
+          "shloka_label": "3s",
+          "colour_id": "SRC_ROYAL_BLUE",
           "shreni_line": 8,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -8675,9 +8675,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_2s",
-          "shloka_label": "2s",
-          "colour_id": "SRC_EMERALD_GREEN",
+          "path_id": "shloka_3s",
+          "shloka_label": "3s",
+          "colour_id": "SRC_ROYAL_BLUE",
           "shreni_line": 8,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -8699,9 +8699,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_2s",
-          "shloka_label": "2s",
-          "colour_id": "SRC_EMERALD_GREEN",
+          "path_id": "shloka_3s",
+          "shloka_label": "3s",
+          "colour_id": "SRC_ROYAL_BLUE",
           "shreni_line": 8,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -8723,9 +8723,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_2s",
-          "shloka_label": "2s",
-          "colour_id": "SRC_EMERALD_GREEN",
+          "path_id": "shloka_3s",
+          "shloka_label": "3s",
+          "colour_id": "SRC_ROYAL_BLUE",
           "shreni_line": 8,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11003,9 +11003,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11027,9 +11027,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11051,9 +11051,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11075,9 +11075,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11099,9 +11099,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11123,9 +11123,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11147,9 +11147,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11171,9 +11171,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11195,9 +11195,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11219,9 +11219,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11243,9 +11243,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11267,9 +11267,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11291,9 +11291,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11315,9 +11315,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11339,9 +11339,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11363,9 +11363,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11387,9 +11387,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11411,9 +11411,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11435,9 +11435,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11459,9 +11459,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11483,9 +11483,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -11507,9 +11507,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_3s",
-          "shloka_label": "3s",
-          "colour_id": "SRC_ROYAL_BLUE",
+          "path_id": "shloka_4s",
+          "shloka_label": "4s",
+          "colour_id": "SRC_WARM_OCHRE",
           "shreni_line": 12,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13379,9 +13379,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13403,9 +13403,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13427,9 +13427,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13451,9 +13451,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13475,9 +13475,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13499,9 +13499,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13523,9 +13523,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13547,9 +13547,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13571,9 +13571,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": "PRINTED_VERTICAL_DOWN_ARROW",
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 15,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -13595,9 +13595,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_4s",
-          "shloka_label": "4s",
-          "colour_id": "SRC_WARM_OCHRE",
+          "path_id": "shloka_5s",
+          "shloka_label": "5s",
+          "colour_id": "SRC_BURNT_MAROON",
           "shreni_line": 16,
           "verification_status": "SOURCE_VERIFIED"
         },
@@ -15731,9 +15731,9 @@
           ],
           "is_toroidal_wrap": false,
           "arrow_mark": null,
-          "path_id": "shloka_5s",
-          "shloka_label": "5s",
-          "colour_id": "SRC_BURNT_MAROON",
+          "path_id": "shloka_6s",
+          "shloka_label": "6s",
+          "colour_id": "SRC_SLATE_GREY",
           "shreni_line": 19,
           "verification_status": "SOURCE_VERIFIED"
         },

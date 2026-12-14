@@ -4,11 +4,14 @@ export interface DigitalMatrixSummary {
   id: string;
   label: string;
   matrix_type: string;
+  data_layer?: string;
   rows: number;
   columns: number;
   active_version: number;
   active_version_id: string | null;
   status: string;
+  is_immutable_verified?: boolean;
+  content_sha256?: string | null;
   traversal_eligible: boolean;
   stats: {
     expected_cells: number;
@@ -138,6 +141,9 @@ export interface UnicodeValidationReport {
 
 export interface HistoricalWordMeaning {
   original_word: string;
+  original_form?: string;
+  normalized_form?: string | null;
+  candidate_lemma?: string | null;
   lemma: string | null;
   root_word: string | null;
   language: string;
@@ -146,7 +152,19 @@ export interface HistoricalWordMeaning {
   phonetic_representation: string | null;
   part_of_speech: string | null;
   morphological_form: string | null;
+  grammatical_role?: string | null;
   historical_meaning: string | null;
+  contextual_meaning?: string | null;
+  supporting_source?: string | null;
+  confidence?: number;
+  alternative_interpretations?: Array<{
+    language: string;
+    lemma: string;
+    meaning: string;
+    evidence_type: string;
+    source_title: string | null;
+    page_or_folio: string | null;
+  }>;
   alternative_meanings: Array<{
     language: string;
     lemma: string;
@@ -162,6 +180,51 @@ export interface HistoricalWordMeaning {
   page_or_folio: string | null;
   historical_period: string | null;
   attested_usage: string | null;
+}
+
+export interface ShlokaSegment {
+  label: string;
+  color_id: string;
+  color_hex: string;
+  step_start: number;
+  step_end: number;
+  start_coord: { row: number; col: number };
+  end_coord: { row: number; col: number };
+  cell_count: number;
+  decoded_kannada: string;
+}
+
+export interface PhilosophicalTerm {
+  term: string;
+  tradition: string;
+  explanation: string;
+  source_reference: string;
+}
+
+export interface AlternativeScholarlyInterpretation {
+  span: string;
+  reading_a: string;
+  reading_b: string;
+  scholarly_note: string;
+}
+
+export interface ShlokaInterpretation {
+  shloka_label: string;
+  title: string;
+  step_start: number | null;
+  step_end: number | null;
+  color_hex: string | null;
+  decoded_kannada: string;
+  published_witness_kannada: string | null;
+  transliteration: string | null;
+  english_meaning: string | null;
+  historical_context: string | null;
+  philosophical_terms: PhilosophicalTerm[];
+  alternative_interpretations: AlternativeScholarlyInterpretation[];
+  match_type: string;
+  witness_similarity: number;
+  citation_id: string | null;
+  source_reference: string | null;
 }
 
 export interface HistoricalEvidenceSource {
@@ -209,6 +272,7 @@ export interface TraversalExecuteResult {
   decoded_characters: Array<string | null>;
   composed_original_text: string | null;
   character_trace?: CharacterTraceSpan[];
+  shloka_segments?: ShlokaSegment[];
   unicode_validation?: UnicodeValidationReport;
   decoding_diagnostics?: DecodingDiagnostic[];
   word_meanings?: HistoricalWordMeaning[];
@@ -219,6 +283,10 @@ export interface TraversalExecuteResult {
   english_meaning?: string | null;
   english_translation: string | null;
   historical_interpretation?: string | null;
+  historical_context?: string | null;
+  shloka_interpretations?: ShlokaInterpretation[];
+  philosophical_terminology?: PhilosophicalTerm[];
+  alternative_interpretations?: AlternativeScholarlyInterpretation[];
   contextual_explanations?: string[];
   translation_status: string;
   translation_notes: string | null;

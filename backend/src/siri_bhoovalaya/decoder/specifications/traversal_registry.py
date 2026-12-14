@@ -15,7 +15,7 @@ from typing import Any
 
 from siri_bhoovalaya.decoder.specifications.source_diagrams import SOURCE_DIAGRAM_REGISTER
 
-SPEC_VERSION = "spec-3.0.0"
+SPEC_VERSION = "spec-3.1.0"
 _SPEC_DIR = Path(__file__).resolve().parent
 
 
@@ -48,6 +48,10 @@ def get_boundary_annotations() -> dict[str, Any]:
 
 def get_golden_paths() -> dict[str, Any]:
     return _load_json("golden_paths.json")
+
+
+def get_chakra_1_numerical_p39() -> dict[str, Any]:
+    return _load_json("chakra_1_numerical_p39.json")
 
 
 def get_shloka_segments_puta1() -> list[dict[str, Any]]:

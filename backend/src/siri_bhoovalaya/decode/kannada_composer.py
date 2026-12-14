@@ -168,49 +168,56 @@ def compose_kannada_aksharas_with_trace(
         }
 
     for st in path_steps:
-        raw_tok = st.get("decoded_character")
-        if raw_tok is None:
-            if cur_clusters:
-                segments.append(cur_clusters)
-                cur_clusters = []
-            continue
-
-        tok = unicodedata.normalize("NFC", str(raw_tok)).strip()
-        if not tok:
-            if cur_clusters:
-                segments.append(cur_clusters)
-                cur_clusters = []
-            continue
-
-        prev_clean = cur_clusters[-1]["text"].rstrip(ZWNJ + ZWJ) if cur_clusters else ""
-        tok_no_joiner = tok.replace(ZWNJ, "").replace(ZWJ, "")
-        meta = _step_meta(st)
-
-        if cur_clusters and prev_clean.endswith(VIRAMA) and tok_no_joiner in _INDEPENDENT_VOWEL_TO_MATRA:
-            # Consonant + virama + independent vowel -> Consonant + dependent matra (or inherent 'a')
-            matra = _INDEPENDENT_VOWEL_TO_MATRA[tok_no_joiner]
-            cur_clusters[-1]["text"] = prev_clean[:-1] + matra
-            cur_clusters[-1]["steps"].append(meta)
-        elif (
-            cur_clusters
-            and prev_clean.endswith(VIRAMA)
-            and tok_no_joiner
-            and ord(tok_no_joiner[0]) in _KANNADA_CONSONANT_RANGE
-        ):
-            # Consonant + virama + consonant -> Kannada conjunct cluster (strip ZWNJ so HarfBuzz shapes ottakshara)
-            cur_clusters[-1]["text"] = prev_clean + tok_no_joiner
-            cur_clusters[-1]["steps"].append(meta)
-        elif (
-            cur_clusters
-            and tok_no_joiner
-            and len(tok_no_joiner) == 1
-            and ord(tok_no_joiner[0]) in _KANNADA_YOGAVAHA_SET
-        ):
-            # Attach yogavaha (ಂ, ಃ, ೱ, ೲ) to the current syllable cluster
-            cur_clusters[-1]["text"] = cur_clusters[-1]["text"] + tok_no_joiner
-            cur_clusters[-1]["steps"].append(meta)
+        raw_list = st.get("decoded_tokens")
+        if raw_list is not None:
+            step_tokens = list(raw_list)
         else:
-            cur_clusters.append({"text": tok_no_joiner, "steps": [meta]})
+            raw_tok = st.get("decoded_character")
+            step_tokens = [raw_tok] if raw_tok is not None else [None]
+
+        for raw_tok in step_tokens:
+            if raw_tok is None:
+                if cur_clusters:
+                    segments.append(cur_clusters)
+                    cur_clusters = []
+                continue
+
+            tok = unicodedata.normalize("NFC", str(raw_tok)).strip()
+            if not tok:
+                if cur_clusters:
+                    segments.append(cur_clusters)
+                    cur_clusters = []
+                continue
+
+            prev_clean = cur_clusters[-1]["text"].rstrip(ZWNJ + ZWJ) if cur_clusters else ""
+            tok_no_joiner = tok.replace(ZWNJ, "").replace(ZWJ, "")
+            meta = _step_meta(st)
+
+            if cur_clusters and prev_clean.endswith(VIRAMA) and tok_no_joiner in _INDEPENDENT_VOWEL_TO_MATRA:
+                # Consonant + virama + independent vowel -> Consonant + dependent matra (or inherent 'a')
+                matra = _INDEPENDENT_VOWEL_TO_MATRA[tok_no_joiner]
+                cur_clusters[-1]["text"] = prev_clean[:-1] + matra
+                cur_clusters[-1]["steps"].append(meta)
+            elif (
+                cur_clusters
+                and prev_clean.endswith(VIRAMA)
+                and tok_no_joiner
+                and ord(tok_no_joiner[0]) in _KANNADA_CONSONANT_RANGE
+            ):
+                # Consonant + virama + consonant -> Kannada conjunct cluster (strip ZWNJ so HarfBuzz shapes ottakshara)
+                cur_clusters[-1]["text"] = prev_clean + tok_no_joiner
+                cur_clusters[-1]["steps"].append(meta)
+            elif (
+                cur_clusters
+                and tok_no_joiner
+                and len(tok_no_joiner) == 1
+                and ord(tok_no_joiner[0]) in _KANNADA_YOGAVAHA_SET
+            ):
+                # Attach yogavaha (ಂ, ಃ, ೱ, ೲ) to the current syllable cluster
+                cur_clusters[-1]["text"] = cur_clusters[-1]["text"] + tok_no_joiner
+                cur_clusters[-1]["steps"].append(meta)
+            else:
+                cur_clusters.append({"text": tok_no_joiner, "steps": [meta]})
 
     if cur_clusters:
         segments.append(cur_clusters)

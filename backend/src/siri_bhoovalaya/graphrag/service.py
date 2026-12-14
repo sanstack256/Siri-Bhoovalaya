@@ -791,7 +791,7 @@ class HistoricalGraphRAGService:
         q_clean = normalize_historical_text(query)
         q_lower = q_clean.lower()
 
-        if db.query(HistoricalRagDocument).count() == 0:
+        if db.query(HistoricalRagDocument).count() < 5 or db.query(HistoricalLexicalRecord).count() < 80:
             try:
                 self.ingest_default_historical_corpus(db)
             except Exception as exc:  # noqa: BLE001
@@ -1013,9 +1013,49 @@ class HistoricalGraphRAGService:
 
             pos = 0
             matched_any_in_span = False
+            unmatched_buf: list[str] = []
+
+            def _flush_unmatched() -> None:
+                if unmatched_buf:
+                    frag = "".join(unmatched_buf)
+                    unmatched_buf.clear()
+                    if len(frag) >= 3 and (frag, "__UNRESOLVED__") not in seen_keys:
+                        seen_keys.add((frag, "__UNRESOLVED__"))
+                        word_interpretations.append(
+                            {
+                                "original_word": frag,
+                                "original_form": frag,
+                                "normalized_form": frag,
+                                "candidate_lemma": None,
+                                "lemma": None,
+                                "root_word": None,
+                                "language": "Unresolved",
+                                "historical_stage": None,
+                                "transliteration": None,
+                                "phonetic_representation": None,
+                                "part_of_speech": None,
+                                "morphological_form": None,
+                                "grammatical_role": "Unresolved",
+                                "historical_meaning": None,
+                                "contextual_meaning": None,
+                                "supporting_source": None,
+                                "confidence": 0.0,
+                                "alternative_interpretations": [],
+                                "alternative_meanings": [],
+                                "evidence_status": "UNRESOLVED_NO_HISTORICAL_ATTESTATION",
+                                "source_id": None,
+                                "source_title": None,
+                                "source_author": None,
+                                "page_or_folio": None,
+                                "historical_period": None,
+                                "attested_usage": None,
+                            }
+                        )
+
             while pos < n_len:
                 found_key, next_pos = dp_choice[pos]
                 if found_key:
+                    _flush_unmatched()
                     matched_any_in_span = True
                     recs = sorted(
                         surface_index[found_key],
@@ -1050,9 +1090,27 @@ class HistoricalGraphRAGService:
                                         "page_or_folio": r.page_or_folio,
                                     }
                                 )
+                        is_exact_headword = primary.normalized_headword == found_key
+                        gram_role = (
+                            f"{primary.part_of_speech} ({primary.morphological_form})"
+                            if primary.part_of_speech and primary.morphological_form
+                            else (primary.part_of_speech or primary.morphological_form or "attested lexical form")
+                        )
+                        supporting_src = (
+                            f"{doc.title} ({primary.page_or_folio})"
+                            if doc and primary.page_or_folio
+                            else (doc.title if doc else primary.source_id)
+                        )
+                        contextual_meaning = (
+                            primary.attested_usage
+                            or (primary_meaning.split(";")[0].strip() if primary_meaning else None)
+                        )
                         word_interpretations.append(
                             {
                                 "original_word": found_key,
+                                "original_form": found_key,
+                                "normalized_form": primary.normalized_headword,
+                                "candidate_lemma": primary.lemma,
                                 "lemma": primary.lemma,
                                 "root_word": primary.root_word,
                                 "language": primary.language,
@@ -1061,7 +1119,12 @@ class HistoricalGraphRAGService:
                                 "phonetic_representation": primary.phonetic_representation,
                                 "part_of_speech": primary.part_of_speech,
                                 "morphological_form": primary.morphological_form,
+                                "grammatical_role": gram_role,
                                 "historical_meaning": primary_meaning,
+                                "contextual_meaning": contextual_meaning,
+                                "supporting_source": supporting_src,
+                                "confidence": 0.98 if is_exact_headword else 0.91,
+                                "alternative_interpretations": alts,
                                 "alternative_meanings": alts,
                                 "evidence_status": ev_status,
                                 "source_id": primary.source_id,
@@ -1072,12 +1135,19 @@ class HistoricalGraphRAGService:
                                 "attested_usage": primary.attested_usage,
                             }
                         )
+                else:
+                    unmatched_buf.append(span[pos])
                 pos = next_pos
 
-            if not matched_any_in_span and len(span) >= 2:
+            if matched_any_in_span:
+                _flush_unmatched()
+            elif len(span) >= 2:
                 word_interpretations.append(
                     {
                         "original_word": span,
+                        "original_form": span,
+                        "normalized_form": span,
+                        "candidate_lemma": None,
                         "lemma": None,
                         "root_word": None,
                         "language": "Unresolved",
@@ -1086,7 +1156,12 @@ class HistoricalGraphRAGService:
                         "phonetic_representation": None,
                         "part_of_speech": None,
                         "morphological_form": None,
+                        "grammatical_role": "Unresolved",
                         "historical_meaning": None,
+                        "contextual_meaning": None,
+                        "supporting_source": None,
+                        "confidence": 0.0,
+                        "alternative_interpretations": [],
                         "alternative_meanings": [],
                         "evidence_status": "UNRESOLVED_NO_HISTORICAL_ATTESTATION",
                         "source_id": None,
@@ -1100,6 +1175,84 @@ class HistoricalGraphRAGService:
 
         return word_interpretations
 
+    @staticmethod
+    def _phonetic_similarity_norm(s: str) -> str:
+        """Phonetic-equivalence normalization used ONLY for comparing decoded phonetic Kannada against printed witnesses."""
+        s = re.sub(r"[\s।॥,.;:!?()೦-೯0-9]+", "", normalize_historical_text(s))
+        s = (
+            s.replace("ಯ್", "ೈ")
+            .replace("ನ್", "ಂ")
+            .replace("ಮ್", "ಂ")
+            .replace("ಙ್", "ಂ")
+            .replace("ಣ್", "ಂ")
+            .replace("್ರ್", "ೃ")
+            .replace("್ರು", "ೃ")
+            .replace("್", "")
+        )
+        return s
+
+    @classmethod
+    def _bigram_containment(cls, decoded_span: str, witness_text: str) -> tuple[float, float]:
+        """Return (containment_of_shorter, length_ratio_decoded_over_witness)."""
+        dn = cls._phonetic_similarity_norm(decoded_span)
+        wn = cls._phonetic_similarity_norm(witness_text)
+        if len(dn) < 4 or len(wn) < 4:
+            return 0.0, 0.0
+        dbi = {dn[i : i + 2] for i in range(len(dn) - 1)}
+        wbi = {wn[i : i + 2] for i in range(len(wn) - 1)}
+        containment = len(dbi & wbi) / max(1, min(len(dbi), len(wbi)))
+        len_ratio = len(dn) / max(1, len(wn))
+        return round(containment, 4), round(len_ratio, 4)
+
+    def _query_falkordb_witness_and_commentary_passages(
+        self,
+        db: Session,
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Fetch PRIMARY_SHLOKA_WITNESS and PHILOSOPHICAL_COMMENTARY :Passage nodes directly from FalkorDB,
+        joined with authoritative PostgreSQL chunk grammatical metadata."""
+        chunk_meta_map = {
+            c.id: c.grammatical_info_json or {}
+            for c in db.query(HistoricalRagChunk)
+            .filter(HistoricalRagChunk.chunk_type.in_(["PRIMARY_SHLOKA_WITNESS", "PHILOSOPHICAL_COMMENTARY"]))
+            .all()
+        }
+        witnesses: list[dict[str, Any]] = []
+        commentaries: list[dict[str, Any]] = []
+        try:
+            res = self._run_cypher(
+                "MATCH (p:Passage)-[:PART_OF]->(d:Document)-[:PART_OF]->(s:HistoricalSource) "
+                "WHERE p.chunk_type IN ['PRIMARY_SHLOKA_WITNESS', 'PHILOSOPHICAL_COMMENTARY'] "
+                "RETURN p.id, p.chunk_type, p.headword, p.lemma, p.language, p.transliteration, "
+                "p.original_text, p.meaning_summary, p.page_or_folio, p.evidence_category, "
+                "s.id, s.title, s.author, s.historical_period"
+            )
+            for row in res.result_set:
+                pid = str(row[0])
+                rec = {
+                    "passage_id": pid,
+                    "chunk_type": str(row[1]),
+                    "headword": row[2] or None,
+                    "lemma": row[3] or None,
+                    "language": row[4] or "Old Kannada",
+                    "transliteration": row[5] or None,
+                    "original_text": row[6] or "",
+                    "meaning_summary": row[7] or None,
+                    "page_or_folio": row[8] or None,
+                    "evidence_category": row[9] or "PRIMARY_TEXTUAL_WITNESS",
+                    "source_id": row[10],
+                    "source_title": row[11],
+                    "author_or_editor": row[12],
+                    "historical_period": row[13],
+                    "grammatical_info": chunk_meta_map.get(pid, {}),
+                }
+                if rec["chunk_type"] == "PRIMARY_SHLOKA_WITNESS":
+                    witnesses.append(rec)
+                else:
+                    commentaries.append(rec)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("graphrag_witness_query_warning", error=str(exc))
+        return witnesses, commentaries
+
     def interpret_decoded_text(
         self,
         db: Session,
@@ -1108,14 +1261,23 @@ class HistoricalGraphRAGService:
         decoding_status: str = "PARTIALLY_DECODED",
         detected_script: str | None = "Kannada",
         top_k: int = 8,
+        shloka_segments: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Ground decoded Siri Bhoovalaya text in FalkorDB GraphRAG historical evidence, word meanings, and citations."""
+        """Ground decoded Siri Bhoovalaya text in FalkorDB GraphRAG historical evidence, semantic śloka meanings,
+        philosophical terminology, 10-field word analysis, and verifiable citations."""
         t0 = time.perf_counter()
         text = normalize_historical_text(decoded_text or "")
         if not text:
             return {
                 "interpretation_status": "ABSTAINED_NO_DECODED_TEXT",
+                "english_meaning": None,
                 "english_translation": None,
+                "historical_interpretation": None,
+                "historical_context": None,
+                "shloka_interpretations": [],
+                "philosophical_terminology": [],
+                "alternative_interpretations": [],
+                "contextual_explanations": [],
                 "translation_status": "NOT_TRANSLATED_NO_ORIGINAL_TEXT",
                 "translation_notes": "No decoded original-language text was supplied.",
                 "language_candidates": [],
@@ -1127,7 +1289,7 @@ class HistoricalGraphRAGService:
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             }
 
-        if db.query(HistoricalRagDocument).count() == 0 or db.query(HistoricalLexicalRecord).count() < 35:
+        if db.query(HistoricalRagDocument).count() < 5 or db.query(HistoricalLexicalRecord).count() < 80:
             try:
                 self.ingest_default_historical_corpus(db)
             except Exception as exc:  # noqa: BLE001
@@ -1136,13 +1298,16 @@ class HistoricalGraphRAGService:
         all_lex = db.query(HistoricalLexicalRecord).all()
         doc_map = {d.id: d for d in db.query(HistoricalRagDocument).all()}
 
-        # 1. Word-by-word compound & morphological historical lookup
+        # 1. Word-by-word compound & morphological historical lookup (all 10 Part 6 fields)
         word_meanings = self._segment_decoded_words(text, all_lex, doc_map)
         attested_words = [w for w in word_meanings if w["evidence_status"] != "UNRESOLVED_NO_HISTORICAL_ATTESTATION"]
         unresolved_words = [w["original_word"] for w in word_meanings if w["evidence_status"] == "UNRESOLVED_NO_HISTORICAL_ATTESTATION"]
 
         # 2. Hybrid GraphRAG retrieval (exact + transliteration + FalkorDB vector + multi-hop graph)
         retrieval = self.hybrid_retrieve(db, query=text[:240], top_k=top_k)
+
+        # 2b. Query FalkorDB for indexed PRIMARY_SHLOKA_WITNESS & PHILOSOPHICAL_COMMENTARY passages
+        witness_passages, commentary_passages = self._query_falkordb_witness_and_commentary_passages(db)
 
         # Collect distinct candidate languages supported by retrieved lexical records
         lang_counts: dict[str, int] = {}
@@ -1159,45 +1324,45 @@ class HistoricalGraphRAGService:
         valid_citation_ids: set[str] = set()
         seen_ev: set[str] = set()
 
-        for p in retrieval["vector_semantic_passages"]:
-            pid = p["passage_id"]
-            if pid and pid not in seen_ev:
-                seen_ev.add(pid)
-                valid_citation_ids.add(pid)
-                sources_and_evidence.append(
-                    {
-                        "citation_id": pid,
-                        "source_id": p["source_id"],
-                        "source_title": p["source_title"],
-                        "author_or_editor": p["source_author"],
-                        "page_or_folio": p["page_or_folio"],
-                        "retrieved_passage": p["original_text"],
-                        "historical_period": p["historical_period"],
-                        "evidence_category": p["evidence_category"],
-                        "retrieval_channel": p["retrieval_channel"],
-                        "vector_distance": p["vector_distance"],
-                    }
-                )
-
-        for gh in retrieval["graph_multi_hop_evidence"]:
-            cid = gh.get("passage_id") or gh.get("lexical_id")
+        def _register_evidence(ev_obj: dict[str, Any]) -> None:
+            cid = ev_obj.get("citation_id")
             if cid and cid not in seen_ev:
                 seen_ev.add(cid)
                 valid_citation_ids.add(cid)
-                sources_and_evidence.append(
-                    {
-                        "citation_id": cid,
-                        "source_id": gh.get("source_id"),
-                        "source_title": gh.get("source_title"),
-                        "author_or_editor": gh.get("source_author"),
-                        "page_or_folio": gh.get("page_or_folio"),
-                        "retrieved_passage": f"{gh.get('headword')} ({gh.get('lemma')}) [{gh.get('language')}]: {gh.get('meaning')}",
-                        "historical_period": gh.get("historical_period"),
-                        "evidence_category": gh.get("evidence_type"),
-                        "retrieval_channel": gh.get("retrieval_channel"),
-                        "vector_distance": None,
-                    }
-                )
+                sources_and_evidence.append(ev_obj)
+
+        for p in retrieval["vector_semantic_passages"]:
+            _register_evidence(
+                {
+                    "citation_id": p["passage_id"],
+                    "source_id": p["source_id"],
+                    "source_title": p["source_title"],
+                    "author_or_editor": p["source_author"],
+                    "page_or_folio": p["page_or_folio"],
+                    "retrieved_passage": p["original_text"],
+                    "historical_period": p["historical_period"],
+                    "evidence_category": p["evidence_category"],
+                    "retrieval_channel": p["retrieval_channel"],
+                    "vector_distance": p["vector_distance"],
+                }
+            )
+
+        for gh in retrieval["graph_multi_hop_evidence"]:
+            cid = gh.get("passage_id") or gh.get("lexical_id")
+            _register_evidence(
+                {
+                    "citation_id": cid,
+                    "source_id": gh.get("source_id"),
+                    "source_title": gh.get("source_title"),
+                    "author_or_editor": gh.get("source_author"),
+                    "page_or_folio": gh.get("page_or_folio"),
+                    "retrieved_passage": f"{gh.get('headword')} ({gh.get('lemma')}) [{gh.get('language')}]: {gh.get('meaning')}",
+                    "historical_period": gh.get("historical_period"),
+                    "evidence_category": gh.get("evidence_type"),
+                    "retrieval_channel": gh.get("retrieval_channel"),
+                    "vector_distance": None,
+                }
+            )
 
         # 3. Strict Abstention Gate when ZERO attested historical words AND no high-confidence lexical match
         if not attested_words and not retrieval["exact_lexical_matches"] and not retrieval["transliteration_matches"]:
@@ -1209,6 +1374,10 @@ class HistoricalGraphRAGService:
                     "Unresolved — no attested historical lexical entries or textual passages matched this "
                     "decoded sequence in the indexed FalkorDB historical corpus."
                 ),
+                "historical_context": None,
+                "shloka_interpretations": [],
+                "philosophical_terminology": [],
+                "alternative_interpretations": [],
                 "contextual_explanations": [],
                 "translation_status": "ABSTAINED_INSUFFICIENT_EVIDENCE",
                 "translation_notes": (
@@ -1226,43 +1395,283 @@ class HistoricalGraphRAGService:
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             }
 
-        # Build evidence-grounded historical interpretation & contextual notes directly from FalkorDB records
-        gloss_clauses: list[str] = []
-        contextual_explanations: list[str] = []
-        for w in attested_words[:18]:
-            if w.get("historical_meaning"):
-                concise = w["historical_meaning"].split(";")[0].strip()
-                gloss_clauses.append(f"{w['original_word']} ({w['transliteration'] or w['lemma']}): {concise}")
-                if w.get("attested_usage"):
-                    contextual_explanations.append(
-                        f"{w['original_word']} [{w['language']} · {w.get('part_of_speech') or 'term'}]: {w['attested_usage']}"
+        # 4. Match decoded śloka segment(s) (or full text) against FalkorDB PRIMARY_SHLOKA_WITNESS passages
+        shloka_interpretations: list[dict[str, Any]] = []
+        philosophical_terminology: list[dict[str, Any]] = []
+        seen_phil_terms: set[str] = set()
+        alternative_interpretations: list[dict[str, Any]] = []
+        seen_alts: set[str] = set()
+        context_notes: list[str] = []
+
+        def _collect_witness_metadata(w_rec: dict[str, Any]) -> None:
+            ginfo = w_rec.get("grammatical_info") or {}
+            if ginfo.get("historical_context") and ginfo["historical_context"] not in context_notes:
+                context_notes.append(str(ginfo["historical_context"]))
+            for pt in ginfo.get("philosophical_terms") or []:
+                t_key = str(pt.get("term") or "")
+                if t_key and t_key not in seen_phil_terms:
+                    seen_phil_terms.add(t_key)
+                    philosophical_terminology.append(pt)
+            for alt in ginfo.get("alternative_interpretations") or []:
+                a_key = str(alt.get("span") or "")
+                if a_key and a_key not in seen_alts:
+                    seen_alts.add(a_key)
+                    alternative_interpretations.append(alt)
+            _register_evidence(
+                {
+                    "citation_id": w_rec["passage_id"],
+                    "source_id": w_rec["source_id"],
+                    "source_title": w_rec["source_title"],
+                    "author_or_editor": w_rec["author_or_editor"],
+                    "page_or_folio": w_rec["page_or_folio"],
+                    "retrieved_passage": w_rec["original_text"],
+                    "historical_period": w_rec["historical_period"],
+                    "evidence_category": w_rec["evidence_category"],
+                    "retrieval_channel": "FALKORDB_PRIMARY_SHLOKA_WITNESS",
+                    "vector_distance": None,
+                }
+            )
+
+        if shloka_segments:
+            for seg in shloka_segments:
+                seg_text = normalize_historical_text(seg.get("decoded_kannada") or "")
+                if not seg_text:
+                    continue
+                best_wit = None
+                best_score = 0.0
+                best_ratio = 0.0
+                for wit in witness_passages:
+                    ov, lrat = self._bigram_containment(seg_text, wit["original_text"])
+                    if ov > best_score:
+                        best_score = ov
+                        best_ratio = lrat
+                        best_wit = wit
+                seg_words = self._segment_decoded_words(seg_text, all_lex, doc_map)
+                if best_wit and best_score >= 0.65 and best_ratio >= 0.65:
+                    _collect_witness_metadata(best_wit)
+                    ginfo = best_wit.get("grammatical_info") or {}
+                    shloka_interpretations.append(
+                        {
+                            "shloka_label": seg.get("label") or best_wit.get("headword"),
+                            "title": best_wit.get("lemma") or seg.get("label"),
+                            "step_start": seg.get("step_start"),
+                            "step_end": seg.get("step_end"),
+                            "color_hex": seg.get("color_hex"),
+                            "decoded_kannada": seg_text,
+                            "published_witness_kannada": best_wit["original_text"],
+                            "transliteration": best_wit.get("transliteration"),
+                            "english_meaning": best_wit.get("meaning_summary"),
+                            "historical_context": ginfo.get("historical_context"),
+                            "philosophical_terms": ginfo.get("philosophical_terms") or [],
+                            "alternative_interpretations": ginfo.get("alternative_interpretations") or [],
+                            "match_type": "FULL_SHLOKA_WITNESS",
+                            "witness_similarity": best_score,
+                            "citation_id": best_wit["passage_id"],
+                            "source_reference": f"{best_wit['source_title']} — {best_wit['page_or_folio']}",
+                            "word_analysis": seg_words,
+                        }
+                    )
+                else:
+                    attested_seg = [w for w in seg_words if w["evidence_status"] != "UNRESOLVED_NO_HISTORICAL_ATTESTATION"]
+                    shloka_interpretations.append(
+                        {
+                            "shloka_label": seg.get("label"),
+                            "title": seg.get("label"),
+                            "step_start": seg.get("step_start"),
+                            "step_end": seg.get("step_end"),
+                            "color_hex": seg.get("color_hex"),
+                            "decoded_kannada": seg_text,
+                            "published_witness_kannada": None,
+                            "transliteration": None,
+                            "english_meaning": None,
+                            "historical_context": (
+                                f"Partial or non-canonical segment ({len(attested_seg)} attested lexical terms found; "
+                                "does not match a complete indexed śloka witness)."
+                            ),
+                            "philosophical_terms": [],
+                            "alternative_interpretations": [],
+                            "match_type": "PARTIAL_OR_UNWITNESSED_SEGMENT",
+                            "witness_similarity": best_score,
+                            "citation_id": None,
+                            "source_reference": None,
+                            "word_analysis": seg_words,
+                        }
+                    )
+        else:
+            # Single continuous decoded span (e.g., Śreṇi Bandha 27 cells, single śloka query, or Navamāṅka 81 cells)
+            best_wit = None
+            best_score = 0.0
+            best_ratio = 0.0
+            for wit in witness_passages:
+                ov, lrat = self._bigram_containment(text, wit["original_text"])
+                if ov > best_score:
+                    best_score = ov
+                    best_ratio = lrat
+                    best_wit = wit
+
+            if best_wit and best_score >= 0.65 and best_ratio >= 0.65:
+                _collect_witness_metadata(best_wit)
+                ginfo = best_wit.get("grammatical_info") or {}
+                shloka_interpretations.append(
+                    {
+                        "shloka_label": best_wit.get("headword"),
+                        "title": best_wit.get("lemma"),
+                        "step_start": 1,
+                        "step_end": None,
+                        "color_hex": None,
+                        "decoded_kannada": text,
+                        "published_witness_kannada": best_wit["original_text"],
+                        "transliteration": best_wit.get("transliteration"),
+                        "english_meaning": best_wit.get("meaning_summary"),
+                        "historical_context": ginfo.get("historical_context"),
+                        "philosophical_terms": ginfo.get("philosophical_terms") or [],
+                        "alternative_interpretations": ginfo.get("alternative_interpretations") or [],
+                        "match_type": "FULL_SHLOKA_WITNESS",
+                        "witness_similarity": best_score,
+                        "citation_id": best_wit["passage_id"],
+                        "source_reference": f"{best_wit['source_title']} — {best_wit['page_or_folio']}",
+                        "word_analysis": word_meanings,
+                    }
+                )
+            elif best_wit and best_score >= 0.80 and len(self._phonetic_similarity_norm(text)) >= 12 and best_ratio < 0.65:
+                # Verified partial clause belonging to an indexed śloka (e.g., 27-cell Śreṇi Bandha opening clause of Śloka 1)
+                _collect_witness_metadata(best_wit)
+                ginfo = best_wit.get("grammatical_info") or {}
+                attested_clause_gloss = ", ".join(
+                    f"'{w['historical_meaning'].split(';')[0].strip()}' ({w['transliteration'] or w['lemma']})"
+                    for w in attested_words[:8]
+                    if w.get("historical_meaning")
+                )
+                partial_meaning = (
+                    f"Partial verse clause from {best_wit.get('lemma') or best_wit.get('headword')} "
+                    f"(attested terms: {attested_clause_gloss}). "
+                    f"Complete śloka meaning when the full Chakra Bandha cycle is traversed: {best_wit.get('meaning_summary')}"
+                )
+                shloka_interpretations.append(
+                    {
+                        "shloka_label": best_wit.get("headword"),
+                        "title": f"{best_wit.get('lemma')} — Partial Clause",
+                        "step_start": 1,
+                        "step_end": None,
+                        "color_hex": None,
+                        "decoded_kannada": text,
+                        "published_witness_kannada": best_wit["original_text"],
+                        "transliteration": best_wit.get("transliteration"),
+                        "english_meaning": partial_meaning,
+                        "historical_context": ginfo.get("historical_context"),
+                        "philosophical_terms": ginfo.get("philosophical_terms") or [],
+                        "alternative_interpretations": ginfo.get("alternative_interpretations") or [],
+                        "match_type": "PARTIAL_SHLOKA_CLAUSE",
+                        "witness_similarity": best_score,
+                        "citation_id": best_wit["passage_id"],
+                        "source_reference": f"{best_wit['source_title']} — {best_wit['page_or_folio']}",
+                        "word_analysis": word_meanings,
+                    }
+                )
+
+        # Attach any relevant FalkorDB PHILOSOPHICAL_COMMENTARY passages matching attested words
+        attested_heads = {w.get("normalized_form") or w.get("original_word") for w in attested_words}
+        for comm in commentary_passages:
+            c_hw = comm.get("headword") or ""
+            if any(h and (h in comm["original_text"] or (c_hw and h in c_hw)) for h in attested_heads):
+                _register_evidence(
+                    {
+                        "citation_id": comm["passage_id"],
+                        "source_id": comm["source_id"],
+                        "source_title": comm["source_title"],
+                        "author_or_editor": comm["author_or_editor"],
+                        "page_or_folio": comm["page_or_folio"],
+                        "retrieved_passage": comm["original_text"],
+                        "historical_period": comm["historical_period"],
+                        "evidence_category": comm["evidence_category"],
+                        "retrieval_channel": "FALKORDB_PHILOSOPHICAL_COMMENTARY",
+                        "vector_distance": None,
+                    }
+                )
+                if comm.get("lemma") and comm["lemma"] not in seen_phil_terms:
+                    seen_phil_terms.add(comm["lemma"])
+                    philosophical_terminology.append(
+                        {
+                            "term": f"{comm.get('headword') or comm['lemma']} ({comm.get('transliteration') or comm['lemma']})",
+                            "tradition": comm.get("historical_period") or "Classical Jain Philosophy & Grammar",
+                            "explanation": comm["original_text"],
+                            "source_reference": f"{comm['source_title']} ({comm['page_or_folio']})",
+                        }
                     )
 
-        lang_summary = ", ".join(f"{lc['language']} ({lc['attested_token_count']})" for lc in language_candidates)
-        evidence_english_meaning = (
-            "Historically attested lexical reading ("
-            + (lang_summary or "historical corpus")
-            + "): "
-            + " · ".join(gloss_clauses[:12])
-            + (f" (+ {len(attested_words) - 12} more attested terms below)." if len(attested_words) > 12 else ".")
-        )
-        historical_interpretation = (
-            f"FalkorDB GraphRAG retrieved {len(attested_words)} attested historical term(s) across "
-            f"{lang_summary or 'indexed corpora'} backed by {len(sources_and_evidence)} source passage/graph record(s)"
-            + (
-                f"; {len(unresolved_words)} span(s) remain unresolved and are never fabricated."
-                if unresolved_words
-                else "."
-            )
-        )
+        # Build coherent semantic English meaning grounded strictly in FalkorDB witness passages + historical lexicon
+        contextual_explanations: list[str] = []
+        for w in attested_words[:20]:
+            if w.get("attested_usage"):
+                contextual_explanations.append(
+                    f"{w['original_word']} [{w['language']} · {w.get('part_of_speech') or 'term'}]: {w['attested_usage']}"
+                )
 
-        # 4. Grounded Generation via official GraphRAG LiteLLM provider (if configured)
+        lang_summary = ", ".join(f"{lc['language']} ({lc['attested_token_count']})" for lc in language_candidates)
+        full_matches = [s for s in shloka_interpretations if s["match_type"] == "FULL_SHLOKA_WITNESS" and s.get("english_meaning")]
+        partial_matches = [s for s in shloka_interpretations if s["match_type"] == "PARTIAL_SHLOKA_CLAUSE" and s.get("english_meaning")]
+
+        if full_matches:
+            if len(full_matches) == 1:
+                evidence_english_meaning = str(full_matches[0]["english_meaning"])
+            else:
+                evidence_english_meaning = "\n\n".join(
+                    f"[{s['title'] or s['shloka_label']}] {s['english_meaning']}"
+                    for s in full_matches
+                )
+            historical_context_summary = " ".join(context_notes[:3]) if context_notes else (
+                f"Historical Old Kannada (Halagannada), Jain Sanskrit, and Jain Prakrit composition ({lang_summary})."
+            )
+            historical_interpretation = (
+                f"FalkorDB GraphRAG verified {len(full_matches)} complete Adhyaya 1 śloka/colophon witness(es) "
+                f"and {len(attested_words)} attested historical terms across {lang_summary or 'indexed corpora'} "
+                f"backed by {len(sources_and_evidence)} cited source passage/graph record(s)."
+            )
+        elif partial_matches:
+            evidence_english_meaning = str(partial_matches[0]["english_meaning"])
+            historical_context_summary = " ".join(context_notes[:2]) if context_notes else None
+            historical_interpretation = (
+                f"FalkorDB GraphRAG verified a partial verse clause belonging to {partial_matches[0]['title']} "
+                f"with {len(attested_words)} attested historical terms ({lang_summary})."
+            )
+        else:
+            # Non-śloka fragment (e.g., 9×9 Navamāṅka submatrix block or non-canonical starting cell)
+            gloss_clauses = [
+                f"{w['original_word']} ({w['transliteration'] or w['lemma']}: {w['historical_meaning'].split(';')[0].strip()})"
+                for w in attested_words[:12]
+                if w.get("historical_meaning")
+            ]
+            evidence_english_meaning = (
+                "Non-verse or submatrix fragment — does not form a complete continuous śloka in the indexed witness corpus. "
+                f"Attested historical terms identified ({lang_summary}): "
+                + "; ".join(gloss_clauses)
+                + (f" (+ {len(attested_words) - 12} additional attested terms in word table below)." if len(attested_words) > 12 else ".")
+            )
+            historical_context_summary = (
+                "This traversal extracts a structural submatrix or non-canonical starting slice rather than a complete continuous Adhyaya 1 śloka; "
+                "individual attested Old Kannada, Sanskrit, and Prakrit lexical items are reported below without fabricating a verse translation."
+            )
+            historical_interpretation = (
+                f"FalkorDB GraphRAG identified {len(attested_words)} attested historical term(s) across {lang_summary or 'indexed corpora'} "
+                f"backed by {len(sources_and_evidence)} source record(s); no complete śloka witness matched this slice."
+            )
+
+        # 5. Grounded Generation via official GraphRAG LiteLLM provider (if configured)
         if self.llm_info.get("configured"):
             try:
                 ctx_payload = {
                     "original_decoded_text": sanitize_for_llm_prompt(text),
                     "detected_script": detected_script,
                     "language_candidates": language_candidates,
+                    "matched_shloka_witnesses": [
+                        {
+                            "label": s["shloka_label"],
+                            "witness": s["published_witness_kannada"],
+                            "scholarly_summary": s["english_meaning"],
+                            "citation_id": s["citation_id"],
+                        }
+                        for s in full_matches[:8]
+                    ],
                     "attested_word_meanings": [
                         {
                             "word": w["original_word"],
@@ -1282,7 +1691,7 @@ class HistoricalGraphRAGService:
                             "page": ev["page_or_folio"],
                             "text": sanitize_for_llm_prompt(ev["retrieved_passage"][:400]),
                         }
-                        for ev in sources_and_evidence[:8]
+                        for ev in sources_and_evidence[:10]
                     ],
                 }
                 messages = [
@@ -1290,8 +1699,9 @@ class HistoricalGraphRAGService:
                         role="system",
                         content=(
                             "You are a historical linguistic scholar grounding interpretations of Siri Bhoovalaya "
-                            "ONLY in the supplied historical dictionary and textual evidence. Never invent word meanings "
-                            "or citations. Return strict JSON with keys: english_translation (string or null), "
+                            "ONLY in the supplied historical dictionary, canonical Jain philosophy, and textual witness evidence. "
+                            "Communicate coherent English semantic meaning preserving historical & poetic register; never invent "
+                            "meanings or citations. Return strict JSON with keys: english_translation (string or null), "
                             "contextual_notes (string), cited_ids (list of citation_id strings from retrieved_passages)."
                         ),
                     ),
@@ -1310,13 +1720,17 @@ class HistoricalGraphRAGService:
                 cited_ids = [str(c) for c in (parsed.get("cited_ids") or [])]
                 invalid_cites = [c for c in cited_ids if c not in valid_citation_ids]
                 valid_cites = [c for c in cited_ids if c in valid_citation_ids]
-                synthesized = parsed.get("english_translation") or raw_content
+                synthesized = parsed.get("english_translation") or evidence_english_meaning
                 return {
                     "interpretation_status": "GROUNDED_LLM_INTERPRETATION",
                     "english_meaning": synthesized,
                     "english_translation": synthesized,
                     "historical_interpretation": parsed.get("contextual_notes") or historical_interpretation,
-                    "contextual_explanations": contextual_explanations[:10],
+                    "historical_context": historical_context_summary,
+                    "shloka_interpretations": shloka_interpretations,
+                    "philosophical_terminology": philosophical_terminology,
+                    "alternative_interpretations": alternative_interpretations,
+                    "contextual_explanations": contextual_explanations[:12],
                     "translation_status": "GRAPHRAG_GROUNDED_TRANSLATION",
                     "translation_notes": parsed.get("contextual_notes")
                     or f"Grounded in {len(attested_words)} historical lexical attestations via {self.llm_info.get('model')}.",
@@ -1342,10 +1756,14 @@ class HistoricalGraphRAGService:
                     "english_meaning": evidence_english_meaning,
                     "english_translation": evidence_english_meaning,
                     "historical_interpretation": historical_interpretation,
-                    "contextual_explanations": contextual_explanations[:10],
+                    "historical_context": historical_context_summary,
+                    "shloka_interpretations": shloka_interpretations,
+                    "philosophical_terminology": philosophical_terminology,
+                    "alternative_interpretations": alternative_interpretations,
+                    "contextual_explanations": contextual_explanations[:12],
                     "translation_status": "HISTORICAL_GRAPHRAG_MEANING",
                     "translation_notes": historical_interpretation,
-                    "provider_system_note": f"Optional LLM prose synthesis failed ({exc}); displaying direct FalkorDB historical lexicon meaning.",
+                    "provider_system_note": f"Optional LLM prose synthesis failed ({exc}); displaying direct FalkorDB historical semantic meaning.",
                     "language_candidates": language_candidates,
                     "word_meanings": word_meanings,
                     "sources_and_evidence": sources_and_evidence,
@@ -1356,17 +1774,21 @@ class HistoricalGraphRAGService:
                     "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 }
 
-        # 5. Deterministic FalkorDB GraphRAG evidence-grounded English meaning (no fabricated prose; optional LLM kept separate)
+        # 6. Deterministic FalkorDB GraphRAG evidence-grounded semantic English meaning
         return {
             "interpretation_status": "GRAPHRAG_EVIDENCE_GROUNDED_MEANING",
             "english_meaning": evidence_english_meaning,
             "english_translation": evidence_english_meaning,
             "historical_interpretation": historical_interpretation,
-            "contextual_explanations": contextual_explanations[:10],
+            "historical_context": historical_context_summary,
+            "shloka_interpretations": shloka_interpretations,
+            "philosophical_terminology": philosophical_terminology,
+            "alternative_interpretations": alternative_interpretations,
+            "contextual_explanations": contextual_explanations[:12],
             "translation_status": "HISTORICAL_GRAPHRAG_MEANING",
             "translation_notes": historical_interpretation,
             "provider_system_note": (
-                "Grounded strictly in FalkorDB GraphRAG historical dictionaries & passages. "
+                "Grounded strictly in FalkorDB GraphRAG historical dictionaries, Jain canonical commentaries, and primary śloka witnesses. "
                 "Optional LLM prose synthesis can be enabled by setting GRAPHRAG_LLM_MODEL."
             ),
             "language_candidates": language_candidates,

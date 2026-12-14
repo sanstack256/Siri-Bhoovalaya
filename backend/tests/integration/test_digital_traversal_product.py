@@ -22,22 +22,48 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     finally:
         db.close()
 
-    # 1. List native digital matrices (no synthetic test matrices, no PDF URLs)
+    # 1. List native digital numerical Chakra matrices (strictly separated from character views by default)
     res_list = client.get("/api/v1/traversal/matrices")
     assert res_list.status_code == 200
     items = res_list.json()["items"]
     assert len(items) >= 1
+    assert all(x["data_layer"] == "NUMERICAL_MATRIX_1_64" for x in items)
     cakra = next((x for x in items if x["matrix_type"] == "CAKRA_NUMERICAL_P2"), items[0])
     assert cakra["rows"] == 27
     assert cakra["columns"] == 27
+    assert cakra["active_version"] == 2
+    assert cakra["is_immutable_verified"] is True
     assert cakra["stats"]["total_cells"] == 729
+    assert cakra["stats"]["verified_cells"] == 729
+    assert cakra["stats"]["unresolved_cells"] == 0
 
-    # 2. Fetch all 729 addressable digital cells
+    # 1b. Verified v2 numerical Chakra MUST be immutable (PATCH returns 409 Conflict)
     res_grid = client.get(f"/api/v1/traversal/matrices/{cakra['id']}")
     assert res_grid.status_code == 200
     body_grid = res_grid.json()
     assert len(body_grid["cells"]) == 729
-    assert "pdf" not in str(body_grid["matrix"]).lower() or "CAKRA" in body_grid["matrix"]["matrix_type"]
+    assert body_grid["matrix"]["is_immutable_verified"] is True
+    first_cell_id = body_grid["cells"][0]["cell_id"]
+    r_mut = client.patch(
+        f"/api/v1/traversal/matrices/{cakra['id']}/cells",
+        json={
+            "reviewer_id": "test-reviewer",
+            "corrections": [{"cell_id": first_cell_id, "accepted_value": "99", "review_status": "CORRECTED"}],
+        },
+    )
+    assert r_mut.status_code == 409
+
+    # 1c. v1 (raw OCR) vs v2 (verified p.39) audit diff proves exact OCR corruption corrections
+    cell_grid_map = {(c["row"], c["col"]): c["value"] for c in body_grid["cells"]}
+    assert cell_grid_map[(20, 5)] == "54-1"
+    r_diff = client.get(f"/api/v1/traversal/matrices/{cakra['id']}/audit-diff")
+    assert r_diff.status_code == 200
+    diff_body = r_diff.json()
+    assert diff_body["total_cells"] == 729
+    assert diff_body["corrected_count"] >= 1
+    diff_map = {(d["row"], d["col"]): d for d in diff_body["diffs"]}
+    assert diff_map[(8, 7)]["v2_verified"] == "53"
+    assert diff_map[(11, 17)]["v2_verified"] == "43"
 
     # 3. Documented methods endpoint NEVER leaks synthetic row-major/serpentine/revisit-loop plugins
     res_methods = client.get("/api/v1/traversal/methods")
@@ -65,26 +91,47 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     assert d1["path"][27]["edge_type_from_prev"] == "INTERNAL_DOWN_ARROW"
     assert sum(1 for s in d1["path"] if s.get("is_arrow_transition")) == 26
     assert len({(s["row"], s["col"]) for s in d1["path"]}) == 729
-    # Verify real Kannada orthographic decoding matches Adhyaya 1 Verse 1 (with #13 = ಳ್, ZERO ಌ/ೡ!):
+    # Verify COMPLETE decoding of all 7 Adhyaya 1 ślokas + Title Colophon with ZERO OCR corruption!
+    assert d1["decoding_status"] == "COMPLETE"
     assert d1["composed_original_text"] is not None
-    assert d1["composed_original_text"].startswith("ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ")
+    assert d1["composed_original_text"].startswith("ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯವಯ್ಭವದಿನ್ದ")
     assert "ಜಿನಗೆರಗುವೆನು" in d1["composed_original_text"]
+    assert "ಶಕ್ತಿಗೆವರವಾದ" in d1["composed_original_text"]  # proves compound cell (20,5)='54-1' -> ರ!
+    assert "ಸಿರಿಭೂವ್ಲಯಸಿಧಾನ್ತದಮ್ನ್ಗಲ್ಪಾಹುಢ್ವು" in d1["composed_original_text"]
     assert "ಌ" not in d1["composed_original_text"]
     assert "ೡ" not in d1["composed_original_text"]
-    assert len(d1["character_trace"]) > 100
-    # Zero diagnostic placeholders ([?280], [?0], [?83], [?]) may EVER leak into original Kannada text!
+    assert len(d1["character_trace"]) > 250
+    assert len(d1["shloka_segments"]) == 8
+    # Zero diagnostic placeholders ([?280], [?0], [?83], [?]) and ZERO hard diagnostics on verified v2!
     assert "[?" not in d1["composed_original_text"]
     assert d1["unicode_validation"]["is_valid"] is True
     assert d1["unicode_validation"]["nfc_normalized"] is True
-    # Out-of-domain OCR values like 0 and 280 must be reported separately in decoding_diagnostics
-    diag_codes = {d["error_code"] for d in d1["decoding_diagnostics"]}
-    assert "OUT_OF_DOMAIN_NUMERIC" in diag_codes
-    assert any(d["raw_value"] in ("0", "280", "83") for d in d1["decoding_diagnostics"])
-    # Section D English Meaning grounded strictly in FalkorDB GraphRAG attestations (no LLM error text)
+    hard_diags = [d for d in d1["decoding_diagnostics"] if d.get("severity") != "INFO"]
+    assert hard_diags == []
+    # Section D English Meaning grounded strictly in FalkorDB GraphRAG with all 8 śloka interpretations!
     assert d1["english_meaning"] is not None
     assert "LLM_PROVIDER unset" not in d1["english_meaning"]
     assert "TRANSLATION_PROVIDER_UNAVAILABLE" not in d1["english_meaning"]
-    assert len(d1["sources_and_evidence"]) >= 2
+    assert len(d1["shloka_interpretations"]) == 8
+    assert all(s["match_type"] == "FULL_SHLOKA_WITNESS" and s["english_meaning"] for s in d1["shloka_interpretations"])
+    assert len(d1["philosophical_terminology"]) >= 4
+    assert len(d1["alternative_interpretations"]) >= 1
+    assert len(d1["sources_and_evidence"]) >= 4
+    # Verify all 10 Part 6 fields on word-level semantic analysis
+    wm0 = d1["word_meanings"][0]
+    for req_field in (
+        "original_form",
+        "normalized_form",
+        "candidate_lemma",
+        "language",
+        "grammatical_role",
+        "historical_meaning",
+        "contextual_meaning",
+        "supporting_source",
+        "confidence",
+        "alternative_interpretations",
+    ):
+        assert req_field in wm0, f"Missing Part 6 word field '{req_field}'"
 
     # 5. Repeatability, legacy CAKRA_BANDHA alias compatibility & deterministic Redis cache hit
     r1_repeat = client.post(
@@ -125,9 +172,12 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     assert r_nav.status_code == 200
     assert len(r_nav.json()["path"]) == 81
 
-    # 7. Character Cakra produces composed Kannada original text directly!
-    char_cakra = next((x for x in items if x["matrix_type"] == "CAKRA_CHARACTER_P3"), None)
+    # 7. Secondary character reference matrix remains preserved when explicitly requested
+    res_all = client.get("/api/v1/traversal/matrices?include_character_reference=true")
+    assert res_all.status_code == 200
+    char_cakra = next((x for x in res_all.json()["items"] if x["matrix_type"] == "CAKRA_CHARACTER_P3"), None)
     if char_cakra:
+        assert char_cakra["data_layer"] == "CHARACTER_REFERENCE"
         r_char = client.post(
             "/api/v1/traversal/execute",
             json={"matrix_id": char_cakra["id"], "start_row": 1, "start_col": 14, "method_id": "SHRENI_BANDHA"},

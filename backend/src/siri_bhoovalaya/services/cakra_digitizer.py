@@ -29,6 +29,7 @@ from siri_bhoovalaya.db.models import (
     Project,
 )
 from siri_bhoovalaya.decode.kannada_composer import seed_reference_1_64_mappings
+from siri_bhoovalaya.decoder.specifications.traversal_registry import get_chakra_1_numerical_p39
 from siri_bhoovalaya.services.annotation_detector import detect_visual_annotations
 from siri_bhoovalaya.services.image_pipeline import run_preprocessing_pipeline
 from siri_bhoovalaya.services.matrix_detector import (
@@ -329,4 +330,126 @@ def digitize_reference_cakras_to_db(
             }
         )
 
+    ensure_verified_chakra1_numerical_version(db)
     return results
+
+
+def ensure_verified_chakra1_numerical_version(db: Session) -> dict | None:
+    """Idempotently create immutable MatrixVersion v2 for Chakra 1 Numerical Matrix (p.39 / PDF p.2).
+
+    Preserves raw OCR MatrixVersion v1 completely intact for audit comparison (v1 vs v2) while
+    setting active_version = 2 with all 729 source-verified 1–64 numerical literals (including the
+    single source-printed compound cell (20,5) = '54-1') and marking the matrix VERIFIED / immutable.
+    """
+    matrix = (
+        db.query(Matrix)
+        .filter(Matrix.matrix_type.in_(["CAKRA_NUMERICAL_P2", "CHAKRA_NUMERICAL_P2"]))
+        .order_by(Matrix.created_at.asc())
+        .first()
+    )
+    if matrix is None:
+        return None
+
+    spec = get_chakra_1_numerical_p39()
+    expected_sha = spec["content_sha256"]
+
+    existing_v2 = (
+        db.query(MatrixVersion)
+        .filter(MatrixVersion.matrix_id == matrix.id, MatrixVersion.version_number == 2)
+        .first()
+    )
+    if existing_v2 is not None:
+        if (existing_v2.transform_json or {}).get("content_sha256") == expected_sha:
+            if matrix.active_version != 2 or matrix.status != "VERIFIED":
+                matrix.active_version = 2
+                matrix.status = "VERIFIED"
+                matrix.validation_status = "VERIFIED"
+                db.commit()
+            return {
+                "matrix_id": matrix.id,
+                "version_number": 2,
+                "matrix_version_id": existing_v2.id,
+                "status": "ALREADY_VERIFIED",
+                "total_cells": 729,
+                "content_sha256": expected_sha,
+            }
+
+    v1 = (
+        db.query(MatrixVersion)
+        .filter(MatrixVersion.matrix_id == matrix.id, MatrixVersion.version_number == 1)
+        .first()
+    )
+    v1_cell_map: dict[tuple[int, int], MatrixCell] = {}
+    if v1 is not None:
+        for c in db.query(MatrixCell).filter(MatrixCell.matrix_version_id == v1.id).all():
+            v1_cell_map[(c.row_number, c.column_number)] = c
+
+    now_utc = datetime.now(timezone.utc)
+    mv2 = MatrixVersion(
+        id=str(uuid.uuid4()),
+        matrix_id=matrix.id,
+        version_number=2,
+        transform_json={
+            "parent_version_id": v1.id if v1 else None,
+            "source_pdf_sha256": spec["source_pdf_sha256"],
+            "source_pdf_page_index": spec["source_pdf_page"],
+            "printed_page": spec["printed_page"],
+            "spec_version": spec["spec_version"],
+            "content_sha256": expected_sha,
+            "immutable": True,
+            "verification_method": "DIRECT_350DPI_VISUAL_TRANSCRIPTION_AND_P104_SHLOKA_CROSSCHECK",
+        },
+        recognition_model_version="human_verified_printed_p39_v2",
+        created_by="source_p39_verified_v2",
+        approved_at=now_utc,
+        created_at=now_utc,
+    )
+    db.add(mv2)
+    db.flush()
+
+    corrected_cells: list[dict] = []
+    for item in spec["cells"]:
+        r_num = int(item["row"])
+        c_num = int(item["col"])
+        raw_lit = str(item["raw_literal"])
+        prev_c = v1_cell_map.get((r_num, c_num))
+        prev_val = (prev_c.accepted_value if (prev_c and prev_c.accepted_value is not None) else (prev_c.raw_ocr if prev_c else None))
+        if prev_val != raw_lit:
+            corrected_cells.append({"row": r_num, "col": c_num, "v1_ocr": prev_val, "v2_verified": raw_lit})
+
+        db.add(
+            MatrixCell(
+                id=str(uuid.uuid4()),
+                matrix_version_id=mv2.id,
+                row_number=r_num,
+                column_number=c_num,
+                row_index=r_num - 1,
+                column_index=c_num - 1,
+                bbox_json=prev_c.bbox_json if prev_c else None,
+                polygon_json=prev_c.polygon_json if prev_c else None,
+                original_coords_json=prev_c.original_coords_json if prev_c else None,
+                rectified_coords_json=prev_c.rectified_coords_json if prev_c else None,
+                crop_uri=prev_c.crop_uri if prev_c else None,
+                enhanced_crop_uri=prev_c.enhanced_crop_uri if prev_c else None,
+                context_crop_uri=prev_c.context_crop_uri if prev_c else None,
+                raw_ocr=prev_c.raw_ocr if prev_c else raw_lit,
+                accepted_value=raw_lit,
+                confidence=1.0,
+                segmentation_confidence=prev_c.segmentation_confidence if prev_c else 1.0,
+                review_status="APPROVED",
+            )
+        )
+
+    matrix.active_version = 2
+    matrix.status = "VERIFIED"
+    matrix.validation_status = "VERIFIED"
+    db.commit()
+    return {
+        "matrix_id": matrix.id,
+        "version_number": 2,
+        "matrix_version_id": mv2.id,
+        "status": "CREATED_IMMUTABLE_V2",
+        "total_cells": 729,
+        "corrected_from_v1_count": len(corrected_cells),
+        "content_sha256": expected_sha,
+    }
