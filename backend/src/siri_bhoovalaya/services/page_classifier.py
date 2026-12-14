@@ -74,7 +74,7 @@ def _sample_body_ocr(upright_bgr: np.ndarray, header_bars: list[dict[str, Any]] 
     body_text = ""
     eng_digits = 0
     if crop.size > 0:
-        scale = min(1.0, 900.0 / float(max(crop.shape[:2], default=1)))
+        scale = min(1.0, 560.0 / float(max(crop.shape[:2], default=1)))
         sc = cv2.resize(
             crop,
             (max(1, int(round(crop.shape[1] * scale))), max(1, int(round(crop.shape[0] * scale)))),
@@ -83,7 +83,7 @@ def _sample_body_ocr(upright_bgr: np.ndarray, header_bars: list[dict[str, Any]] 
         rgb = cv2.cvtColor(sc, cv2.COLOR_BGR2RGB)
         try:
             body_text = pytesseract.image_to_string(
-                Image.fromarray(rgb), lang="kan+eng", config="--psm 6"
+                Image.fromarray(rgb), lang="kan+eng", config="--psm 6", timeout=6
             ).strip()
         except Exception:  # noqa: BLE001
             pass
@@ -95,6 +95,7 @@ def _sample_body_ocr(upright_bgr: np.ndarray, header_bars: list[dict[str, Any]] 
                     Image.fromarray(cv2.cvtColor(sub, cv2.COLOR_BGR2RGB)),
                     lang="eng",
                     config="--psm 6 -c tessedit_char_whitelist=0123456789, ",
+                    timeout=5,
                 )
                 eng_digits = sum(1 for ch in eng_txt if ch.isdigit())
         except Exception:  # noqa: BLE001
@@ -113,6 +114,7 @@ def _sample_body_ocr(upright_bgr: np.ndarray, header_bars: list[dict[str, Any]] 
                     Image.fromarray(cv2.cvtColor(up, cv2.COLOR_BGR2RGB)),
                     lang="kan+eng",
                     config="--psm 7",
+                    timeout=4,
                 ).strip()
                 if ht:
                     header_bar_text = f"{header_bar_text} {ht}".strip()

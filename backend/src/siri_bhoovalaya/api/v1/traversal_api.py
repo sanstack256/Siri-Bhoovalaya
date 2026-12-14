@@ -33,6 +33,7 @@ from siri_bhoovalaya.decode.kannada_composer import (
     validate_kannada_unicode,
 )
 from siri_bhoovalaya.decode.orchestrator import _compute_matrix_version_content_hash
+from siri_bhoovalaya.decode.path_colors import assign_path_colors, get_source_color_catalogue
 from siri_bhoovalaya.decode.specification import (
     RULE_ESTABLISHED,
     SPEC_VERSION,
@@ -352,7 +353,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "submatrix_key_id": body.submatrix_key_id,
             **(body.params or {}),
         },
-        policy_version="digital-traversal-v4",
+        policy_version="digital-traversal-v5",
     )
     cached = cache.get_decode_memory(cache_key)
     if cached is not None:
@@ -576,6 +577,14 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 }
             )
 
+        # Assign source-accurate colour-coded path metadata (strictly visual; never alters coordinates or values)
+        path_steps, path_groups, boundary_markers = assign_path_colors(
+            path_steps=path_steps,
+            method_id=method_id,
+            rows=m.rows,
+            cols=m.columns,
+        )
+
         # NEVER inject diagnostic placeholders ([?280], [?0], [?]) into original-language Kannada text.
         # Pass `None` as a clean segment boundary so invalid tokens never corrupt Kannada composition.
         compose_tokens: list[str | None] = [step.get("decoded_character") or None for step in path_steps]
@@ -664,6 +673,8 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "decoding_status": decoding_status,
             "status_label": status_label,
             "path": path_steps,
+            "path_groups": path_groups,
+            "boundary_color_markers": boundary_markers,
             "extracted_sequence": extracted_seq,
             "phonetic_sequence": phonetic_seq,
             "decoded_characters": decoded_chars,
@@ -780,3 +791,9 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
         payload=payload,
     )
     return payload
+
+
+@router.get("/source-colors")
+def api_get_source_colors():
+    """Return digitized source colour observations and boundary markers from the reference PDF."""
+    return get_source_color_catalogue()

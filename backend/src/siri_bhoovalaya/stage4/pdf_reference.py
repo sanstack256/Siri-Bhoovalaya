@@ -11,6 +11,7 @@ Non-negotiable principles:
 - Keep observed facts, documented rules, inferred rules, and unresolved questions strictly separate.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
 import os
@@ -276,35 +277,97 @@ def ingest_reference_pdf(
     zoom = render_dpi / 72.0
     mat = fitz.Matrix(zoom, zoom)
 
-    for idx in range(1, pages_to_process + 1):
-        existing_rp = (
-            db.query(ReferenceDocumentPage)
-            .filter(
-                ReferenceDocumentPage.reference_document_id == ref_doc.id,
-                ReferenceDocumentPage.pdf_page_index == idx,
-            )
-            .first()
-        )
-        if existing_rp is not None:
-            continue
+    existing_page_indices = {
+        row[0]
+        for row in db.query(ReferenceDocumentPage.pdf_page_index)
+        .filter(ReferenceDocumentPage.reference_document_id == ref_doc.id)
+        .all()
+    }
+    pending_indices = [idx for idx in range(1, pages_to_process + 1) if idx not in existing_page_indices]
 
-        page_obj = pdf_doc[idx - 1]
-        pix = page_obj.get_pixmap(matrix=mat, alpha=False)
-        rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
-        bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-
-        # Save original rendered PNG & thumbnail
-        orig_img_key = f"reference/{ref_doc.id}/pages/p{idx:03d}_original.png"
-        thumb_key = f"reference/{ref_doc.id}/pages/p{idx:03d}_thumb.jpg"
-        orig_img_stored = storage.put_bytes(
-            settings.minio_bucket_derived, orig_img_key, _encode_png(bgr), content_type="image/png"
+    def _process_rendered_page(args: tuple[int, np.ndarray, int, int]) -> dict:
+        p_idx, p_bgr, p_w, p_h = args
+        orig_img_key = f"reference/{ref_doc.id}/pages/p{p_idx:03d}_original.png"
+        thumb_key = f"reference/{ref_doc.id}/pages/p{p_idx:03d}_thumb.jpg"
+        p_orig_stored = storage.put_bytes(
+            settings.minio_bucket_derived, orig_img_key, _encode_png(p_bgr), content_type="image/png"
         )
-        thumb_stored = storage.put_bytes(
-            settings.minio_bucket_derived, thumb_key, _encode_jpeg_thumb(bgr), content_type="image/jpeg"
+        p_thumb_stored = storage.put_bytes(
+            settings.minio_bucket_derived, thumb_key, _encode_jpeg_thumb(p_bgr), content_type="image/jpeg"
         )
+        p_analysis = _analyze_page_via_authoritative_stage1(p_bgr, p_orig_stored.uri)
+        p_upright = p_analysis["upright"]
+        p_visual = p_analysis["visual"]
+        p_proc_stored = storage.put_bytes(
+            settings.minio_bucket_derived,
+            f"reference/{ref_doc.id}/pages/p{p_idx:03d}_processed.png",
+            _encode_png(p_upright),
+            content_type="image/png",
+        )
+        p_color_stored = storage.put_bytes(
+            settings.minio_bucket_derived,
+            f"reference/{ref_doc.id}/pages/p{p_idx:03d}_color_analysis.png",
+            _encode_png(p_analysis["prep"]["color_analysis_bgr"]),
+            content_type="image/png",
+        )
+        p_enh_stored = storage.put_bytes(
+            settings.minio_bucket_derived,
+            f"reference/{ref_doc.id}/pages/p{p_idx:03d}_enhanced.png",
+            _encode_png(p_analysis["prep"]["enhanced_bgr"]),
+            content_type="image/png",
+        )
+        p_gray_stored = storage.put_bytes(
+            settings.minio_bucket_derived,
+            f"reference/{ref_doc.id}/pages/p{p_idx:03d}_grayscale.png",
+            _encode_png(p_analysis["prep"]["grayscale"]),
+            content_type="image/png",
+        )
+        p_overlay_stored = storage.put_bytes(
+            settings.minio_bucket_derived,
+            f"reference/{ref_doc.id}/pages/p{p_idx:03d}_overlay.png",
+            _encode_png(p_visual["overlay_bgr"]),
+            content_type="image/png",
+        )
+        return {
+            "idx": p_idx,
+            "pix_w": p_w,
+            "pix_h": p_h,
+            "orig_img_stored": p_orig_stored,
+            "thumb_stored": p_thumb_stored,
+            "proc_stored": p_proc_stored,
+            "color_stored": p_color_stored,
+            "enh_stored": p_enh_stored,
+            "gray_stored": p_gray_stored,
+            "overlay_stored": p_overlay_stored,
+            "analysis": p_analysis,
+        }
 
-        # Delegate completely to authoritative Stage 1 spatial perception pipeline!
-        analysis = _analyze_page_via_authoritative_stage1(bgr, orig_img_stored.uri)
+    def _iter_processed_pages():
+        batch_size = 8
+        max_workers = max(1, min(4, os.cpu_count() or 2))
+        for b_start in range(0, len(pending_indices), batch_size):
+            b_idxs = pending_indices[b_start : b_start + batch_size]
+            rendered_batch: list[tuple[int, np.ndarray, int, int]] = []
+            for p_idx in b_idxs:
+                page_obj = pdf_doc[p_idx - 1]
+                pix = page_obj.get_pixmap(matrix=mat, alpha=False)
+                rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
+                bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+                rendered_batch.append((p_idx, bgr, int(pix.width), int(pix.height)))
+            with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                for res_item in pool.map(_process_rendered_page, rendered_batch):
+                    yield res_item
+
+    for item in _iter_processed_pages():
+        idx = item["idx"]
+        orig_img_stored = item["orig_img_stored"]
+        thumb_stored = item["thumb_stored"]
+        proc_stored = item["proc_stored"]
+        color_stored = item["color_stored"]
+        enh_stored = item["enh_stored"]
+        gray_stored = item["gray_stored"]
+        overlay_stored = item["overlay_stored"]
+        analysis = item["analysis"]
         upright = analysis["upright"]
         rot_cw = analysis["rot_cw"]
         transforms_list = analysis["transforms"]
@@ -316,39 +379,6 @@ def ingest_reference_pdf(
         page_class = analysis["page_class"]
         layout_class = analysis["layout_class"]
         class_evidence = analysis["class_evidence"]
-
-        proc_key = f"reference/{ref_doc.id}/pages/p{idx:03d}_processed.png"
-        proc_stored = storage.put_bytes(
-            settings.minio_bucket_derived, proc_key, _encode_png(upright), content_type="image/png"
-        )
-        color_key = f"reference/{ref_doc.id}/pages/p{idx:03d}_color_analysis.png"
-        color_stored = storage.put_bytes(
-            settings.minio_bucket_derived,
-            color_key,
-            _encode_png(analysis["prep"]["color_analysis_bgr"]),
-            content_type="image/png",
-        )
-        enh_key = f"reference/{ref_doc.id}/pages/p{idx:03d}_enhanced.png"
-        enh_stored = storage.put_bytes(
-            settings.minio_bucket_derived,
-            enh_key,
-            _encode_png(analysis["prep"]["enhanced_bgr"]),
-            content_type="image/png",
-        )
-        gray_key = f"reference/{ref_doc.id}/pages/p{idx:03d}_grayscale.png"
-        gray_stored = storage.put_bytes(
-            settings.minio_bucket_derived,
-            gray_key,
-            _encode_png(analysis["prep"]["grayscale"]),
-            content_type="image/png",
-        )
-        overlay_key = f"reference/{ref_doc.id}/pages/p{idx:03d}_overlay.png"
-        overlay_stored = storage.put_bytes(
-            settings.minio_bucket_derived,
-            overlay_key,
-            _encode_png(visual["overlay_bgr"]),
-            content_type="image/png",
-        )
 
         # Linked Stage 1 Page row for full interoperability with Stages 1–5
         s1_page = (
@@ -373,8 +403,8 @@ def ingest_reference_pdf(
                     "grayscale": gray_stored.uri,
                     "overlay": overlay_stored.uri,
                 },
-                width=int(pix.width),
-                height=int(pix.height),
+                width=item["pix_w"],
+                height=item["pix_h"],
                 render_dpi=render_dpi,
                 page_category=page_class,
                 quality_json=quality,

@@ -360,6 +360,8 @@ export default function DigitalTraversalHomePage() {
           cells={cells}
           selectedCoord={selectedCell ? { row: selectedCell.row, col: selectedCell.col } : null}
           path={result?.path || []}
+          pathGroups={result?.path_groups || []}
+          boundaryMarkers={result?.boundary_color_markers || []}
           activeStepIndex={activeStepIdx}
           onSelectCell={(cell) => executeFromCell(cell, selectedMethodId, selectedDirection)}
         />
@@ -503,11 +505,10 @@ export default function DigitalTraversalHomePage() {
                 </div>
                 {result.unicode_validation && (
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono-tech ${
-                      result.unicode_validation.is_valid
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono-tech ${result.unicode_validation.is_valid
                         ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                         : "bg-red-50 text-red-800 border border-red-200"
-                    }`}
+                      }`}
                   >
                     {result.unicode_validation.is_valid ? "Unicode NFC OK" : "Unicode Warning"}
                   </span>
@@ -736,9 +737,8 @@ export default function DigitalTraversalHomePage() {
                           setPlaying(false);
                           setActiveStepIdx(idx);
                         }}
-                        className={`cursor-pointer hover:bg-[var(--brand-surface-light)] ${
-                          idx === activeStepIdx ? "bg-[var(--brand-surface-light)] font-semibold" : ""
-                        }`}
+                        className={`cursor-pointer hover:bg-[var(--brand-surface-light)] ${idx === activeStepIdx ? "bg-[var(--brand-surface-light)] font-semibold" : ""
+                          }`}
                       >
                         <td className="py-1.5 px-3 whitespace-nowrap">#{st.step}</td>
                         <td className="py-1.5 px-3 whitespace-nowrap">R{st.row}, C{st.col}</td>

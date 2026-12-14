@@ -2,7 +2,12 @@
 
 import React, { useMemo, useState } from "react";
 import { ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
-import type { DigitalCell, TraversalStep } from "@/lib/traversalApi";
+import type {
+  BoundaryColorMarker,
+  DigitalCell,
+  PathGroupLegendItem,
+  TraversalStep,
+} from "@/lib/traversalApi";
 
 interface DigitalMatrixGridProps {
   rows: number;
@@ -10,9 +15,13 @@ interface DigitalMatrixGridProps {
   cells: DigitalCell[];
   selectedCoord: { row: number; col: number } | null;
   path: TraversalStep[];
-  activeStepIndex: number; // 0-based index into path
+  pathGroups?: PathGroupLegendItem[];
+  boundaryMarkers?: BoundaryColorMarker[];
+  activeStepIndex: number;
   onSelectCell: (cell: DigitalCell) => void;
 }
+
+const GAP_PX = 2;
 
 export function DigitalMatrixGrid({
   rows,
@@ -20,12 +29,17 @@ export function DigitalMatrixGrid({
   cells,
   selectedCoord,
   path,
+  pathGroups = [],
+  boundaryMarkers = [],
   activeStepIndex,
   onSelectCell,
 }: DigitalMatrixGridProps) {
-  const [zoom, setZoom] = useState<number>(100);
+  const [zoom, setZoom] = useState<number>(1.0);
+  const [focusedPathId, setFocusedPathId] = useState<string | null>(null);
+  const [showLines, setShowLines] = useState<boolean>(true);
+  const [showBoundaryColors, setShowBoundaryColors] = useState<boolean>(true);
 
-  const cellLookup = useMemo(() => {
+  const cellMap = useMemo(() => {
     const map = new Map<string, DigitalCell>();
     for (const c of cells) {
       map.set(`${c.row}:${c.col}`, c);
@@ -33,142 +47,370 @@ export function DigitalMatrixGrid({
     return map;
   }, [cells]);
 
-  // Map coordinate -> step numbers up to activeStepIndex
-  const stepState = useMemo(() => {
-    const visited = new Map<string, number>();
-    let currentKey: string | null = null;
-    let startKey: string | null = null;
-
-    if (path.length > 0) {
-      startKey = `${path[0].row}:${path[0].col}`;
-      const limit = Math.min(activeStepIndex, path.length - 1);
-      for (let i = 0; i <= limit; i++) {
-        const st = path[i];
-        const k = `${st.row}:${st.col}`;
-        visited.set(k, st.step);
-        if (i === limit) currentKey = k;
-      }
+  const boundaryMap = useMemo(() => {
+    const map = new Map<string, BoundaryColorMarker>();
+    for (const bm of boundaryMarkers) {
+      map.set(`${bm.row}:${bm.col}`, bm);
     }
-    return { visited, currentKey, startKey };
-  }, [path, activeStepIndex]);
+    return map;
+  }, [boundaryMarkers]);
 
-  // 28px at 100% fits all 27 columns cleanly centered on laptop/desktop screens (~838px wide)
-  const cellPx = Math.round((28 * zoom) / 100);
-  const headerPx = Math.max(22, Math.round(cellPx * 0.85));
-  const fontPx = Math.max(8, Math.round((10 * zoom) / 100));
+  // Visible traversed steps up to activeStepIndex (respecting optional single-path filter)
+  const visibleSteps = useMemo(() => {
+    const upto = path.slice(0, Math.max(0, activeStepIndex + 1));
+    if (!focusedPathId) return upto;
+    return upto.filter((st) => st.path_id === focusedPathId);
+  }, [path, activeStepIndex, focusedPathId]);
+
+  // Map coord -> list of visible TraversalSteps (preserves revisits & multi-path cells)
+  const coordStepsMap = useMemo(() => {
+    const map = new Map<string, TraversalStep[]>();
+    for (const st of visibleSteps) {
+      const k = `${st.row}:${st.col}`;
+      const arr = map.get(k);
+      if (arr) arr.push(st);
+      else map.set(k, [st]);
+    }
+    return map;
+  }, [visibleSteps]);
+
+  const activeStep = path[activeStepIndex] ?? null;
+  const startStep = visibleSteps[0] ?? path[0] ?? null;
+  const endStep =
+    visibleSteps.length > 1 && activeStepIndex >= path.length - 1
+      ? visibleSteps[visibleSteps.length - 1]
+      : null;
+
+  const prevStep = activeStepIndex > 0 ? path[activeStepIndex - 1] : null;
+  const nextStep = activeStepIndex >= 0 && activeStepIndex + 1 < path.length ? path[activeStepIndex + 1] : null;
+
+  // Base 28px cell at 100% zoom so 27 columns + header fit cleanly centered (~838px)
+  const cellPx = Math.round(28 * zoom);
+  const headerPx = Math.round(26 * zoom);
+  const fontSize = Math.max(9, Math.round(11 * zoom));
+  const stepFontSize = Math.max(7, Math.round(8 * zoom));
+
+  const stride = cellPx + GAP_PX;
+  const svgWidth = columns * cellPx + Math.max(0, columns - 1) * GAP_PX;
+  const svgHeight = rows * cellPx + Math.max(0, rows - 1) * GAP_PX;
+
+  const centerOf = (r: number, c: number) => ({
+    x: (c - 1) * stride + cellPx / 2,
+    y: (r - 1) * stride + cellPx / 2,
+  });
+
+  // Build ordered SVG connecting line segments (strictly following backend traversal order)
+  const svgSegments = useMemo(() => {
+    if (!showLines || visibleSteps.length < 2) return [];
+    const segs: Array<{
+      key: string;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      mx: number;
+      my: number;
+      angleDeg: number;
+      color: string;
+      isCurrentEdge: boolean;
+    }> = [];
+
+    for (let i = 1; i < visibleSteps.length; i++) {
+      const prev = visibleSteps[i - 1];
+      const curr = visibleSteps[i];
+      // Do not connect across different paths or across toroidal wrap jumps
+      if (prev.path_id && curr.path_id && prev.path_id !== curr.path_id) continue;
+      if (curr.is_wrap_jump) continue;
+      if (Math.abs(curr.row - prev.row) > 1 || Math.abs(curr.col - prev.col) > 1) continue;
+
+      const p1 = centerOf(prev.row, prev.col);
+      const p2 = centerOf(curr.row, curr.col);
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      segs.push({
+        key: `${prev.step}-${curr.step}`,
+        x1: p1.x,
+        y1: p1.y,
+        x2: p2.x,
+        y2: p2.y,
+        mx: (p1.x + p2.x) / 2,
+        my: (p1.y + p2.y) / 2,
+        angleDeg,
+        color: curr.path_color_hex || "#C0392B",
+        isCurrentEdge: activeStep !== null && curr.step === activeStep.step,
+      });
+    }
+    return segs;
+  }, [showLines, visibleSteps, cellPx, activeStep]);
 
   return (
     <div className="w-full min-w-0 rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] overflow-hidden">
-      {/* Compact Grid Toolbar */}
-      <div className="px-4 py-2.5 border-b border-[var(--border-neutral)] bg-[var(--bg-surface-secondary)] flex flex-wrap items-center justify-between gap-2 text-[12px]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-          <span className="font-mono-tech font-semibold text-[var(--text-primary)] whitespace-nowrap">
-            {rows} × {columns} Digital Matrix ({rows * columns} cells)
+      {/* Header & Zoom / Overlay Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--border-neutral)] bg-[var(--bg-surface-secondary)]">
+        <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--text-secondary)]">
+          <span className="font-semibold text-[var(--text-primary)]">
+            Digital Cakra Matrix ({rows} × {columns} · {rows * columns} cells)
           </span>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
-            <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block shrink-0" /> Start
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[var(--accent-primary)] inline-block shrink-0" /> Current
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[var(--brand-surface-light)] border border-[var(--brand-primary)] inline-block shrink-0" /> Traversed
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
-            <span className="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0" /> Unverified OCR
-          </span>
+          <label className="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showLines}
+              onChange={(e) => setShowLines(e.target.checked)}
+              className="accent-[var(--brand-primary)]"
+            />
+            <span>Path lines & arrows</span>
+          </label>
+          <label className="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showBoundaryColors}
+              onChange={(e) => setShowBoundaryColors(e.target.checked)}
+              className="accent-[var(--brand-primary)]"
+            />
+            <span>Source boundary colours</span>
+          </label>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(70, z - 15))}
-            aria-label="Zoom out"
-            className="h-7 w-7 rounded border border-[var(--border-neutral)] bg-[var(--bg-surface)] flex items-center justify-center hover:bg-[var(--bg-surface-secondary)]"
+            onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))}
+            className="h-7 px-2 rounded border border-[var(--border-neutral)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-secondary)] text-[12px] inline-flex items-center gap-1"
+            title="Zoom out"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
-          <span className="w-11 text-center font-mono-tech text-[11px]">{zoom}%</span>
+          <span className="font-mono-tech text-[11px] w-11 text-center">{Math.round(zoom * 100)}%</span>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(175, z + 15))}
-            aria-label="Zoom in"
-            className="h-7 w-7 rounded border border-[var(--border-neutral)] bg-[var(--bg-surface)] flex items-center justify-center hover:bg-[var(--bg-surface-secondary)]"
+            onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2)))}
+            className="h-7 px-2 rounded border border-[var(--border-neutral)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-secondary)] text-[12px] inline-flex items-center gap-1"
+            title="Zoom in"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onClick={() => setZoom(100)}
-            aria-label="Reset zoom"
-            className="h-7 w-7 rounded border border-[var(--border-neutral)] bg-[var(--bg-surface)] flex items-center justify-center hover:bg-[var(--bg-surface-secondary)]"
+            onClick={() => setZoom(1.0)}
+            className="h-7 px-2 rounded border border-[var(--border-neutral)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-secondary)] text-[12px]"
+            title="Reset zoom"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Centered, Scrollable / Pannable Native Digital Grid */}
-      <div className="w-full overflow-auto max-h-[70vh] p-4 bg-[var(--bg-page)]">
+      {/* Multi-Path Colour Legend & Independent Path Inspection */}
+      {pathGroups.length > 0 && (
+        <div className="px-4 py-2 border-b border-[var(--border-neutral)] bg-[var(--bg-surface)] flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="font-semibold text-[var(--text-secondary)] mr-1">
+            Colour-Coded Paths ({pathGroups.length}):
+          </span>
+          <button
+            type="button"
+            onClick={() => setFocusedPathId(null)}
+            className={`px-2 py-0.5 rounded border text-[11px] font-medium transition-colors ${
+              focusedPathId === null
+                ? "bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]"
+                : "bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] border-[var(--border-neutral)] hover:border-[var(--brand-primary)]"
+            }`}
+          >
+            All Paths
+          </button>
+          <div className="flex flex-wrap items-center gap-1.5 max-h-[68px] overflow-y-auto">
+            {pathGroups.map((pg) => {
+              const isFocused = focusedPathId === pg.path_id;
+              return (
+                <button
+                  key={pg.path_id}
+                  type="button"
+                  onClick={() => setFocusedPathId(isFocused ? null : pg.path_id)}
+                  title={`${pg.label} (${pg.color_name}, source hex ${pg.source_measured_hex}) · Steps #${pg.step_start}–#${pg.step_end} · (${pg.start_coord.row},${pg.start_coord.col}) → (${pg.end_coord.row},${pg.end_coord.col})`}
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-mono-tech transition-all ${
+                    isFocused
+                      ? "ring-2 ring-offset-1 font-semibold shadow-sm"
+                      : "opacity-90 hover:opacity-100"
+                  }`}
+                  style={{
+                    backgroundColor: isFocused ? pg.color_hex : pg.fill_hex,
+                    borderColor: pg.color_hex,
+                    color: isFocused ? "#FFFFFF" : "#1F2937",
+                  }}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/60"
+                    style={{ backgroundColor: pg.color_hex }}
+                  />
+                  <span>{pg.label}</span>
+                  <span className="opacity-75">
+                    (#{pg.step_start}–{pg.step_end})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Centered Scrollable Native Digital Grid + SVG Path Overlay */}
+      <div className="w-full overflow-auto p-4 max-h-[76vh]">
         <div className="w-fit mx-auto">
           <div
-            className="grid gap-[2px] select-none"
+            className="grid select-none"
             style={{
-              gridTemplateColumns: `${headerPx}px repeat(${columns}, ${cellPx}px)`,
+              gridTemplateColumns: `${headerPx}px ${svgWidth}px`,
+              gridTemplateRows: `${headerPx}px ${svgHeight}px`,
+              gap: `${GAP_PX}px`,
             }}
           >
-            {/* Corner */}
+            {/* Top-left corner cell (Yellow source coordinate frame) */}
             <div
-              style={{ height: headerPx, width: headerPx }}
-              className="sticky top-0 left-0 z-20 bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] rounded-[3px] flex items-center justify-center font-mono-tech text-[9px] text-[var(--text-secondary)]"
+              className="flex items-center justify-center font-mono-tech text-[10px] font-semibold rounded-[3px] border"
+              style={{
+                backgroundColor: "#FEF9E7",
+                borderColor: "#D4AC0D",
+                color: "#7D6608",
+              }}
             >
               R\C
             </div>
 
-            {/* Column Headers 1..columns */}
-            {Array.from({ length: columns }, (_, cIdx) => (
+            {/* Column headers 1..columns (Source Yellow Boundary Band #BAA80D) */}
+            <div
+              className="grid"
+              style={{
+                gridTemplateColumns: `repeat(${columns}, ${cellPx}px)`,
+                gap: `${GAP_PX}px`,
+              }}
+            >
+              {Array.from({ length: columns }, (_, i) => i + 1).map((c) => (
+                <div
+                  key={`col-${c}`}
+                  className="flex items-center justify-center font-mono-tech font-semibold rounded-[3px] border"
+                  style={{
+                    fontSize: Math.max(9, fontSize - 1),
+                    backgroundColor: "#FEF9E7",
+                    borderColor: "#D4AC0D",
+                    color: "#7D6608",
+                  }}
+                >
+                  {c}
+                </div>
+              ))}
+            </div>
+
+            {/* Row headers 1..rows (Source Yellow Boundary Band #BAA80D) */}
+            <div
+              className="grid"
+              style={{
+                gridTemplateRows: `repeat(${rows}, ${cellPx}px)`,
+                gap: `${GAP_PX}px`,
+              }}
+            >
+              {Array.from({ length: rows }, (_, i) => i + 1).map((r) => (
+                <div
+                  key={`row-${r}`}
+                  className="flex items-center justify-center font-mono-tech font-semibold rounded-[3px] border"
+                  style={{
+                    fontSize: Math.max(9, fontSize - 1),
+                    backgroundColor: "#FEF9E7",
+                    borderColor: "#D4AC0D",
+                    color: "#7D6608",
+                  }}
+                >
+                  {r}
+                </div>
+              ))}
+            </div>
+
+            {/* Inner 27x27 Cell Grid + Precision SVG Traversal Line Overlay */}
+            <div
+              className="relative"
+              style={{ width: `${svgWidth}px`, height: `${svgHeight}px` }}
+            >
+              {/* Native Digital Cells */}
               <div
-                key={`col-${cIdx + 1}`}
-                style={{ height: headerPx, width: cellPx }}
-                className="sticky top-0 z-10 bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] rounded-[3px] flex items-center justify-center font-mono-tech text-[9px] font-semibold text-[var(--text-secondary)]"
+                className="grid"
+                style={{
+                  gridTemplateColumns: `repeat(${columns}, ${cellPx}px)`,
+                  gridTemplateRows: `repeat(${rows}, ${cellPx}px)`,
+                  gap: `${GAP_PX}px`,
+                }}
               >
-                {cIdx + 1}
-              </div>
-            ))}
-
-            {/* Matrix Rows 1..rows */}
-            {Array.from({ length: rows }, (_, rIdx) => {
-              const r = rIdx + 1;
-              return (
-                <React.Fragment key={`row-${r}`}>
-                  {/* Row Header */}
-                  <div
-                    style={{ height: cellPx, width: headerPx }}
-                    className="sticky left-0 z-10 bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] rounded-[3px] flex items-center justify-center font-mono-tech text-[9px] font-semibold text-[var(--text-secondary)]"
-                  >
-                    {r}
-                  </div>
-
-                  {Array.from({ length: columns }, (_, cIdx) => {
-                    const c = cIdx + 1;
+                {Array.from({ length: rows }, (_, ri) => ri + 1).map((r) =>
+                  Array.from({ length: columns }, (_, ci) => ci + 1).map((c) => {
                     const key = `${r}:${c}`;
-                    const cell = cellLookup.get(key);
+                    const cell = cellMap.get(key);
+                    const cellSteps = coordStepsMap.get(key) || [];
+                    const primaryStep = cellSteps.length > 0 ? cellSteps[cellSteps.length - 1] : null;
+                    const isStart = startStep?.row === r && startStep?.col === c;
+                    const isEnd = endStep?.row === r && endStep?.col === c;
+                    const isCurrent = activeStep?.row === r && activeStep?.col === c;
                     const isSelected = selectedCoord?.row === r && selectedCoord?.col === c;
-                    const isStart = stepState.startKey === key;
-                    const isCurrent = stepState.currentKey === key;
-                    const stepNo = stepState.visited.get(key);
+                    const isPrev = prevStep?.row === r && prevStep?.col === c;
+                    const isNext = nextStep?.row === r && nextStep?.col === c;
+                    const isTraversed = primaryStep !== null;
+                    const isMultiVisit = cellSteps.length > 1;
+                    const bMarker = showBoundaryColors ? boundaryMap.get(key) : undefined;
 
-                    let cellClasses =
-                      "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-neutral)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-surface-light)]";
-                    if (isCurrent && !isStart) {
-                      cellClasses =
-                        "bg-[var(--accent-primary)] text-white border-[var(--accent-hover)] ring-2 ring-[var(--accent-border)] font-bold z-[5]";
-                    } else if (isStart || isSelected) {
-                      cellClasses =
-                        "bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-300 font-bold z-[6]";
-                    } else if (stepNo !== undefined) {
-                      cellClasses =
-                        "bg-[var(--brand-surface-light)] text-[var(--brand-text-deep)] border-[var(--brand-primary)] font-semibold";
+                    let bg = "#FFFFFF";
+                    let border = "#E5E3DC";
+                    let textColor = "#252735";
+                    let boxShadow: string | undefined;
+
+                    if (bMarker && !isTraversed) {
+                      bg = bMarker.fill_hex;
+                      border = bMarker.display_hex;
+                    }
+
+                    if (isTraversed && primaryStep) {
+                      bg = primaryStep.path_fill_hex || "#EBF5FB";
+                      border = primaryStep.path_color_hex || "#2471A3";
+                      textColor = "#111827";
+                    }
+
+                    if (isStart && primaryStep) {
+                      bg = primaryStep.path_color_hex || "#C0392B";
+                      border = primaryStep.path_color_hex || "#C0392B";
+                      textColor = "#FFFFFF";
+                    }
+
+                    if (isEnd && primaryStep) {
+                      bg = "#1F2937";
+                      border = primaryStep.path_color_hex || "#C0392B";
+                      textColor = "#FFFFFF";
+                    }
+
+                    if (isCurrent) {
+                      bg = primaryStep?.path_color_hex || "#B96835";
+                      border = "#111827";
+                      textColor = "#FFFFFF";
+                      boxShadow = "0 0 0 2px #111827";
+                    } else if (isSelected && !isTraversed) {
+                      bg = "#1E8449";
+                      border = "#145A32";
+                      textColor = "#FFFFFF";
+                    } else if (isNext) {
+                      border = primaryStep?.path_color_hex || "#B96835";
+                      boxShadow = "0 0 0 1px #B96835";
+                    } else if (isPrev && !isStart) {
+                      boxShadow = `0 0 0 1px ${primaryStep?.path_color_hex || "#454A80"}`;
+                    }
+
+                    const displayVal = cell?.value ?? "·";
+                    const stepNumbersLabel = cellSteps.map((s) => `#${s.step}`).join(", ");
+                    const titleParts = [
+                      `Row ${r}, Col ${c}`,
+                      `Value: ${cell?.value ?? "UNRESOLVED"}`,
+                      `Status: ${cell?.review_status ?? "MISSING"}`,
+                    ];
+                    if (bMarker) {
+                      titleParts.push(`Source Boundary Marker: ${bMarker.color_name} (${bMarker.label}, PDF p.${bMarker.source_pdf_page})`);
+                    }
+                    if (primaryStep) {
+                      titleParts.push(`Path: ${primaryStep.path_label} (${primaryStep.color_name}, source hex ${primaryStep.source_measured_hex})`);
+                      titleParts.push(`Step(s): ${stepNumbersLabel}`);
                     }
 
                     return (
@@ -177,38 +419,97 @@ export function DigitalMatrixGrid({
                         type="button"
                         disabled={!cell}
                         onClick={() => cell && onSelectCell(cell)}
-                        style={{ height: cellPx, width: cellPx, fontSize: `${fontPx}px` }}
-                        title={
-                          cell
-                            ? `Row ${r}, Col ${c} · Value: ${cell.value ?? "empty"} · Status: ${cell.review_status}`
-                            : `Row ${r}, Col ${c}`
-                        }
-                        className={`relative overflow-hidden rounded-[3px] border flex items-center justify-center font-mono-tech transition-colors leading-none p-0.5 ${cellClasses}`}
+                        title={titleParts.join(" · ")}
+                        className="relative flex items-center justify-center rounded-[3px] border font-mono-tech transition-colors cursor-pointer overflow-hidden px-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+                        style={{
+                          width: `${cellPx}px`,
+                          height: `${cellPx}px`,
+                          fontSize: `${fontSize}px`,
+                          backgroundColor: bg,
+                          borderColor: border,
+                          color: textColor,
+                          boxShadow,
+                          zIndex: isCurrent ? 25 : isStart || isEnd ? 15 : 5,
+                        }}
                       >
-                        <span className="block w-full truncate text-center leading-none">
-                          {cell?.value || "·"}
+                        <span className="block w-full truncate text-center leading-none font-semibold">
+                          {displayVal}
                         </span>
 
-                        {/* Step sequence badge kept cleanly inside cell */}
-                        {stepNo !== undefined && (
-                          <span className="absolute top-0 right-0 px-[2px] rounded-bl bg-black/75 text-white text-[7px] leading-[9px] font-mono-tech pointer-events-none">
-                            {stepNo}
+                        {/* Step number badge (or S/E marker) inside cell top-right */}
+                        {primaryStep && (
+                          <span
+                            className="absolute top-0 right-0 leading-none px-[2px] rounded-bl-[2px] font-bold pointer-events-none"
+                            style={{
+                              fontSize: `${stepFontSize}px`,
+                              backgroundColor: isCurrent || isStart || isEnd ? "rgba(0,0,0,0.45)" : primaryStep.path_color_hex || "#454A80",
+                              color: "#FFFFFF",
+                            }}
+                          >
+                            {isStart ? "S" : isEnd ? "E" : primaryStep.step}
                           </span>
                         )}
 
-                        {/* Unverified OCR indicator dot */}
-                        {cell && cell.is_unresolved && !isStart && !isCurrent && !isSelected && (
+                        {/* Multi-path / revisit indicator dot in bottom-left */}
+                        {isMultiVisit && (
                           <span
-                            className="absolute bottom-[1px] right-[1px] w-1.5 h-1.5 rounded-full bg-amber-400 pointer-events-none"
-                            aria-hidden="true"
+                            className="absolute bottom-[1px] left-[1px] w-1.5 h-1.5 rounded-full border border-white pointer-events-none"
+                            style={{ backgroundColor: cellSteps[0].path_color_hex || "#111827" }}
                           />
+                        )}
+
+                        {/* Source boundary marker tag when not traversed */}
+                        {bMarker && !isTraversed && (
+                          <span
+                            className="absolute bottom-0 right-0 leading-none px-[2px] rounded-tl-[2px] font-bold pointer-events-none"
+                            style={{
+                              fontSize: `${Math.max(6, stepFontSize - 1)}px`,
+                              backgroundColor: bMarker.display_hex,
+                              color: "#FFFFFF",
+                            }}
+                          >
+                            {bMarker.label}
+                          </span>
                         )}
                       </button>
                     );
-                  })}
-                </React.Fragment>
-              );
-            })}
+                  })
+                )}
+              </div>
+
+              {/* Precision SVG Connecting Lines + Directional Arrowheads (strictly in traversal order) */}
+              {showLines && svgSegments.length > 0 && (
+                <svg
+                  className="absolute inset-0 pointer-events-none"
+                  width={svgWidth}
+                  height={svgHeight}
+                  viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                  style={{ zIndex: 18 }}
+                >
+                  {svgSegments.map((seg) => (
+                    <g key={seg.key}>
+                      <line
+                        x1={seg.x1}
+                        y1={seg.y1}
+                        x2={seg.x2}
+                        y2={seg.y2}
+                        stroke={seg.color}
+                        strokeWidth={seg.isCurrentEdge ? 3.0 : 1.9}
+                        strokeOpacity={seg.isCurrentEdge ? 0.95 : 0.72}
+                        strokeLinecap="round"
+                      />
+                      {/* Directional arrowhead centered on each segment */}
+                      <polygon
+                        points="-3,-2.5 3.5,0 -3,2.5"
+                        fill={seg.color}
+                        fillOpacity={seg.isCurrentEdge ? 1 : 0.85}
+                        transform={`translate(${seg.mx}, ${seg.my}) rotate(${seg.angleDeg})`}
+                      />
+                    </g>
+                  ))}
+                </svg>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,27 +1,6 @@
 import type { Metadata } from "next";
-import { Inter, IBM_Plex_Mono, Noto_Sans_Kannada } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
-  display: "swap",
-});
-
-const notoSansKannada = Noto_Sans_Kannada({
-  subsets: ["kannada", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-kannada",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Siri Bhoovalaya Intelligence System",
@@ -35,7 +14,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${notoSansKannada.variable}`}>
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap"
+        />
+      </head>
       <body>
         <AppShell>{children}</AppShell>
       </body>

@@ -53,6 +53,47 @@ export interface TraversalStep {
   mula_varna?: string | null;
   decoded_character?: string | null;
   mapping_status?: string | null;
+  path_id?: string;
+  path_index?: number;
+  path_label?: string;
+  path_color_hex?: string;
+  path_fill_hex?: string;
+  source_measured_hex?: string;
+  color_name?: string;
+  is_boundary_cell?: boolean;
+  is_wrap_jump?: boolean;
+  is_multi_path_cell?: boolean;
+  cell_path_associations?: Array<{ path_id: string; step: number; color_hex: string }>;
+}
+
+export interface PathGroupLegendItem {
+  path_id: string;
+  path_index: number;
+  label: string;
+  color_id: string;
+  color_name: string;
+  color_hex: string;
+  fill_hex: string;
+  source_measured_hex: string;
+  is_source_observed_color: boolean;
+  step_start: number;
+  step_end: number;
+  cell_count: number;
+  start_coord: { row: number; col: number };
+  end_coord: { row: number; col: number };
+}
+
+export interface BoundaryColorMarker {
+  row: number;
+  col: number;
+  label: string;
+  color_id: string;
+  color_name: string;
+  display_hex: string;
+  fill_hex: string;
+  source_measured_hex: string;
+  source_pdf_page: number;
+  printed_page: string;
 }
 
 export interface DecodingDiagnostic {
@@ -135,6 +176,8 @@ export interface TraversalExecuteResult {
   decoding_status: string;
   status_label: string;
   path: TraversalStep[];
+  path_groups?: PathGroupLegendItem[];
+  boundary_color_markers?: BoundaryColorMarker[];
   extracted_sequence: Array<string | null>;
   phonetic_sequence?: Array<string | null>;
   decoded_characters: Array<string | null>;

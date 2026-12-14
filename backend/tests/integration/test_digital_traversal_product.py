@@ -127,7 +127,26 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
         assert d_char["composed_original_text"] is not None
         assert len(d_char["composed_original_text"]) > 0
 
-    # 8. Out-of-bounds starting coordinate rejected cleanly
+    # 8. Source-accurate colour-coded traversal verification (PDF p.6/13/21)
+    r_colors = client.get("/api/v1/traversal/source-colors")
+    assert r_colors.status_code == 200
+    col_body = r_colors.json()
+    assert len(col_body["colors"]) == 6
+    assert len(col_body["boundary_markers"]) >= 12
+    assert len(d1["path_groups"]) == 27
+    assert d1["path_groups"][0]["color_id"] == "SRC_CRIMSON_RED"
+    assert d1["path_groups"][0]["source_measured_hex"] == "#824F45"
+    assert d1["path"][1]["is_wrap_jump"] is True
+
+    r_green = client.post(
+        "/api/v1/traversal/execute",
+        json={"matrix_id": cakra["id"], "start_row": 1, "start_col": 18, "method_id": "SHRENI_BANDHA"},
+    )
+    assert r_green.status_code == 200
+    assert r_green.json()["path_groups"][0]["color_id"] == "SRC_EMERALD_GREEN"
+    assert r_green.json()["path_groups"][0]["source_measured_hex"] == "#30654B"
+
+    # 9. Out-of-bounds starting coordinate rejected cleanly
     r_bad = client.post(
         "/api/v1/traversal/execute",
         json={"matrix_id": cakra["id"], "start_row": 28, "start_col": 1, "method_id": "CAKRA_BANDHA"},
