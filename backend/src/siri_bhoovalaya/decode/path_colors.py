@@ -52,14 +52,50 @@ for _obs in _SOURCE_PATH_PALETTE:
             }
 
 
+def get_puta1_colour_paths() -> list[dict[str, Any]]:
+    """Return the 8 source-verified Adhyaya 1 Puta 1 colour-coded paths with start/end coords and colours."""
+    out: list[dict[str, Any]] = []
+    for idx, seg in enumerate(get_shloka_segments_puta1(), start=1):
+        pal = _COLOUR_BY_ID.get(seg["colour_id"], _SOURCE_PATH_PALETTE[0])
+        lbl = f"Shloka {seg['shloka_label']}" if seg["shloka_label"] != "Title" else "Title / Colophon"
+        s_start = int(seg["step_start"])
+        s_end = int(seg["step_end"])
+        start_c = seg["start"]
+        end_c = seg["end"]
+        sr = int(start_c["row"]) if isinstance(start_c, dict) else int(start_c[0])
+        sc = int(start_c.get("col", start_c.get("column"))) if isinstance(start_c, dict) else int(start_c[1])
+        er = int(end_c["row"]) if isinstance(end_c, dict) else int(end_c[0])
+        ec = int(end_c.get("col", end_c.get("column"))) if isinstance(end_c, dict) else int(end_c[1])
+        out.append(
+            {
+                "path_id": seg["path_id"],
+                "path_index": idx,
+                "shloka_label": seg["shloka_label"],
+                "label": lbl,
+                "color_id": pal["color_id"],
+                "color_name": pal["original_color"],
+                "color_hex": pal["display_hex"],
+                "fill_hex": pal["fill_hex"],
+                "source_measured_hex": pal["source_measured_hex"],
+                "step_start": s_start,
+                "step_end": s_end,
+                "cell_count": s_end - s_start + 1,
+                "start_coord": {"row": sr, "col": sc},
+                "end_coord": {"row": er, "col": ec},
+            }
+        )
+    return out
+
+
 def get_source_color_catalogue() -> dict[str, Any]:
-    """Return the digitized source colour table and boundary cell colour associations."""
+    """Return the digitized source colour table, boundary cell markers, and the 8 colour-coded Puta 1 paths."""
     return {
         "spec_version": _COLOUR_SPEC.get("spec_version", "colours-3.0.0"),
         "source_document": _COLOUR_SPEC.get("source_document"),
         "epistemic_note": _COLOUR_SPEC.get("epistemic_note"),
         "colors": SOURCE_COLOR_OBSERVATIONS,
         "boundary_markers": list(BOUNDARY_CELL_COLOR_MAP.values()),
+        "shloka_paths": get_puta1_colour_paths(),
     }
 
 
@@ -81,6 +117,7 @@ def assign_path_colors(
     rows: int,
     cols: int,
     direction: str = "NORTH_EAST",
+    forced_colour_path: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Annotate ordered traversal steps with source-accurate colour-coded path metadata.
 
@@ -109,7 +146,52 @@ def assign_path_colors(
     path_groups: list[dict[str, Any]] = []
     coord_visit_paths: dict[tuple[int, int], list[dict[str, Any]]] = {}
 
-    if is_canonical_puta1:
+    if forced_colour_path is not None:
+        cid = forced_colour_path["color_id"]
+        pal = _COLOUR_BY_ID.get(cid, _SOURCE_PATH_PALETTE[0])
+        pid = forced_colour_path["path_id"]
+        lbl = forced_colour_path["label"]
+        for i, st in enumerate(path_steps):
+            r_cur, c_cur = int(st["row"]), int(st["col"])
+            is_wrap = bool(st.get("is_toroidal_wrap", False))
+            if i > 0 and not st.get("is_arrow_transition"):
+                prev = path_steps[i - 1]
+                if abs(r_cur - int(prev["row"])) > 1 or abs(c_cur - int(prev["col"])) > 1:
+                    is_wrap = True
+            st["path_id"] = pid
+            st["path_index"] = int(forced_colour_path.get("path_index", 1))
+            st["path_label"] = lbl
+            st["path_color_hex"] = pal["display_hex"]
+            st["path_fill_hex"] = pal["fill_hex"]
+            st["source_measured_hex"] = pal["source_measured_hex"]
+            st["color_name"] = pal["original_color"]
+            st["is_boundary_cell"] = r_cur in (1, rows) or c_cur in (1, cols)
+            st["is_wrap_jump"] = is_wrap
+            coord_visit_paths.setdefault((r_cur, c_cur), []).append(
+                {"path_id": pid, "step": st["step"], "color_hex": pal["display_hex"]}
+            )
+        start_st = path_steps[0]
+        end_st = path_steps[-1]
+        path_groups.append(
+            {
+                "path_id": pid,
+                "path_index": int(forced_colour_path.get("path_index", 1)),
+                "label": lbl,
+                "shloka_label": forced_colour_path.get("shloka_label"),
+                "color_id": pal["color_id"],
+                "color_name": pal["original_color"],
+                "color_hex": pal["display_hex"],
+                "fill_hex": pal["fill_hex"],
+                "source_measured_hex": pal["source_measured_hex"],
+                "is_source_observed_color": True,
+                "step_start": 1,
+                "step_end": len(path_steps),
+                "cell_count": len(path_steps),
+                "start_coord": {"row": int(start_st["row"]), "col": int(start_st["col"])},
+                "end_coord": {"row": int(end_st["row"]), "col": int(end_st["col"])},
+            }
+        )
+    elif is_canonical_puta1:
         shloka_segs = get_shloka_segments_puta1()
         for seg_idx, seg in enumerate(shloka_segs):
             s0 = int(seg["step_start"])

@@ -4,15 +4,20 @@ import React, { useMemo, useState } from "react";
 import { ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 import type {
   BoundaryColorMarker,
+  ColourPathDescriptor,
   DigitalCell,
   PathGroupLegendItem,
   TraversalStep,
 } from "@/lib/traversalApi";
 
+export type CellDisplayMode = "both" | "aksharas" | "numbers";
+
 interface DigitalMatrixGridProps {
   rows: number;
   columns: number;
   cells: DigitalCell[];
+  colourPaths?: ColourPathDescriptor[];
+  activeColourPathId?: string | null;
   selectedCoord: { row: number; col: number } | null;
   highlightedCoords?: Array<{ row: number; col: number }>;
   path: TraversalStep[];
@@ -20,6 +25,7 @@ interface DigitalMatrixGridProps {
   boundaryMarkers?: BoundaryColorMarker[];
   activeStepIndex: number;
   onSelectCell: (cell: DigitalCell) => void;
+  onSelectColourPath?: (cp: ColourPathDescriptor) => void;
 }
 
 const GAP_PX = 2;
@@ -28,6 +34,8 @@ export function DigitalMatrixGrid({
   rows,
   columns,
   cells,
+  colourPaths = [],
+  activeColourPathId = null,
   selectedCoord,
   highlightedCoords = [],
   path,
@@ -35,11 +43,14 @@ export function DigitalMatrixGrid({
   boundaryMarkers = [],
   activeStepIndex,
   onSelectCell,
+  onSelectColourPath,
 }: DigitalMatrixGridProps) {
   const [zoom, setZoom] = useState<number>(1.0);
   const [focusedPathId, setFocusedPathId] = useState<string | null>(null);
+  const [displayMode, setDisplayMode] = useState<CellDisplayMode>("both");
   const [showLines, setShowLines] = useState<boolean>(true);
   const [showBoundaryColors, setShowBoundaryColors] = useState<boolean>(true);
+  const [showColourMapTint, setShowColourMapTint] = useState<boolean>(true);
 
   const cellMap = useMemo(() => {
     const map = new Map<string, DigitalCell>();
@@ -86,10 +97,13 @@ export function DigitalMatrixGrid({
   const prevStep = activeStepIndex > 0 ? path[activeStepIndex - 1] : null;
   const nextStep = activeStepIndex >= 0 && activeStepIndex + 1 < path.length ? path[activeStepIndex + 1] : null;
 
-  // Base 28px cell at 100% zoom so 27 columns + header fit cleanly centered (~838px)
-  const cellPx = Math.round(28 * zoom);
+  // Base cell size: 34px in dual 'Number + Akshara' mode so both render crisply without clipping; 28px in single mode
+  const baseCell = displayMode === "both" ? 34 : 28;
+  const cellPx = Math.round(baseCell * zoom);
   const headerPx = Math.round(26 * zoom);
   const fontSize = Math.max(9, Math.round(11 * zoom));
+  const aksharaSize = Math.max(10, Math.round((displayMode === "aksharas" ? 13 : 11) * zoom));
+  const subNumSize = Math.max(7, Math.round(8.5 * zoom));
   const stepFontSize = Math.max(7, Math.round(8 * zoom));
 
   const stride = cellPx + GAP_PX;
@@ -169,6 +183,35 @@ export function DigitalMatrixGrid({
           <span className="font-semibold text-[var(--text-primary)]">
             Digital Chakra Matrix ({rows} × {columns} · {rows * columns} cells)
           </span>
+
+          {/* Cell Layer Display Toggle: Both (Number + Akshara) / Aksharas / Numbers */}
+          <div
+            className="inline-flex rounded-[6px] border border-[var(--border-neutral)] bg-[var(--bg-surface)] p-0.5 text-[11px]"
+            role="group"
+            aria-label="Matrix cell display mode"
+          >
+            {(
+              [
+                { id: "both", label: "Number + Akshara" },
+                { id: "aksharas", label: "Aksharas (ಕನ್ನಡ)" },
+                { id: "numbers", label: "Numbers (1–64)" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDisplayMode(opt.id)}
+                className={`px-2 py-0.5 rounded-[4px] font-medium transition-colors ${
+                  displayMode === opt.id
+                    ? "bg-[var(--brand-primary)] text-white"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <label className="inline-flex items-center gap-1 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -176,7 +219,16 @@ export function DigitalMatrixGrid({
               onChange={(e) => setShowLines(e.target.checked)}
               className="accent-[var(--brand-primary)]"
             />
-            <span>Path lines & arrows</span>
+            <span>Path lines &amp; arrows</span>
+          </label>
+          <label className="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showColourMapTint}
+              onChange={(e) => setShowColourMapTint(e.target.checked)}
+              className="accent-[var(--brand-primary)]"
+            />
+            <span>Colour-path regions</span>
           </label>
           <label className="inline-flex items-center gap-1 cursor-pointer select-none">
             <input
@@ -185,7 +237,7 @@ export function DigitalMatrixGrid({
               onChange={(e) => setShowBoundaryColors(e.target.checked)}
               className="accent-[var(--brand-primary)]"
             />
-            <span>Source boundary colours</span>
+            <span>Boundary markers</span>
           </label>
         </div>
 
@@ -218,11 +270,48 @@ export function DigitalMatrixGrid({
         </div>
       </div>
 
-      {/* Multi-Path Colour Legend & Independent Path Inspection */}
-      {pathGroups.length > 0 && (
+      {/* Source Colour-Coded Path Selector (click any colour to traverse & decode ONLY that colour-coded path) */}
+      {colourPaths.length > 0 && onSelectColourPath && (
         <div className="px-4 py-2 border-b border-[var(--border-neutral)] bg-[var(--bg-surface)] flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className="font-semibold text-[var(--text-secondary)] mr-1">
-            Colour-Coded Paths ({pathGroups.length}):
+            Decode by Colour-Coded Path:
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {colourPaths.map((cp) => {
+              const isAct = activeColourPathId === cp.path_id;
+              return (
+                <button
+                  key={cp.path_id}
+                  type="button"
+                  onClick={() => onSelectColourPath(cp)}
+                  title={`Traverse & decode ONLY ${cp.label} (${cp.color_name}, ${cp.cell_count} cells: (R${cp.start_coord.row},C${cp.start_coord.col}) → (R${cp.end_coord.row},C${cp.end_coord.col}))`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-mono-tech transition-all cursor-pointer ${
+                    isAct ? "ring-2 ring-offset-1 font-semibold shadow-sm" : "opacity-95 hover:opacity-100"
+                  }`}
+                  style={{
+                    backgroundColor: isAct ? cp.color_hex : cp.fill_hex,
+                    borderColor: cp.color_hex,
+                    color: isAct ? "#FFFFFF" : "#1F2937",
+                  }}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/70"
+                    style={{ backgroundColor: cp.color_hex }}
+                  />
+                  <span>{cp.label}</span>
+                  <span className="opacity-75">({cp.cell_count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Multi-Path Colour Legend & Independent Path Inspection (when viewing multiple paths in Full Chakra mode) */}
+      {pathGroups.length > 1 && (
+        <div className="px-4 py-2 border-b border-[var(--border-neutral)] bg-[var(--bg-surface-secondary)]/50 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="font-semibold text-[var(--text-secondary)] mr-1">
+            Filter Active Overlay ({pathGroups.length} paths):
           </span>
           <button
             type="button"
@@ -377,6 +466,12 @@ export function DigitalMatrixGrid({
                     let textColor = "#252735";
                     let boxShadow: string | undefined;
 
+                    // Subtle source colour-path tint on untraversed cells when colour-path regions are visible
+                    if (showColourMapTint && !isTraversed && cell?.colour_fill_hex && path.length === 0) {
+                      bg = cell.colour_fill_hex;
+                      border = cell.colour_hex ? `${cell.colour_hex}66` : "#E5E3DC";
+                    }
+
                     if (bMarker && !isTraversed) {
                       bg = bMarker.fill_hex;
                       border = bMarker.display_hex;
@@ -421,13 +516,16 @@ export function DigitalMatrixGrid({
                       border = "#B45309";
                     }
 
-                    const displayVal = cell?.value ?? "·";
+                    const displayNum = cell?.value ?? "·";
+                    const displayAkshara = cell?.akshara ?? null;
                     const stepNumbersLabel = cellSteps.map((s) => `#${s.step}`).join(", ");
                     const titleParts = [
                       `Row ${r}, Col ${c}`,
-                      `Value: ${cell?.value ?? "UNRESOLVED"}`,
+                      `Number: ${cell?.value ?? "UNRESOLVED"}`,
+                      displayAkshara ? `Akshara: ${displayAkshara}${cell?.phonetic_unit ? ` /${cell.phonetic_unit}/` : ""}` : "",
+                      cell?.colour_path_label ? `Colour Path: ${cell.colour_path_label}` : "",
                       `Status: ${cell?.review_status ?? "MISSING"}`,
-                    ];
+                    ].filter(Boolean);
                     if (bMarker) {
                       titleParts.push(`Source Boundary Marker: ${bMarker.color_name} (${bMarker.label}, PDF p.${bMarker.source_pdf_page})`);
                     }
@@ -446,11 +544,10 @@ export function DigitalMatrixGrid({
                         disabled={!cell}
                         onClick={() => cell && onSelectCell(cell)}
                         title={titleParts.join(" · ")}
-                        className="relative flex items-center justify-center rounded-[3px] border font-mono-tech transition-colors cursor-pointer overflow-hidden px-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+                        className="relative flex flex-col items-center justify-center rounded-[3px] border transition-colors cursor-pointer overflow-hidden px-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
                         style={{
                           width: `${cellPx}px`,
                           height: `${cellPx}px`,
-                          fontSize: `${fontSize}px`,
                           backgroundColor: bg,
                           borderColor: border,
                           color: textColor,
@@ -458,9 +555,38 @@ export function DigitalMatrixGrid({
                           zIndex: isCurrent ? 25 : isStart || isEnd ? 15 : 5,
                         }}
                       >
-                        <span className="block w-full truncate text-center leading-none font-semibold">
-                          {displayVal}
-                        </span>
+                        {displayMode === "both" ? (
+                          <>
+                            <span
+                              className="block w-full truncate text-center leading-none font-mono-tech opacity-75"
+                              style={{ fontSize: `${subNumSize}px` }}
+                            >
+                              {displayNum}
+                            </span>
+                            <span
+                              lang="kn"
+                              className="block w-full truncate text-center leading-[1.15] font-kannada font-semibold"
+                              style={{ fontSize: `${aksharaSize}px` }}
+                            >
+                              {displayAkshara || displayNum}
+                            </span>
+                          </>
+                        ) : displayMode === "aksharas" ? (
+                          <span
+                            lang="kn"
+                            className="block w-full truncate text-center leading-none font-kannada font-semibold"
+                            style={{ fontSize: `${aksharaSize}px` }}
+                          >
+                            {displayAkshara || displayNum}
+                          </span>
+                        ) : (
+                          <span
+                            className="block w-full truncate text-center leading-none font-mono-tech font-semibold"
+                            style={{ fontSize: `${fontSize}px` }}
+                          >
+                            {displayNum}
+                          </span>
+                        )}
 
                         {/* Step number badge (or S/E marker) inside cell top-right */}
                         {primaryStep && (

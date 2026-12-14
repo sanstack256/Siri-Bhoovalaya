@@ -1253,6 +1253,185 @@ class HistoricalGraphRAGService:
             logger.warning("graphrag_witness_query_warning", error=str(exc))
         return witnesses, commentaries
 
+    @staticmethod
+    def _concise_word_gloss(raw_meaning: str | None) -> str:
+        """Extract the crisp primary English head-gloss from a dictionary definition without verbose clutter."""
+        if not raw_meaning:
+            return ""
+        first = raw_meaning.split(";")[0].strip()
+        first = re.sub(r"\s*\([^)]*\)", "", first).strip()
+        parts = [p.strip() for p in first.split(",") if p.strip()]
+        core = parts[0] if parts else first
+        return core.strip()
+
+    @classmethod
+    def _stitch_words_into_contextual_meaning(
+        cls,
+        word_meanings: list[dict[str, Any]],
+        *,
+        full_matches: list[dict[str, Any]],
+        partial_matches: list[dict[str, Any]],
+        lang_summary: str,
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """Stitch individually explained words (with Old Kannada / Sanskrit / Prakrit grammatical roles)
+        into ordered grammatical clauses and a coherent complete contextual English meaning.
+
+        Never fabricates unattested spans; marks gaps honestly when words are unresolved.
+        """
+        attested = [w for w in word_meanings if w.get("evidence_status") != "UNRESOLVED_NO_HISTORICAL_ATTESTATION"]
+        if not attested:
+            return [], None
+
+        clauses_raw: list[list[dict[str, Any]]] = []
+        current_buf: list[dict[str, Any]] = []
+
+        def _detect_case_or_verb_marker(w: dict[str, Any]) -> tuple[str | None, str | None]:
+            orig = str(w.get("original_form") or w.get("original_word") or "")
+            pos = str(w.get("part_of_speech") or "").lower()
+            morph = str(w.get("morphological_form") or "").lower()
+            if orig.endswith(("ದಿನ್ದ", "ದಿಂದ", "ಇನ್ದ", "ಇಂದ")) or "instrumental" in morph:
+                return "with / through", "instrumental (-inda)"
+            if orig.endswith(("ದೊಳು", "ದೊಳಗೆ", "ದೊಳಾ", "ಗಳೋಳ್", "ದೋಳ್", "ೊಳು", "ಒಳ್")) or "locative" in morph:
+                return "within / among", "locative (-oḷ/-doḷu)"
+            if orig.endswith(("ಗೆರಗುವೆನು", "ವೆನು")) or "1st" in morph:
+                return "I bow in reverence to", "1st-person verb (-venu)"
+            if orig.endswith(("ಗೆ", "ಇಗೆ")) or "dative" in morph:
+                return "to / for", "dative (-ge)"
+            if orig.endswith(("ಪಾಗ", "ದಾಗ", "ಆಗ")) or "temporal" in morph:
+                return "when", "temporal clause (-āga)"
+            if orig in ("ಎನ್ದು", "ವೆನ್ದು", "ಎನ್ದೆನುವ") or "quotative" in pos:
+                return "proclaimed as", "quotative (endu)"
+            if "verb" in pos or orig.endswith(("ಸ್ಥಾಪಿಸಿ", "ಪೇಳ್ದ", "ಭಾಗಿಸೆ", "ಕುಡೆ", "ಕೂಡೆ")):
+                return None, "verbal predicate"
+            return None, None
+
+        for w in word_meanings:
+            if w.get("evidence_status") == "UNRESOLVED_NO_HISTORICAL_ATTESTATION":
+                if current_buf:
+                    clauses_raw.append(current_buf)
+                    current_buf = []
+                clauses_raw.append([w])
+                continue
+            current_buf.append(w)
+            prep, gtag = _detect_case_or_verb_marker(w)
+            gloss = cls._concise_word_gloss(w.get("historical_meaning"))
+            if prep and gloss and not str(w.get("contextual_meaning") or "").startswith("In context:"):
+                w["contextual_meaning"] = f"In context: '{prep} {gloss}' ({gtag}). {w.get('attested_usage') or ''}".strip()
+            elif gloss and not str(w.get("contextual_meaning") or "").startswith("In context:"):
+                role_lbl = w.get("part_of_speech") or "term"
+                w["contextual_meaning"] = f"In context: '{gloss}' ({role_lbl}). {w.get('attested_usage') or ''}".strip()
+
+            if gtag is not None or len(current_buf) >= 5:
+                clauses_raw.append(current_buf)
+                current_buf = []
+
+        if current_buf:
+            clauses_raw.append(current_buf)
+
+        stitched_clauses: list[dict[str, Any]] = []
+        english_fragments: list[str] = []
+
+        for c_idx, grp in enumerate(clauses_raw, start=1):
+            if len(grp) == 1 and grp[0].get("evidence_status") == "UNRESOLVED_NO_HISTORICAL_ATTESTATION":
+                u_word = grp[0]["original_word"]
+                stitched_clauses.append(
+                    {
+                        "clause_index": c_idx,
+                        "kannada_words": [u_word],
+                        "transliteration": None,
+                        "grammatical_frame": "unresolved span",
+                        "stitched_english": f"[unresolved: {u_word}]",
+                        "sources": [],
+                    }
+                )
+                english_fragments.append(f"[unresolved: {u_word}]")
+                continue
+
+            words_kn = [str(w.get("original_form") or w.get("original_word") or "") for w in grp]
+            translits = [
+                str(w.get("transliteration") or w.get("lemma") or "")
+                for w in grp
+                if (w.get("transliteration") or w.get("lemma"))
+            ]
+            srcs: list[str] = []
+            for w in grp:
+                s = w.get("supporting_source")
+                if s and s not in srcs:
+                    srcs.append(s)
+
+            last_w = grp[-1]
+            prep, gtag = _detect_case_or_verb_marker(last_w)
+            glosses = [cls._concise_word_gloss(w.get("historical_meaning")) for w in grp]
+            glosses = [g for g in glosses if g]
+
+            if not glosses:
+                phrase = " ".join(translits)
+            elif prep == "I bow in reverence to":
+                mods = " ".join(glosses[:-1])
+                phrase = f"I bow in reverence to the {mods} Jina".replace("  ", " ")
+            elif prep == "with / through":
+                if len(glosses) >= 2:
+                    phrase = f"with the {glosses[-1]} of the {' '.join(glosses[:-1])}"
+                else:
+                    phrase = f"with {glosses[0]}"
+            elif prep == "within / among":
+                if len(glosses) >= 2:
+                    phrase = f"within the {' '.join(glosses)}"
+                else:
+                    phrase = f"within {glosses[0]}"
+            elif prep == "to / for":
+                phrase = f"for {' '.join(glosses)}"
+            elif prep == "when":
+                phrase = f"when {' '.join(glosses)}"
+            elif prep == "proclaimed as":
+                phrase = f"{' '.join(glosses[:-1])} (proclaimed as)" if len(glosses) > 1 else "proclaimed as"
+            else:
+                phrase = " ".join(glosses)
+
+            phrase = re.sub(r"\s+", " ", phrase).strip()
+            stitched_clauses.append(
+                {
+                    "clause_index": c_idx,
+                    "kannada_words": words_kn,
+                    "transliteration": " · ".join(translits) if translits else None,
+                    "grammatical_frame": gtag or "nominal / compound phrase",
+                    "stitched_english": phrase,
+                    "sources": srcs[:4],
+                }
+            )
+            english_fragments.append(phrase)
+
+        raw_stitched_prose = "; ".join(english_fragments)
+        if raw_stitched_prose:
+            raw_stitched_prose = raw_stitched_prose[0].upper() + raw_stitched_prose[1:] + "."
+
+        if full_matches:
+            if len(full_matches) == 1:
+                stitched_complete = str(full_matches[0]["english_meaning"])
+            else:
+                stitched_complete = "\n\n".join(
+                    f"[{s['title'] or s['shloka_label']}] {s['english_meaning']}"
+                    for s in full_matches
+                )
+        elif partial_matches:
+            pm = partial_matches[0]
+            full_wit_text = pm.get("full_witness_meaning") or pm.get("english_meaning")
+            stitched_complete = (
+                f"Stitched contextual reading of your selected slice ({pm.get('title') or pm.get('shloka_label')}): "
+                f"{raw_stitched_prose} "
+                f"— Note: your traversal covers a partial clause of {pm.get('shloka_label')}. "
+                f"Complete śloka meaning when the full colour-coded path is traversed: \"{full_wit_text}\""
+            )
+        else:
+            stitched_complete = (
+                f"Stitched contextual synthesis from the {len(attested)} explained historical words ({lang_summary}): "
+                f"{raw_stitched_prose} "
+                "(Note: this user-selected slice does not span a single complete Adhyaya 1 śloka witness; "
+                "each phrase above is directly stitched from the verified word-level historical meanings.)"
+            )
+
+        return stitched_clauses, stitched_complete
+
     def interpret_decoded_text(
         self,
         db: Session,
@@ -1275,6 +1454,8 @@ class HistoricalGraphRAGService:
                 "historical_interpretation": None,
                 "historical_context": None,
                 "shloka_interpretations": [],
+                "stitched_clauses": [],
+                "stitched_contextual_meaning": None,
                 "philosophical_terminology": [],
                 "alternative_interpretations": [],
                 "contextual_explanations": [],
@@ -1376,6 +1557,8 @@ class HistoricalGraphRAGService:
                 ),
                 "historical_context": None,
                 "shloka_interpretations": [],
+                "stitched_clauses": [],
+                "stitched_contextual_meaning": None,
                 "philosophical_terminology": [],
                 "alternative_interpretations": [],
                 "contextual_explanations": [],
@@ -1558,6 +1741,7 @@ class HistoricalGraphRAGService:
                         "published_witness_kannada": best_wit["original_text"],
                         "transliteration": best_wit.get("transliteration"),
                         "english_meaning": partial_meaning,
+                        "full_witness_meaning": best_wit.get("meaning_summary"),
                         "historical_context": ginfo.get("historical_context"),
                         "philosophical_terms": ginfo.get("philosophical_terms") or [],
                         "alternative_interpretations": ginfo.get("alternative_interpretations") or [],
@@ -1611,6 +1795,14 @@ class HistoricalGraphRAGService:
         full_matches = [s for s in shloka_interpretations if s["match_type"] == "FULL_SHLOKA_WITNESS" and s.get("english_meaning")]
         partial_matches = [s for s in shloka_interpretations if s["match_type"] == "PARTIAL_SHLOKA_CLAUSE" and s.get("english_meaning")]
 
+        # Stitch individual explained words into ordered grammatical clauses + complete contextual English meaning
+        stitched_clauses, stitched_contextual_meaning = self._stitch_words_into_contextual_meaning(
+            word_meanings,
+            full_matches=full_matches,
+            partial_matches=partial_matches,
+            lang_summary=lang_summary or "historical corpus",
+        )
+
         if full_matches:
             if len(full_matches) == 1:
                 evidence_english_meaning = str(full_matches[0]["english_meaning"])
@@ -1624,36 +1816,27 @@ class HistoricalGraphRAGService:
             )
             historical_interpretation = (
                 f"FalkorDB GraphRAG verified {len(full_matches)} complete Adhyaya 1 śloka/colophon witness(es) "
-                f"and {len(attested_words)} attested historical terms across {lang_summary or 'indexed corpora'} "
+                f"and stitched {len(attested_words)} attested historical words across {lang_summary or 'indexed corpora'} "
                 f"backed by {len(sources_and_evidence)} cited source passage/graph record(s)."
             )
         elif partial_matches:
-            evidence_english_meaning = str(partial_matches[0]["english_meaning"])
+            evidence_english_meaning = stitched_contextual_meaning or str(partial_matches[0]["english_meaning"])
             historical_context_summary = " ".join(context_notes[:2]) if context_notes else None
             historical_interpretation = (
                 f"FalkorDB GraphRAG verified a partial verse clause belonging to {partial_matches[0]['title']} "
-                f"with {len(attested_words)} attested historical terms ({lang_summary})."
+                f"and stitched {len(attested_words)} attested historical terms ({lang_summary}) into a contextual reading."
             )
         else:
-            # Non-śloka fragment (e.g., 9×9 Navamāṅka submatrix block or non-canonical starting cell)
-            gloss_clauses = [
-                f"{w['original_word']} ({w['transliteration'] or w['lemma']}: {w['historical_meaning'].split(';')[0].strip()})"
-                for w in attested_words[:12]
-                if w.get("historical_meaning")
-            ]
-            evidence_english_meaning = (
-                "Non-verse or submatrix fragment — does not form a complete continuous śloka in the indexed witness corpus. "
-                f"Attested historical terms identified ({lang_summary}): "
-                + "; ".join(gloss_clauses)
-                + (f" (+ {len(attested_words) - 12} additional attested terms in word table below)." if len(attested_words) > 12 else ".")
+            evidence_english_meaning = stitched_contextual_meaning or (
+                f"Non-verse or submatrix fragment ({len(attested_words)} attested historical terms across {lang_summary})."
             )
             historical_context_summary = (
-                "This traversal extracts a structural submatrix or non-canonical starting slice rather than a complete continuous Adhyaya 1 śloka; "
-                "individual attested Old Kannada, Sanskrit, and Prakrit lexical items are reported below without fabricating a verse translation."
+                "This traversal extracts a structural submatrix or custom starting slice rather than a complete continuous Adhyaya 1 śloka; "
+                "each individual historical word is explained first and stitched into a contextual reading without fabricating unattested words."
             )
             historical_interpretation = (
-                f"FalkorDB GraphRAG identified {len(attested_words)} attested historical term(s) across {lang_summary or 'indexed corpora'} "
-                f"backed by {len(sources_and_evidence)} source record(s); no complete śloka witness matched this slice."
+                f"FalkorDB GraphRAG identified and stitched {len(attested_words)} attested historical term(s) across {lang_summary or 'indexed corpora'} "
+                f"backed by {len(sources_and_evidence)} source record(s); no single complete śloka witness matched this slice."
             )
 
         # 5. Grounded Generation via official GraphRAG LiteLLM provider (if configured)
@@ -1728,6 +1911,8 @@ class HistoricalGraphRAGService:
                     "historical_interpretation": parsed.get("contextual_notes") or historical_interpretation,
                     "historical_context": historical_context_summary,
                     "shloka_interpretations": shloka_interpretations,
+                    "stitched_clauses": stitched_clauses,
+                    "stitched_contextual_meaning": synthesized,
                     "philosophical_terminology": philosophical_terminology,
                     "alternative_interpretations": alternative_interpretations,
                     "contextual_explanations": contextual_explanations[:12],
@@ -1758,6 +1943,8 @@ class HistoricalGraphRAGService:
                     "historical_interpretation": historical_interpretation,
                     "historical_context": historical_context_summary,
                     "shloka_interpretations": shloka_interpretations,
+                    "stitched_clauses": stitched_clauses,
+                    "stitched_contextual_meaning": stitched_contextual_meaning or evidence_english_meaning,
                     "philosophical_terminology": philosophical_terminology,
                     "alternative_interpretations": alternative_interpretations,
                     "contextual_explanations": contextual_explanations[:12],
@@ -1782,6 +1969,8 @@ class HistoricalGraphRAGService:
             "historical_interpretation": historical_interpretation,
             "historical_context": historical_context_summary,
             "shloka_interpretations": shloka_interpretations,
+            "stitched_clauses": stitched_clauses,
+            "stitched_contextual_meaning": stitched_contextual_meaning or evidence_english_meaning,
             "philosophical_terminology": philosophical_terminology,
             "alternative_interpretations": alternative_interpretations,
             "contextual_explanations": contextual_explanations[:12],

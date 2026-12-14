@@ -28,6 +28,7 @@ from siri_bhoovalaya.decode.bandhas.base import CATEGORY_DOCUMENTED_HISTORICAL, 
 from siri_bhoovalaya.decode.bandhas.registry import get_bandha_registry
 from siri_bhoovalaya.decode.kannada_composer import (
     REFERENCE_1_64_SOURCE_ID,
+    REFERENCE_BY_NUMBER,
     SPECIAL_RARE_SYMBOL_IDS,
     SYMBOL_TABLE_VERSION,
     compose_kannada_aksharas_with_trace,
@@ -36,7 +37,11 @@ from siri_bhoovalaya.decode.kannada_composer import (
     validate_kannada_unicode,
 )
 from siri_bhoovalaya.decode.orchestrator import _compute_matrix_version_content_hash
-from siri_bhoovalaya.decode.path_colors import assign_path_colors, get_source_color_catalogue
+from siri_bhoovalaya.decode.path_colors import (
+    assign_path_colors,
+    get_puta1_colour_paths,
+    get_source_color_catalogue,
+)
 from siri_bhoovalaya.decode.specification import (
     RULE_ESTABLISHED,
     SPEC_VERSION,
@@ -81,6 +86,57 @@ def _is_matrix_immutable_verified(m: Matrix, ver: MatrixVersion | None) -> bool:
         m.status == "VERIFIED"
         or (ver is not None and isinstance(ver.transform_json, dict) and ver.transform_json.get("immutable") is True)
     )
+
+
+def _derive_cell_akshara_view(raw_val: str | None) -> tuple[str | None, str | None]:
+    """Read-only view projection from numerical 1–64 cell value -> (Kannada Mūla Varṇa akshara, transliteration).
+
+    Never mutates or overwrites the underlying numerical Chakra database record.
+    """
+    if not raw_val or not raw_val.strip():
+        return None, None
+    s = raw_val.strip()
+    if _COMPOUND_NUMERIC_RE.match(s):
+        nums = [int(p) for p in s.split("-")]
+        if all(n in REFERENCE_BY_NUMBER for n in nums):
+            tokens = [REFERENCE_BY_NUMBER[n].kannada for n in nums]
+            phons = [REFERENCE_BY_NUMBER[n].transliteration for n in nums]
+            # Compose compound cell tokens cleanly (e.g. 54-1 = ರ್ + ಅ -> ರ)
+            comp_steps = [{"step": 1, "row": 1, "col": 1, "value": s, "decoded_tokens": tokens, "decoded_character": "".join(tokens)}]
+            composed, _ = compose_kannada_aksharas_with_trace(comp_steps)
+            return composed or "".join(tokens), "+".join(phons)
+        return None, None
+    try:
+        n = int(s)
+        entry = REFERENCE_BY_NUMBER.get(n)
+        if entry:
+            return entry.kannada, entry.transliteration
+        return None, None
+    except ValueError:
+        # Secondary character reference matrix already holds a Kannada character
+        return s, None
+
+
+def _build_puta1_coord_colour_index() -> tuple[list[dict[str, Any]], dict[tuple[int, int], tuple[dict[str, Any], int]], list[dict[str, Any]]]:
+    """Build deterministic mapping from every (row, col) in 27×27 Chakra 1 to its source colour-coded Shloka path."""
+    reg = get_bandha_registry()
+    chakra_plugin = None
+    for desc in reg.list_historical():
+        if desc.get("method_id") == "CHAKRA_BANDHA":
+            chakra_plugin = reg.get(desc["name"], desc["version"])
+            break
+    colour_paths = get_puta1_colour_paths()
+    if chakra_plugin is None or not hasattr(chakra_plugin, "generate_directed_steps"):
+        return colour_paths, {}, []
+    canonical_steps = chakra_plugin.generate_directed_steps(rows=27, cols=27, start=(1, 14), params={"direction": "NORTH_EAST"})
+    coord_map: dict[tuple[int, int], tuple[dict[str, Any], int]] = {}
+    for cp in colour_paths:
+        s0 = int(cp["step_start"])
+        s1 = int(cp["step_end"])
+        for g_idx in range(s0 - 1, min(s1, len(canonical_steps))):
+            st = canonical_steps[g_idx]
+            coord_map[(int(st["row"]), int(st["col"]))] = (cp, g_idx)
+    return colour_paths, coord_map, canonical_steps
 
 
 class TraversalExecuteRequest(BaseModel):
@@ -258,6 +314,35 @@ def api_get_digital_matrix(matrix_id: str, db: Session = Depends(get_db)):
     populated_cnt = sum(1 for c in cells if (c.accepted_value or c.raw_ocr))
     is_char_matrix = "CHARACTER" in (m.matrix_type or "").upper()
     is_immutable = _is_matrix_immutable_verified(m, ver)
+    colour_paths, coord_colour_map, _ = (
+        _build_puta1_coord_colour_index() if (m.rows == 27 and m.columns == 27) else ([], {}, [])
+    )
+    cells_payload: list[dict[str, Any]] = []
+    for c in cells:
+        val = c.accepted_value if c.accepted_value is not None else c.raw_ocr
+        akshara, phon = _derive_cell_akshara_view(val)
+        cp_info = coord_colour_map.get((c.row_number, c.column_number))
+        cp_obj = cp_info[0] if cp_info else None
+        cells_payload.append(
+            {
+                "cell_id": c.id,
+                "row": c.row_number,
+                "col": c.column_number,
+                "value": val,
+                "akshara": akshara,
+                "phonetic_unit": phon,
+                "colour_path_id": cp_obj["path_id"] if cp_obj else None,
+                "colour_path_label": cp_obj["label"] if cp_obj else None,
+                "colour_hex": cp_obj["color_hex"] if cp_obj else None,
+                "colour_fill_hex": cp_obj["fill_hex"] if cp_obj else None,
+                "accepted_value": c.accepted_value,
+                "raw_ocr": c.raw_ocr,
+                "confidence": c.confidence,
+                "review_status": c.review_status,
+                "is_verified": c.review_status in ("ACCEPTED", "CORRECTED", "APPROVED"),
+                "is_unresolved": c.review_status not in ("ACCEPTED", "CORRECTED", "APPROVED") or not val,
+            }
+        )
     return {
         "matrix": {
             "id": m.id,
@@ -280,21 +365,8 @@ def api_get_digital_matrix(matrix_id: str, db: Session = Depends(get_db)):
                 "unresolved_cells": len(cells) - verified_cnt,
             },
         },
-        "cells": [
-            {
-                "cell_id": c.id,
-                "row": c.row_number,
-                "col": c.column_number,
-                "value": c.accepted_value if c.accepted_value is not None else c.raw_ocr,
-                "accepted_value": c.accepted_value,
-                "raw_ocr": c.raw_ocr,
-                "confidence": c.confidence,
-                "review_status": c.review_status,
-                "is_verified": c.review_status in ("ACCEPTED", "CORRECTED", "APPROVED"),
-                "is_unresolved": c.review_status not in ("ACCEPTED", "CORRECTED", "APPROVED") or not (c.accepted_value or c.raw_ocr),
-            }
-            for c in cells
-        ],
+        "colour_paths": colour_paths,
+        "cells": cells_payload,
     }
 
 
@@ -504,7 +576,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "submatrix_key_id": body.submatrix_key_id,
             **(body.params or {}),
         },
-        policy_version="digital-traversal-v7",
+        policy_version="digital-traversal-v9",
     )
     cached = cache.get_decode_memory(cache_key)
     if cached is not None:
@@ -529,43 +601,136 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
         if dim_errs or start_errs:
             raise HTTPException(status_code=422, detail="; ".join(dim_errs + start_errs))
 
-        if hasattr(plugin, "generate_directed_steps"):
-            directed_steps = plugin.generate_directed_steps(
-                rows=m.rows,
-                cols=m.columns,
-                start=(body.start_row, body.start_col),
-                params=body.params,
-            )
-            coords = [(int(ds["row"]), int(ds["col"])) for ds in directed_steps]
-        else:
-            coords = plugin.generate_path(
-                rows=m.rows,
-                cols=m.columns,
-                start=(body.start_row, body.start_col),
-                params=body.params,
-            )
-            directed_steps = [
-                {
-                    "row": r_c,
-                    "col": c_c,
-                    "edge_type_from_prev": "START" if i == 0 else "STEP",
-                    "is_arrow_transition": False,
-                    "is_toroidal_wrap": False,
-                    "arrow_mark": None,
-                    "shreni_line": 1,
+        params_in = dict(body.params or {})
+        direction_param = str(params_in.get("direction", "NORTH_EAST")).upper()
+        traversal_scope = str(params_in.get("traversal_scope", "FULL_CHAKRA")).upper()
+        requested_colour_path_id = params_in.get("colour_path_id")
+        from_clicked_cell_only = bool(params_in.get("from_clicked_cell_only", False))
+        custom_max_steps = params_in.get("max_steps")
+
+        active_colour_path: dict[str, Any] | None = None
+        effective_start = (body.start_row, body.start_col)
+        is_scoped_subset = False
+
+        if (
+            traversal_scope == "COLOUR_PATH_ONLY"
+            and method_id == "CHAKRA_BANDHA"
+            and m.rows == 27
+            and m.columns == 27
+        ):
+            colour_paths, coord_colour_map, canonical_steps = _build_puta1_coord_colour_index()
+            target_cp = None
+            clicked_canonical_idx: int | None = None
+            if requested_colour_path_id:
+                req_norm = str(requested_colour_path_id).replace("-", "_").lower()
+                target_cp = next(
+                    (
+                        cp
+                        for cp in colour_paths
+                        if cp["path_id"].replace("-", "_").lower() == req_norm
+                        or str(cp.get("shloka_label", "")).lower() == req_norm
+                    ),
+                    None,
+                )
+            if target_cp is None and (body.start_row, body.start_col) in coord_colour_map:
+                target_cp, clicked_canonical_idx = coord_colour_map[(body.start_row, body.start_col)]
+
+            if target_cp is not None and direction_param in ("NORTH_EAST", "SOUTH_WEST"):
+                s0 = int(target_cp["step_start"]) - 1
+                s1 = int(target_cp["step_end"])
+                if (
+                    not requested_colour_path_id
+                    and clicked_canonical_idx is not None
+                    and clicked_canonical_idx > s0
+                    and from_clicked_cell_only
+                ):
+                    slice_steps = [dict(st) for st in canonical_steps[clicked_canonical_idx:s1]]
+                    started_mid_path = True
+                else:
+                    slice_steps = [dict(st) for st in canonical_steps[s0:s1]]
+                    started_mid_path = False
+
+                if direction_param == "SOUTH_WEST":
+                    slice_steps = list(reversed(slice_steps))
+
+                # Re-normalize step 0 transition metadata cleanly
+                if slice_steps:
+                    slice_steps[0]["edge_type_from_prev"] = "START"
+                    slice_steps[0]["is_arrow_transition"] = False
+                    slice_steps[0]["is_toroidal_wrap"] = False
+                    effective_start = (int(slice_steps[0]["row"]), int(slice_steps[0]["col"]))
+
+                directed_steps = slice_steps
+                coords = [(int(ds["row"]), int(ds["col"])) for ds in directed_steps]
+                active_colour_path = {
+                    **target_cp,
+                    "started_mid_path": started_mid_path,
+                    "direction": direction_param,
+                    "traversed_steps": len(directed_steps),
                 }
-                for i, (r_c, c_c) in enumerate(coords)
-            ]
+                is_scoped_subset = True
+            else:
+                # Non-canonical perpendicular direction: traverse ONLY 1 diagonal line (27 cells) instead of all 729
+                directed_steps = plugin.generate_directed_steps(
+                    rows=m.rows,
+                    cols=m.columns,
+                    start=(body.start_row, body.start_col),
+                    params=params_in,
+                )[: m.columns]
+                coords = [(int(ds["row"]), int(ds["col"])) for ds in directed_steps]
+                is_scoped_subset = True
+        else:
+            if hasattr(plugin, "generate_directed_steps"):
+                directed_steps = plugin.generate_directed_steps(
+                    rows=m.rows,
+                    cols=m.columns,
+                    start=(body.start_row, body.start_col),
+                    params=params_in,
+                )
+            else:
+                raw_coords = plugin.generate_path(
+                    rows=m.rows,
+                    cols=m.columns,
+                    start=(body.start_row, body.start_col),
+                    params=params_in,
+                )
+                directed_steps = [
+                    {
+                        "row": r_c,
+                        "col": c_c,
+                        "edge_type_from_prev": "START" if i == 0 else "STEP",
+                        "is_arrow_transition": False,
+                        "is_toroidal_wrap": False,
+                        "arrow_mark": None,
+                        "shreni_line": 1,
+                    }
+                    for i, (r_c, c_c) in enumerate(raw_coords)
+                ]
+
+            if traversal_scope == "SINGLE_LINE":
+                line_len = 9 if method_id == "NAVAMANKA_BANDHA" else m.columns
+                directed_steps = directed_steps[:line_len]
+                is_scoped_subset = True
+            elif traversal_scope == "CUSTOM_STEPS" and custom_max_steps is not None:
+                try:
+                    n_limit = max(1, min(len(directed_steps), int(custom_max_steps)))
+                except (TypeError, ValueError) as exc:
+                    raise HTTPException(status_code=422, detail="max_steps must be a positive integer.") from exc
+                directed_steps = directed_steps[:n_limit]
+                is_scoped_subset = n_limit < len(directed_steps) or True
+
+            coords = [(int(ds["row"]), int(ds["col"])) for ds in directed_steps]
+
         validation = validate_traversal_path(
             coords=coords,
             rows=m.rows,
             cols=m.columns,
-            expected_start=(body.start_row, body.start_col),
+            expected_start=effective_start,
             existing_cell_coords=set(cell_map.keys()),
             revisit_policy=plugin.revisit_policy,
-            coverage_policy=plugin.coverage_policy,
-            expected_length=len(coords) if plugin.coverage_policy == "FIXED_LENGTH" else None,
-            required_coords=set(coords) if plugin.coverage_policy == "REGION" else None,
+            coverage_policy="FIXED_LENGTH" if is_scoped_subset else plugin.coverage_policy,
+            expected_length=len(coords) if (is_scoped_subset or plugin.coverage_policy == "FIXED_LENGTH") else None,
+            required_coords=set(coords) if (not is_scoped_subset and plugin.coverage_policy == "REGION") else None,
             plugin_name=plugin.name,
             plugin_version=plugin.version,
             plugin_category=plugin.category,
@@ -832,13 +997,13 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             )
 
         # Assign source-accurate colour-coded path metadata (strictly visual; never alters coordinates or values)
-        direction_param = str((body.params or {}).get("direction", "NORTH_EAST")).upper()
         path_steps, path_groups, boundary_markers = assign_path_colors(
             path_steps=path_steps,
             method_id=method_id,
             rows=m.rows,
             cols=m.columns,
             direction=direction_param,
+            forced_colour_path=active_colour_path,
         )
 
         # NEVER inject diagnostic placeholders ([?280], [?0], [?]) into original-language Kannada text.
@@ -934,17 +1099,24 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 "extracted_sequence": extracted_seq,
             }
         )
+        # Update starting_cell metadata if user selected an explicit colour_path_id whose start differs from clicked cell
+        eff_start_cell = cell_map.get(effective_start) or start_cell
+        eff_start_val = eff_start_cell.accepted_value if eff_start_cell.accepted_value is not None else eff_start_cell.raw_ocr
+        eff_start_map = _lookup_approved_mapping_for_value(db, eff_start_val) if eff_start_cell != start_cell else start_map
+
         payload = {
             "matrix_id": m.id,
             "matrix_version_id": ver.id,
             "dimensions": {"rows": m.rows, "columns": m.columns},
+            "traversal_scope": traversal_scope,
+            "active_colour_path": active_colour_path,
             "starting_cell": {
-                "cell_id": start_cell.id,
-                "row": body.start_row,
-                "col": body.start_col,
-                "value": start_val,
-                "review_status": start_cell.review_status,
-                "symbol_lookup": start_map,
+                "cell_id": eff_start_cell.id,
+                "row": effective_start[0],
+                "col": effective_start[1],
+                "value": eff_start_val,
+                "review_status": eff_start_cell.review_status,
+                "symbol_lookup": eff_start_map,
             },
             "method": {
                 "method_id": spec.method_id,
@@ -952,7 +1124,12 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 "rule_status": spec.rule_status,
                 "spec_version": SPEC_VERSION,
                 "plugin": f"{plugin.name}@{plugin.version}",
-                "explanation": plugin.explain_traversal(coords, params=body.params),
+                "explanation": (
+                    f"{active_colour_path['label']} ({active_colour_path['color_name']}) colour-coded traversal: "
+                    f"{len(coords)} cells from (R{effective_start[0]},C{effective_start[1]}) to (R{coords[-1][0]},C{coords[-1][1]})."
+                    if active_colour_path
+                    else plugin.explain_traversal(coords, params=body.params)
+                ),
             },
             "decoding_status": decoding_status,
             "status_label": status_label,
@@ -968,6 +1145,8 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "unicode_validation": unicode_validation,
             "decoding_diagnostics": decoding_diagnostics,
             "word_meanings": interp["word_meanings"],
+            "stitched_clauses": interp.get("stitched_clauses", []),
+            "stitched_contextual_meaning": interp.get("stitched_contextual_meaning") or interp.get("english_meaning"),
             "sources_and_evidence": interp["sources_and_evidence"],
             "language_candidates": interp["language_candidates"],
             "unresolved_words": interp["unresolved_words"],

@@ -27,12 +27,47 @@ export interface DigitalCell {
   row: number;
   col: number;
   value: string | null;
+  akshara?: string | null;
+  phonetic_unit?: string | null;
+  colour_path_id?: string | null;
+  colour_path_label?: string | null;
+  colour_hex?: string | null;
+  colour_fill_hex?: string | null;
   accepted_value: string | null;
   raw_ocr: string | null;
   confidence: number | null;
   review_status: string;
   is_verified: boolean;
   is_unresolved: boolean;
+}
+
+export interface ColourPathDescriptor {
+  path_id: string;
+  path_index: number;
+  shloka_label: string;
+  label: string;
+  color_id: string;
+  color_name: string;
+  color_hex: string;
+  fill_hex: string;
+  source_measured_hex: string;
+  step_start: number;
+  step_end: number;
+  cell_count: number;
+  start_coord: { row: number; col: number };
+  end_coord: { row: number; col: number };
+  started_mid_path?: boolean;
+  direction?: string;
+  traversed_steps?: number;
+}
+
+export interface StitchedClause {
+  clause_index: number;
+  kannada_words: string[];
+  transliteration: string | null;
+  grammatical_frame: string;
+  stitched_english: string;
+  sources: string[];
 }
 
 export interface DocumentedMethod {
@@ -244,6 +279,8 @@ export interface TraversalExecuteResult {
   matrix_id: string;
   matrix_version_id: string;
   dimensions: { rows: number; columns: number };
+  traversal_scope?: string;
+  active_colour_path?: ColourPathDescriptor | null;
   starting_cell: {
     cell_id: string;
     row: number;
@@ -276,6 +313,8 @@ export interface TraversalExecuteResult {
   unicode_validation?: UnicodeValidationReport;
   decoding_diagnostics?: DecodingDiagnostic[];
   word_meanings?: HistoricalWordMeaning[];
+  stitched_clauses?: StitchedClause[];
+  stitched_contextual_meaning?: string | null;
   sources_and_evidence?: HistoricalEvidenceSource[];
   language_candidates?: Array<{ language: string; attested_token_count: number }>;
   unresolved_words?: string[];
@@ -317,7 +356,9 @@ async function tReq<T>(path: string, init?: RequestInit): Promise<T> {
 export const traversalApi = {
   listMatrices: () => tReq<{ items: DigitalMatrixSummary[]; total: number }>("/traversal/matrices"),
   getMatrix: (matrixId: string) =>
-    tReq<{ matrix: DigitalMatrixSummary; cells: DigitalCell[] }>(`/traversal/matrices/${matrixId}`),
+    tReq<{ matrix: DigitalMatrixSummary; colour_paths?: ColourPathDescriptor[]; cells: DigitalCell[] }>(
+      `/traversal/matrices/${matrixId}`
+    ),
   verifyCell: (
     matrixId: string,
     payload: {

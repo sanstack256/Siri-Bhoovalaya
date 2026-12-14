@@ -54,8 +54,12 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     assert r_mut.status_code == 409
 
     # 1c. v1 (raw OCR) vs v2 (verified p.39) audit diff proves exact OCR corruption corrections
-    cell_grid_map = {(c["row"], c["col"]): c["value"] for c in body_grid["cells"]}
-    assert cell_grid_map[(20, 5)] == "54-1"
+    cell_grid_map = {(c["row"], c["col"]): c for c in body_grid["cells"]}
+    assert cell_grid_map[(20, 5)]["value"] == "54-1"
+    assert cell_grid_map[(20, 5)]["akshara"] == "ರ"
+    assert cell_grid_map[(1, 14)]["value"] == "1"
+    assert cell_grid_map[(1, 14)]["akshara"] == "ಅ"
+    assert len(body_grid["colour_paths"]) == 8
     r_diff = client.get(f"/api/v1/traversal/matrices/{cakra['id']}/audit-diff")
     assert r_diff.status_code == 200
     diff_body = r_diff.json()
@@ -64,6 +68,60 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     diff_map = {(d["row"], d["col"]): d for d in diff_body["diffs"]}
     assert diff_map[(8, 7)]["v2_verified"] == "53"
     assert diff_map[(11, 17)]["v2_verified"] == "43"
+
+    # 1d. User-controlled COLOUR_PATH_ONLY scope traverses ONLY the selected colour-coded path (not all 729 cells)
+    r_green_only = client.post(
+        "/api/v1/traversal/execute",
+        json={
+            "matrix_id": cakra["id"],
+            "start_row": 19,
+            "start_col": 26,
+            "method_id": "CHAKRA_BANDHA",
+            "params": {"traversal_scope": "COLOUR_PATH_ONLY", "colour_path_id": "shloka_2s"},
+        },
+    )
+    assert r_green_only.status_code == 200
+    d_green = r_green_only.json()
+    assert len(d_green["path"]) == 102
+    assert d_green["traversal_scope"] == "COLOUR_PATH_ONLY"
+    assert d_green["active_colour_path"]["path_id"] == "shloka_2s"
+    assert d_green["composed_original_text"].startswith("ಟಣೆಯಕೋಲುಪುಸ್ತಕ")
+    assert len(d_green["stitched_clauses"]) >= 3
+    assert d_green["stitched_contextual_meaning"] is not None
+
+    # Mid-path click in Red 1S stops strictly at the Red colour boundary (never dumps all 729 cells)
+    r_mid = client.post(
+        "/api/v1/traversal/execute",
+        json={
+            "matrix_id": cakra["id"],
+            "start_row": 25,
+            "start_col": 17,
+            "method_id": "CHAKRA_BANDHA",
+            "params": {"traversal_scope": "COLOUR_PATH_ONLY", "from_clicked_cell_only": True},
+        },
+    )
+    assert r_mid.status_code == 200
+    d_mid = r_mid.json()
+    assert len(d_mid["path"]) == 93
+    assert d_mid["active_colour_path"]["path_id"] == "shloka_1S"
+    assert d_mid["active_colour_path"]["started_mid_path"] is True
+
+    # Custom step count scope respects exact user-chosen N steps
+    r_custom = client.post(
+        "/api/v1/traversal/execute",
+        json={
+            "matrix_id": cakra["id"],
+            "start_row": 1,
+            "start_col": 14,
+            "method_id": "CHAKRA_BANDHA",
+            "params": {"traversal_scope": "CUSTOM_STEPS", "max_steps": 24},
+        },
+    )
+    assert r_custom.status_code == 200
+    d_cust = r_custom.json()
+    assert len(d_cust["path"]) == 24
+    assert len(d_cust["stitched_clauses"]) >= 1
+    assert d_cust["stitched_contextual_meaning"] is not None
 
     # 3. Documented methods endpoint NEVER leaks synthetic row-major/serpentine/revisit-loop plugins
     res_methods = client.get("/api/v1/traversal/methods")
