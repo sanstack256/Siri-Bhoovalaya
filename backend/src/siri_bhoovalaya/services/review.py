@@ -132,6 +132,14 @@ def apply_cell_corrections(
     get_fabric_cache().invalidate_dependency("matrix_cell", active_ver.id)
     db.commit()
     reconcile_graph_outbox(db, batch_size=200)
+    # Invalidate dependent intelligence & decode caches whenever verified matrix cells change
+    try:
+        from siri_bhoovalaya.intelligence.service import get_intelligence_service
+
+        get_intelligence_service().invalidate_cache(db)
+    except Exception:  # noqa: BLE001
+        pass
+
     return updated_cells
 
 

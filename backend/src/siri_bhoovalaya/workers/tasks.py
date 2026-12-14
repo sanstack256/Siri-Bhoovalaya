@@ -185,3 +185,15 @@ def ingest_historical_graphrag_corpus_task(self, force_update: bool = False) -> 
         return svc.ingest_default_historical_corpus(db, force_update=force_update)
     finally:
         db.close()
+
+
+@celery_app.task(bind=True, name="siri_bhoovalaya.precompute_intelligence_layer", queue="default", max_retries=2)
+def precompute_intelligence_layer_task(self, force_rebuild: bool = False) -> dict:
+    """Background Celery task precomputing Cross-Bandha, Cross-Shloka, Pattern Mining & FalkorDB Knowledge Graph."""
+    from siri_bhoovalaya.intelligence.service import get_intelligence_service
+
+    db = get_session_factory()()
+    try:
+        return get_intelligence_service().ensure_synced(db, force_rebuild=force_rebuild)
+    finally:
+        db.close()

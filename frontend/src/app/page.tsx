@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Play,
   Pause,
@@ -13,6 +14,7 @@ import {
   ChevronUp,
   Edit3,
   FastForward,
+  GitBranch,
 } from "lucide-react";
 import {
   traversalApi,
@@ -197,6 +199,24 @@ export default function DigitalTraversalHomePage() {
     },
     [cells, executeFromCell, selectedDirection]
   );
+
+  // Support deep-linking from Obsidian Knowledge Graph (e.g. /?colourPath=shloka_2s)
+  const [deepLinkHandled, setDeepLinkHandled] = useState<boolean>(false);
+  useEffect(() => {
+    if (deepLinkHandled || colourPaths.length === 0 || cells.length === 0) return;
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const cpParam = sp.get("colourPath");
+    if (cpParam) {
+      const target = colourPaths.find(
+        (cp) => cp.path_id.toLowerCase() === cpParam.toLowerCase() || cp.shloka_label.toLowerCase() === cpParam.toLowerCase()
+      );
+      if (target) {
+        setDeepLinkHandled(true);
+        executeColourPath(target);
+      }
+    }
+  }, [colourPaths, cells, deepLinkHandled, executeColourPath]);
 
   // Smooth playback timer for multi-step traversals (faster for 729-cell full Chakra)
   useEffect(() => {
@@ -614,10 +634,22 @@ export default function DigitalTraversalHomePage() {
                 </span>
               </div>
             </div>
-            <div className="text-[11px] font-mono-tech text-[var(--text-secondary)] min-w-0 break-words">
-              {result.method.name} ({result.method.rule_status}
-              {result.method.spec_version ? ` · ${result.method.spec_version}` : ""}) · SHA-256:{" "}
-              {result.integrity_hash.slice(0, 12)}
+            <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono-tech text-[var(--text-secondary)] min-w-0 break-words">
+              <span>
+                {result.method.name} ({result.method.rule_status}
+                {result.method.spec_version ? ` · ${result.method.spec_version}` : ""}) · SHA-256:{" "}
+                {result.integrity_hash.slice(0, 12)}
+              </span>
+              <Link
+                href={
+                  result.active_colour_path
+                    ? `/graph?node=${encodeURIComponent(`shloka:adhyaya1_puta1_${result.active_colour_path.shloka_label}`)}&mode=local&depth=1`
+                    : `/graph?node=${encodeURIComponent(`chakra:${result.matrix_id}`)}&mode=local&depth=1`
+                }
+                className="px-2.5 py-1 rounded-[6px] bg-[var(--brand-primary)] text-white text-[11px] font-sans font-medium inline-flex items-center gap-1 hover:opacity-95 shrink-0"
+              >
+                <GitBranch className="w-3 h-3" /> Local Knowledge Graph
+              </Link>
             </div>
           </div>
 
