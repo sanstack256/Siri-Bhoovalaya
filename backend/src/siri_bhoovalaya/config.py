@@ -30,7 +30,16 @@ class Settings(BaseSettings):
     falkordb_port: int = Field(default=6380)
     falkordb_password: str = Field(default="change_me_falkordb_password")
     falkordb_graph_name: str = Field(default="siri_bhoovalaya")
+    falkordb_graphrag_graph_name: str = Field(default="siri_bhoovalaya_historical_rag")
     falkordb_query_timeout_ms: int = Field(default=10000)
+
+    # FalkorDB GraphRAG SDK provider & ontology configuration (server-side only)
+    graphrag_llm_model: str = Field(default="")  # e.g. "openai/gpt-4o-mini", "gemini/gemini-2.0-flash", "ollama/llama3.1"
+    graphrag_extraction_model: str = Field(default="")
+    graphrag_embedding_model: str = Field(default="")  # e.g. "openai/text-embedding-3-small" or blank for local deterministic hash embedder
+    graphrag_embedding_dimensions: int = Field(default=256)
+    graphrag_ontology_version: str = Field(default="historical-ontology-v1.0")
+    graphrag_retrieval_top_k: int = Field(default=12)
 
     # Redis
     redis_host: str = Field(default="localhost")

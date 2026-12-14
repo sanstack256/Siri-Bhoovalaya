@@ -72,6 +72,47 @@ export interface UnicodeValidationReport {
   codepoints_sample: string[];
 }
 
+export interface HistoricalWordMeaning {
+  original_word: string;
+  lemma: string | null;
+  root_word: string | null;
+  language: string;
+  historical_stage: string | null;
+  transliteration: string | null;
+  phonetic_representation: string | null;
+  part_of_speech: string | null;
+  morphological_form: string | null;
+  historical_meaning: string | null;
+  alternative_meanings: Array<{
+    language: string;
+    lemma: string;
+    meaning: string;
+    evidence_type: string;
+    source_title: string | null;
+    page_or_folio: string | null;
+  }>;
+  evidence_status: string;
+  source_id: string | null;
+  source_title: string | null;
+  source_author: string | null;
+  page_or_folio: string | null;
+  historical_period: string | null;
+  attested_usage: string | null;
+}
+
+export interface HistoricalEvidenceSource {
+  citation_id: string;
+  source_id: string | null;
+  source_title: string | null;
+  author_or_editor: string | null;
+  page_or_folio: string | null;
+  retrieved_passage: string;
+  historical_period: string | null;
+  evidence_category: string | null;
+  retrieval_channel: string;
+  vector_distance: number | null;
+}
+
 export interface TraversalExecuteResult {
   matrix_id: string;
   matrix_version_id: string;
@@ -100,6 +141,11 @@ export interface TraversalExecuteResult {
   composed_original_text: string | null;
   unicode_validation?: UnicodeValidationReport;
   decoding_diagnostics?: DecodingDiagnostic[];
+  word_meanings?: HistoricalWordMeaning[];
+  sources_and_evidence?: HistoricalEvidenceSource[];
+  language_candidates?: Array<{ language: string; attested_token_count: number }>;
+  unresolved_words?: string[];
+  interpretation_status?: string;
   english_translation: string | null;
   translation_status: string;
   translation_notes: string | null;

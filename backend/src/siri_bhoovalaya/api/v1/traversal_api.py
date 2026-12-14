@@ -39,9 +39,9 @@ from siri_bhoovalaya.decode.specification import (
     get_specification,
     list_specifications,
 )
-from siri_bhoovalaya.decode.translator import translate_decoded_text
 from siri_bhoovalaya.decode.validation import validate_traversal_path
 from siri_bhoovalaya.fabric.cache import get_fabric_cache
+from siri_bhoovalaya.graphrag.service import get_historical_graphrag_service
 from siri_bhoovalaya.schemas.matrix import BatchCellCorrectionRequest
 from siri_bhoovalaya.services.review import apply_cell_corrections, get_active_version
 
@@ -352,7 +352,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "submatrix_key_id": body.submatrix_key_id,
             **(body.params or {}),
         },
-        policy_version="digital-traversal-v3",
+        policy_version="digital-traversal-v4",
     )
     cached = cache.get_decode_memory(cache_key)
     if cached is not None:
@@ -623,8 +623,10 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             decoding_status = "AMBIGUOUS"
             status_label = "Ambiguous / incomplete cells"
 
-        trans = translate_decoded_text(
-            composed_original_text=composed_text,
+        graphrag_svc = get_historical_graphrag_service()
+        interp = graphrag_svc.interpret_decoded_text(
+            db,
+            decoded_text=composed_text,
             decoding_status=decoding_status,
             detected_script="Kannada" if any("\u0C80" <= ch <= "\u0CFF" for ch in (composed_text or "")) else None,
         )
@@ -668,9 +670,15 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "composed_original_text": composed_text,
             "unicode_validation": unicode_validation,
             "decoding_diagnostics": decoding_diagnostics,
-            "english_translation": trans["english_translation"],
-            "translation_status": trans["translation_status"],
-            "translation_notes": trans["language_uncertainty"],
+            "word_meanings": interp["word_meanings"],
+            "sources_and_evidence": interp["sources_and_evidence"],
+            "language_candidates": interp["language_candidates"],
+            "unresolved_words": interp["unresolved_words"],
+            "citation_validation": interp["citation_validation"],
+            "interpretation_status": interp["interpretation_status"],
+            "english_translation": interp["english_translation"],
+            "translation_status": interp["translation_status"],
+            "translation_notes": interp["translation_notes"],
             "blockers": blockers,
             "trace": path_steps,
             "decode_run_id": None,

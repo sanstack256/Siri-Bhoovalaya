@@ -173,3 +173,15 @@ def run_research_workflow_task(self, workflow_id: str, start_step: str | None = 
         return {"workflow_id": wf.id, "state": wf.state, "outcome": wf.outcome}
     finally:
         db.close()
+
+
+@celery_app.task(bind=True, name="siri_bhoovalaya.ingest_historical_graphrag", queue="default", max_retries=2)
+def ingest_historical_graphrag_corpus_task(self, force_update: bool = False) -> dict:
+    from siri_bhoovalaya.graphrag.service import get_historical_graphrag_service
+
+    db = get_session_factory()()
+    try:
+        svc = get_historical_graphrag_service()
+        return svc.ingest_default_historical_corpus(db, force_update=force_update)
+    finally:
+        db.close()

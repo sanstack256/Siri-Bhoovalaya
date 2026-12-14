@@ -73,7 +73,9 @@ jobs:
           sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-kan libgl1 libglib2.0-0
       - name: Install Backend Package
         working-directory: backend
-        run: pip install ".[dev]"
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install ".[dev]"
       - name: Run Migrations & Full Stage 1-5 Test Suite
         working-directory: backend
         env:

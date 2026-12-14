@@ -5,6 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
     libgl1 \
     libglib2.0-0 \
     libsm6 \
@@ -20,11 +21,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY pyproject.toml alembic.ini ./
+RUN pip install --upgrade pip \
+    && pip install --index-url https://download.pytorch.org/whl/cpu torch \
+    && pip install "graphrag-sdk[litellm]==1.7.1"
+
 COPY src ./src
 COPY alembic ./alembic
 COPY tests ./tests
 
-RUN pip install --upgrade pip && pip install ".[dev]" \
+RUN pip install ".[dev]" \
     && chown -R sbuser:sbuser /app
 
 USER sbuser

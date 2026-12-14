@@ -51,8 +51,9 @@ export default function DigitalTraversalHomePage() {
   const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(false);
 
-  // Expandable traceability & inline cell verification
+  // Expandable traceability, word meanings & inline cell verification
   const [traceOpen, setTraceOpen] = useState<boolean>(false);
+  const [expandedWordIdx, setExpandedWordIdx] = useState<number | null>(null);
   const [editingCell, setEditingCell] = useState<boolean>(false);
   const [editValue, setEditValue] = useState<string>("");
   const [savingCell, setSavingCell] = useState<boolean>(false);
@@ -533,7 +534,7 @@ export default function DigitalTraversalHomePage() {
 
             <div className="min-w-0 p-4 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] space-y-1.5 overflow-hidden">
               <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Section C — English Translation
+                Section D — English Translation (Historical GraphRAG Grounded)
               </div>
               {result.english_translation ? (
                 <div className="text-[15px] leading-relaxed max-h-[180px] overflow-y-auto break-words">
@@ -541,14 +542,137 @@ export default function DigitalTraversalHomePage() {
                 </div>
               ) : (
                 <div className="text-[13px] text-[var(--text-secondary)] break-words">
-                  {result.translation_notes || "Translation unavailable until original text is decoded and a translation provider is configured."}
+                  {result.translation_notes || "Contextual English synthesis requires configuring GRAPHRAG_LLM_MODEL; retrieved historical word meanings and citations are shown below."}
                 </div>
               )}
               <div className="text-[11px] font-mono-tech text-[var(--text-secondary)] pt-1 break-words">
                 Status: {result.translation_status}
+                {result.language_candidates && result.language_candidates.length > 0
+                  ? ` · Candidate languages: ${result.language_candidates.map((l) => `${l.language} (${l.attested_token_count})`).join(", ")}`
+                  : ""}
               </div>
             </div>
           </div>
+
+          {/* SECTION C — HISTORICAL WORD MEANINGS */}
+          {result.word_meanings && result.word_meanings.length > 0 && (
+            <div className="space-y-2 min-w-0">
+              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
+                Section C — Historical Word Meanings ({result.word_meanings.length} analyzed · click a row to inspect alternatives)
+              </div>
+              <div className="max-h-[260px] overflow-auto rounded-[8px] border border-[var(--border-neutral)]">
+                <table className="w-full text-left border-collapse text-[12px]">
+                  <thead className="sticky top-0 bg-[var(--bg-surface-secondary)] z-10">
+                    <tr className="border-b border-[var(--border-neutral)] text-[11px] text-[var(--text-secondary)]">
+                      <th className="py-2 px-3 whitespace-nowrap">Original Word</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Lemma</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Language</th>
+                      <th className="py-2 px-3">Historical Meaning</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Evidence Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-neutral)] bg-[var(--bg-surface)]">
+                    {result.word_meanings.map((wm, idx) => {
+                      const isExp = expandedWordIdx === idx;
+                      return (
+                        <tr
+                          key={`${wm.original_word}-${idx}`}
+                          onClick={() => setExpandedWordIdx(isExp ? null : idx)}
+                          className="cursor-pointer hover:bg-[var(--brand-surface-light)]/50 align-top"
+                        >
+                          <td className="py-2 px-3 font-kannada text-[14px] whitespace-nowrap" lang="kn">
+                            {wm.original_word}
+                            {wm.transliteration ? (
+                              <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
+                                {wm.transliteration}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="py-2 px-3 font-kannada whitespace-nowrap" lang="kn">
+                            {wm.lemma || "—"}
+                            {wm.root_word ? (
+                              <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
+                                root: {wm.root_word}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="py-2 px-3 whitespace-nowrap">
+                            <div>{wm.language}</div>
+                            {wm.part_of_speech ? (
+                              <div className="text-[10px] text-[var(--text-secondary)]">{wm.part_of_speech}</div>
+                            ) : null}
+                          </td>
+                          <td className="py-2 px-3 break-words">
+                            <div>{wm.historical_meaning || "Unresolved — no historical attestation found"}</div>
+                            {isExp && (
+                              <div className="mt-2 p-2 rounded bg-[var(--bg-surface-secondary)] text-[11px] space-y-1">
+                                {wm.attested_usage && (
+                                  <div>
+                                    <strong>Attested usage:</strong> {wm.attested_usage}
+                                  </div>
+                                )}
+                                {wm.source_title && (
+                                  <div>
+                                    <strong>Source:</strong> {wm.source_title}
+                                    {wm.page_or_folio ? ` (${wm.page_or_folio})` : ""}
+                                  </div>
+                                )}
+                                {wm.alternative_meanings.length > 1 && (
+                                  <div>
+                                    <strong>Alternative meanings:</strong>{" "}
+                                    {wm.alternative_meanings.map((a) => `[${a.language}] ${a.meaning}`).join(" | ")}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 font-mono-tech text-[10px] whitespace-nowrap">
+                            {wm.evidence_status}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION E — SOURCES AND EVIDENCE */}
+          {result.sources_and_evidence && result.sources_and_evidence.length > 0 && (
+            <div className="space-y-2 min-w-0">
+              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
+                Section E — Sources and Historical Evidence ({result.sources_and_evidence.length} retrieved)
+              </div>
+              <div className="max-h-[220px] overflow-y-auto space-y-2">
+                {result.sources_and_evidence.map((ev) => (
+                  <div
+                    key={ev.citation_id}
+                    className="p-3 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] text-[12px] space-y-1"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        {ev.source_title || ev.source_id || "Historical Source"}
+                        {ev.author_or_editor ? ` — ${ev.author_or_editor}` : ""}
+                      </span>
+                      <span className="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-neutral)]">
+                        {ev.evidence_category || ev.retrieval_channel}
+                        {ev.page_or_folio ? ` · ${ev.page_or_folio}` : ""}
+                      </span>
+                    </div>
+                    <div className="font-kannada text-[12px] text-[var(--text-primary)] break-words" lang="kn">
+                      {ev.retrieved_passage}
+                    </div>
+                    {ev.historical_period && (
+                      <div className="text-[11px] text-[var(--text-secondary)]">
+                        Historical period: {ev.historical_period}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* SEPARATE DECODING DIAGNOSTICS (never injected into Kannada original text) */}
           {result.decoding_diagnostics && result.decoding_diagnostics.length > 0 && (

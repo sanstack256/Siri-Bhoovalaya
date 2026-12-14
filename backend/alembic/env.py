@@ -5,7 +5,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from siri_bhoovalaya.config import get_settings
-from siri_bhoovalaya.db import decode_models, knowledge_models, models, stage4_models  # noqa: F401
+from siri_bhoovalaya.db import decode_models, graphrag_models, knowledge_models, models, stage4_models  # noqa: F401
 from siri_bhoovalaya.db.session import Base
 
 config = context.config
