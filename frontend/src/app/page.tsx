@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import {
   traversalApi,
+  type CharacterTraceSpan,
   type DigitalCell,
   type DigitalMatrixSummary,
   type DocumentedMethod,
@@ -34,7 +35,7 @@ export default function DigitalTraversalHomePage() {
   const [matrices, setMatrices] = useState<DigitalMatrixSummary[]>([]);
   const [methods, setMethods] = useState<DocumentedMethod[]>([]);
   const [selectedMatrixId, setSelectedMatrixId] = useState<string>("");
-  const [selectedMethodId, setSelectedMethodId] = useState<string>("SHRENI_BANDHA");
+  const [selectedMethodId, setSelectedMethodId] = useState<string>("CHAKRA_BANDHA");
   const [selectedDirection, setSelectedDirection] = useState<string>("NORTH_EAST");
 
   const [matrixDetail, setMatrixDetail] = useState<DigitalMatrixSummary | null>(null);
@@ -51,9 +52,11 @@ export default function DigitalTraversalHomePage() {
   const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(false);
 
-  // Expandable traceability, word meanings & inline cell verification
+  // Expandable traceability, character provenance, word meanings & inline cell verification
   const [traceOpen, setTraceOpen] = useState<boolean>(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState<boolean>(false);
   const [expandedWordIdx, setExpandedWordIdx] = useState<number | null>(null);
+  const [selectedCharSpan, setSelectedCharSpan] = useState<CharacterTraceSpan | null>(null);
   const [editingCell, setEditingCell] = useState<boolean>(false);
   const [editValue, setEditValue] = useState<string>("");
   const [savingCell, setSavingCell] = useState<boolean>(false);
@@ -87,8 +90,8 @@ export default function DigitalTraversalHomePage() {
         if (!active) return;
         setMatrices(mRes.items);
         setMethods(methRes.methods);
-        if (methRes.methods.some((m) => m.method_id === "SHRENI_BANDHA")) {
-          setSelectedMethodId("SHRENI_BANDHA");
+        if (methRes.methods.some((m) => m.method_id === "CHAKRA_BANDHA")) {
+          setSelectedMethodId("CHAKRA_BANDHA");
         } else if (methRes.methods[0]) {
           setSelectedMethodId(methRes.methods[0].method_id);
         }
@@ -113,6 +116,7 @@ export default function DigitalTraversalHomePage() {
     async (cell: DigitalCell, methodId: string, direction: string) => {
       if (!selectedMatrixId) return;
       setSelectedCell(cell);
+      setSelectedCharSpan(null);
       setEditingCell(false);
       setEditValue(cell.value || "");
       setTraversing(true);
@@ -140,7 +144,7 @@ export default function DigitalTraversalHomePage() {
     [selectedMatrixId]
   );
 
-  // Smooth playback timer for multi-step traversals (faster for 729-cell full Cakra)
+  // Smooth playback timer for multi-step traversals (faster for 729-cell full Chakra)
   useEffect(() => {
     if (!playing || !result || result.path.length <= 1) return;
     const intervalMs = result.path.length > 100 ? 45 : 220;
@@ -201,13 +205,13 @@ export default function DigitalTraversalHomePage() {
       <section className="w-full min-w-0 rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
         <div className="min-w-0">
           <label
-            htmlFor="cakra-select"
+            htmlFor="chakra-select"
             className="block text-[11px] font-medium text-[var(--text-secondary)] uppercase tracking-wider mb-1"
           >
-            Select Cakra / Matrix
+            Select Chakra / Matrix
           </label>
           <select
-            id="cakra-select"
+            id="chakra-select"
             value={selectedMatrixId}
             onChange={(e) => {
               setSelectedMatrixId(e.target.value);
@@ -351,7 +355,7 @@ export default function DigitalTraversalHomePage() {
       {/* CENTERED DIGITAL MATRIX */}
       {loadingMatrix ? (
         <div className="rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] p-10 text-center text-[13px] text-[var(--text-secondary)]">
-          Loading native digital Cakra matrix from PostgreSQL...
+          Loading native digital Chakra matrix from PostgreSQL...
         </div>
       ) : matrixDetail ? (
         <DigitalMatrixGrid
@@ -359,6 +363,7 @@ export default function DigitalTraversalHomePage() {
           columns={matrixDetail.columns}
           cells={cells}
           selectedCoord={selectedCell ? { row: selectedCell.row, col: selectedCell.col } : null}
+          highlightedCoords={selectedCharSpan?.source_coords || []}
           path={result?.path || []}
           pathGroups={result?.path_groups || []}
           boundaryMarkers={result?.boundary_color_markers || []}
@@ -448,11 +453,11 @@ export default function DigitalTraversalHomePage() {
       {/* DECODED RESULT PANEL IMMEDIATELY BELOW MATRIX */}
       {result && (
         <section className="w-full min-w-0 rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] p-5 space-y-5 overflow-hidden">
-          {/* SECTION D — DECODING STATUS BANNER */}
+          {/* DECODING STATUS HEADER */}
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-neutral)] pb-4 min-w-0">
             <div className="space-y-1 min-w-0">
               <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Section D — Decoding Status
+                Chakra Decoding Run Status
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {result.decoding_status === "COMPLETE" ? (
@@ -467,265 +472,445 @@ export default function DigitalTraversalHomePage() {
               </div>
             </div>
             <div className="text-[11px] font-mono-tech text-[var(--text-secondary)] min-w-0 break-words">
-              {result.method.name} ({result.method.rule_status}) · SHA-256:{" "}
+              {result.method.name} ({result.method.rule_status}
+              {result.method.spec_version ? ` · ${result.method.spec_version}` : ""}) · SHA-256:{" "}
               {result.integrity_hash.slice(0, 12)}
             </div>
           </div>
 
-          {/* Honest Blockers */}
-          {result.blockers.length > 0 && (
-            <div className="p-3.5 rounded-[8px] bg-amber-50 border border-amber-200 text-amber-950 space-y-1.5 text-[12px] min-w-0 overflow-hidden">
-              <div className="font-semibold">Notes / Remaining Verification Items:</div>
-              <ul className="list-disc ml-5 space-y-1 break-words">
-                {result.blockers.map((b, i) => (
-                  <li key={i} className="break-words">{b}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* SECTION A — EXTRACTED SEQUENCE (bounded height + scroll so 729 cells never overflow) */}
+          {/* SECTION A — NUMERICAL SEQUENCE */}
           <div className="space-y-1.5 min-w-0">
             <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-              Section A — Extracted Sequence ({result.extracted_sequence.length} cells in traversal order)
+              Section A — Numerical Sequence ({result.extracted_sequence.length} cells in verified traversal order · click any token to highlight cell)
             </div>
-            <div className="p-3 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] font-mono-tech text-[12px] max-h-[140px] overflow-y-auto break-words leading-relaxed">
-              {result.extracted_sequence.length > 0
-                ? result.extracted_sequence.map((v) => (v === null ? "[EMPTY]" : v)).join(" → ")
-                : "No values extracted."}
-            </div>
-          </div>
-
-          {/* SECTION B & C — DECODED ORIGINAL TEXT & ENGLISH TRANSLATION SIDE-BY-SIDE */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
-            <div className="min-w-0 p-4 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] space-y-2 overflow-hidden">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                  Section B — Decoded Original Text (Kannada Unicode NFC)
-                </div>
-                {result.unicode_validation && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono-tech ${result.unicode_validation.is_valid
-                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                        : "bg-red-50 text-red-800 border border-red-200"
-                      }`}
-                  >
-                    {result.unicode_validation.is_valid ? "Unicode NFC OK" : "Unicode Warning"}
-                  </span>
-                )}
-              </div>
-              {result.composed_original_text ? (
-                <div
-                  lang="kn"
-                  className="font-kannada text-[18px] font-normal leading-[1.8] max-h-[200px] overflow-y-auto"
-                >
-                  {result.composed_original_text}
-                </div>
-              ) : (
-                <div className="text-[13px] text-[var(--text-secondary)] break-words">
-                  Original-language text not composed yet (approve 1–64 numeric-to-phonetic mappings or select the Kannada Character Cakra).
-                </div>
-              )}
-              {result.phonetic_sequence && result.phonetic_sequence.some(Boolean) && (
-                <div className="pt-1.5 border-t border-[var(--border-neutral)] text-[11px] font-mono-tech text-[var(--text-secondary)] max-h-[72px] overflow-y-auto break-words">
-                  Phonetic: {result.phonetic_sequence.filter(Boolean).join(" · ")}
-                </div>
-              )}
-            </div>
-
-            <div className="min-w-0 p-4 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] space-y-1.5 overflow-hidden">
-              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Section D — English Translation (Historical GraphRAG Grounded)
-              </div>
-              {result.english_translation ? (
-                <div className="text-[15px] leading-relaxed max-h-[180px] overflow-y-auto break-words">
-                  {result.english_translation}
-                </div>
-              ) : (
-                <div className="text-[13px] text-[var(--text-secondary)] break-words">
-                  {result.translation_notes || "Contextual English synthesis requires configuring GRAPHRAG_LLM_MODEL; retrieved historical word meanings and citations are shown below."}
-                </div>
-              )}
-              <div className="text-[11px] font-mono-tech text-[var(--text-secondary)] pt-1 break-words">
-                Status: {result.translation_status}
-                {result.language_candidates && result.language_candidates.length > 0
-                  ? ` · Candidate languages: ${result.language_candidates.map((l) => `${l.language} (${l.attested_token_count})`).join(", ")}`
-                  : ""}
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION C — HISTORICAL WORD MEANINGS */}
-          {result.word_meanings && result.word_meanings.length > 0 && (
-            <div className="space-y-2 min-w-0">
-              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Section C — Historical Word Meanings ({result.word_meanings.length} analyzed · click a row to inspect alternatives)
-              </div>
-              <div className="max-h-[260px] overflow-auto rounded-[8px] border border-[var(--border-neutral)]">
-                <table className="w-full text-left border-collapse text-[12px]">
-                  <thead className="sticky top-0 bg-[var(--bg-surface-secondary)] z-10">
-                    <tr className="border-b border-[var(--border-neutral)] text-[11px] text-[var(--text-secondary)]">
-                      <th className="py-2 px-3 whitespace-nowrap">Original Word</th>
-                      <th className="py-2 px-3 whitespace-nowrap">Lemma</th>
-                      <th className="py-2 px-3 whitespace-nowrap">Language</th>
-                      <th className="py-2 px-3">Historical Meaning</th>
-                      <th className="py-2 px-3 whitespace-nowrap">Evidence Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-neutral)] bg-[var(--bg-surface)]">
-                    {result.word_meanings.map((wm, idx) => {
-                      const isExp = expandedWordIdx === idx;
-                      return (
-                        <tr
-                          key={`${wm.original_word}-${idx}`}
-                          onClick={() => setExpandedWordIdx(isExp ? null : idx)}
-                          className="cursor-pointer hover:bg-[var(--brand-surface-light)]/50 align-top"
-                        >
-                          <td className="py-2 px-3 font-kannada text-[14px] whitespace-nowrap" lang="kn">
-                            {wm.original_word}
-                            {wm.transliteration ? (
-                              <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
-                                {wm.transliteration}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="py-2 px-3 font-kannada whitespace-nowrap" lang="kn">
-                            {wm.lemma || "—"}
-                            {wm.root_word ? (
-                              <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
-                                root: {wm.root_word}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="py-2 px-3 whitespace-nowrap">
-                            <div>{wm.language}</div>
-                            {wm.part_of_speech ? (
-                              <div className="text-[10px] text-[var(--text-secondary)]">{wm.part_of_speech}</div>
-                            ) : null}
-                          </td>
-                          <td className="py-2 px-3 break-words">
-                            <div>{wm.historical_meaning || "Unresolved — no historical attestation found"}</div>
-                            {isExp && (
-                              <div className="mt-2 p-2 rounded bg-[var(--bg-surface-secondary)] text-[11px] space-y-1">
-                                {wm.attested_usage && (
-                                  <div>
-                                    <strong>Attested usage:</strong> {wm.attested_usage}
-                                  </div>
-                                )}
-                                {wm.source_title && (
-                                  <div>
-                                    <strong>Source:</strong> {wm.source_title}
-                                    {wm.page_or_folio ? ` (${wm.page_or_folio})` : ""}
-                                  </div>
-                                )}
-                                {wm.alternative_meanings.length > 1 && (
-                                  <div>
-                                    <strong>Alternative meanings:</strong>{" "}
-                                    {wm.alternative_meanings.map((a) => `[${a.language}] ${a.meaning}`).join(" | ")}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-2 px-3 font-mono-tech text-[10px] whitespace-nowrap">
-                            {wm.evidence_status}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION E — SOURCES AND EVIDENCE */}
-          {result.sources_and_evidence && result.sources_and_evidence.length > 0 && (
-            <div className="space-y-2 min-w-0">
-              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Section E — Sources and Historical Evidence ({result.sources_and_evidence.length} retrieved)
-              </div>
-              <div className="max-h-[220px] overflow-y-auto space-y-2">
-                {result.sources_and_evidence.map((ev) => (
-                  <div
-                    key={ev.citation_id}
-                    className="p-3 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] text-[12px] space-y-1"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold">
-                        {ev.source_title || ev.source_id || "Historical Source"}
-                        {ev.author_or_editor ? ` — ${ev.author_or_editor}` : ""}
-                      </span>
-                      <span className="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-neutral)]">
-                        {ev.evidence_category || ev.retrieval_channel}
-                        {ev.page_or_folio ? ` · ${ev.page_or_folio}` : ""}
-                      </span>
-                    </div>
-                    <div className="font-kannada text-[12px] text-[var(--text-primary)] break-words" lang="kn">
-                      {ev.retrieved_passage}
-                    </div>
-                    {ev.historical_period && (
-                      <div className="text-[11px] text-[var(--text-secondary)]">
-                        Historical period: {ev.historical_period}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SEPARATE DECODING DIAGNOSTICS (never injected into Kannada original text) */}
-          {result.decoding_diagnostics && result.decoding_diagnostics.length > 0 && (
-            <div className="p-3.5 rounded-[8px] bg-red-50/70 border border-red-200 text-red-950 space-y-2 text-[12px] min-w-0 overflow-hidden">
-              <div className="font-semibold">
-                Unresolved / Out-of-Domain Token Diagnostics ({result.decoding_diagnostics.length} cell
-                {result.decoding_diagnostics.length === 1 ? "" : "s"} — excluded from Kannada text)
-              </div>
-              <div className="max-h-[140px] overflow-y-auto space-y-1 font-mono-tech text-[11px]">
-                {result.decoding_diagnostics.map((d, i) => (
-                  <div
-                    key={`${d.step}-${i}`}
+            <div className="p-3 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] font-mono-tech text-[12px] max-h-[130px] overflow-y-auto flex flex-wrap gap-1 leading-relaxed">
+              {result.path.length > 0 ? (
+                result.path.map((st, idx) => (
+                  <button
+                    key={st.step}
+                    type="button"
                     onClick={() => {
                       setPlaying(false);
-                      setActiveStepIdx(Math.max(0, d.step - 1));
+                      setActiveStepIdx(idx);
+                      setSelectedCharSpan(null);
                     }}
-                    className="flex flex-wrap items-center gap-2 px-2 py-1 rounded bg-white/80 border border-red-100 cursor-pointer hover:bg-red-100/50"
+                    title={`Step #${st.step} · (R${st.row}, C${st.col}) · ${st.edge_type_from_prev || ""}`}
+                    className={`px-1.5 py-0.5 rounded border text-[11px] transition-colors cursor-pointer ${
+                      idx === activeStepIdx
+                        ? "bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] font-semibold"
+                        : st.is_arrow_transition
+                          ? "bg-amber-50 border-amber-300 text-amber-950"
+                          : "bg-white border-[var(--border-neutral)] hover:border-[var(--brand-primary)]"
+                    }`}
                   >
-                    <span className="font-semibold">Step #{d.step}</span>
-                    <span>(R{d.row}, C{d.col})</span>
-                    <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-900">{d.error_code}</span>
-                    <span>raw: {d.raw_value ?? "EMPTY"}</span>
-                  </div>
-                ))}
-              </div>
+                    {st.is_arrow_transition ? "↓ " : ""}
+                    {st.value ?? "∅"}
+                  </button>
+                ))
+              ) : (
+                <span className="text-[var(--text-secondary)]">No values extracted.</span>
+              )}
             </div>
-          )}
+          </div>
 
-          {/* SECTION E — EXPANDABLE TRACEABILITY (scroll-contained, click row to highlight cell) */}
-          <div className="border-t border-[var(--border-neutral)] pt-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setTraceOpen((o) => !o)}
-              className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--brand-primary)] hover:underline"
-            >
-              {traceOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              Section E — Technical Traceability ({result.trace.length} step
-              {result.trace.length === 1 ? "" : "s"} · Click any row to jump on matrix)
-            </button>
+          {/* SECTION B — DECODED ORIGINAL TEXT (CLICKABLE AKSHARA PROVENANCE) */}
+          <div className="min-w-0 p-4 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] space-y-2.5 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
+                Section B — Decoded Original Text (Kannada Unicode NFC · click any akshara to trace its matrix cell)
+              </div>
+              {result.unicode_validation && (
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono-tech ${
+                    result.unicode_validation.is_valid
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-red-50 text-red-800 border border-red-200"
+                  }`}
+                >
+                  {result.unicode_validation.is_valid ? "Unicode NFC OK" : "Unicode Warning"}
+                </span>
+              )}
+            </div>
+
+            {result.character_trace && result.character_trace.length > 0 ? (
+              <div
+                lang="kn"
+                className="font-kannada text-[19px] font-normal leading-[1.9] max-h-[220px] overflow-y-auto"
+              >
+                {result.character_trace.map((sp) => {
+                  if (sp.is_segment_break) {
+                    return <span key={`sp-${sp.span_index}`}>{" "}</span>;
+                  }
+                  const isSel = selectedCharSpan?.span_index === sp.span_index;
+                  return (
+                    <button
+                      key={`sp-${sp.span_index}`}
+                      type="button"
+                      onClick={() => {
+                        setPlaying(false);
+                        setSelectedCharSpan(isSel ? null : sp);
+                        if (!isSel && sp.source_steps[0]) {
+                          setActiveStepIdx(Math.max(0, sp.source_steps[0] - 1));
+                        }
+                      }}
+                      title={`Akshara: ${sp.text} | Steps: #${sp.source_steps.join(", #")} | Values: ${sp.source_values.join(" + ")} | Codepoints: ${sp.unicode_codepoints.join(" ")}`}
+                      className={`inline px-[1px] rounded transition-colors cursor-pointer ${
+                        isSel
+                          ? "bg-amber-200 text-amber-950 ring-1 ring-amber-500"
+                          : "hover:bg-amber-100/80"
+                      }`}
+                    >
+                      {sp.text}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : result.composed_original_text ? (
+              <div
+                lang="kn"
+                className="font-kannada text-[19px] font-normal leading-[1.9] max-h-[220px] overflow-y-auto"
+              >
+                {result.composed_original_text}
+              </div>
+            ) : (
+              <div className="text-[13px] text-[var(--text-secondary)] break-words">
+                Original-language text not composed yet (approve 1–64 numeric-to-phonetic mappings or select the Kannada Character Chakra).
+              </div>
+            )}
+
+            {/* Selected Character-to-Cell Provenance Readout */}
+            {selectedCharSpan && !selectedCharSpan.is_segment_break && (
+              <div className="p-2.5 rounded bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-mono-tech flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-kannada text-[16px] font-semibold px-1.5 py-0.5 rounded bg-white border border-amber-300" lang="kn">
+                    {selectedCharSpan.text}
+                  </span>
+                  <span>
+                    Steps: <strong>#{selectedCharSpan.source_steps.join(", #")}</strong>
+                  </span>
+                  <span>
+                    Cell(s):{" "}
+                    <strong>
+                      {selectedCharSpan.source_coords.map((c) => `(R${c.row}, C${c.col})`).join(", ")}
+                    </strong>
+                  </span>
+                  <span>
+                    Numeric: <strong>{selectedCharSpan.source_values.join(" + ")}</strong>
+                  </span>
+                  <span>
+                    Phonetic: <strong>{selectedCharSpan.phonetic_units.join(" + ") || "—"}</strong>
+                  </span>
+                  <span>
+                    Unicode: <strong>{selectedCharSpan.unicode_codepoints.join(" ")}</strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCharSpan(null)}
+                  className="underline text-amber-900 text-[11px]"
+                >
+                  Clear highlight
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* SECTION C — PHONETIC BREAKDOWN (64-SYMBOL REFERENCE MAPPING) */}
+          <div className="space-y-1.5 min-w-0">
+            <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
+              Section C — Phonetic Breakdown (Mapped to p. 38 64-Symbol Reference)
+            </div>
+            <div className="p-3 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] max-h-[130px] overflow-y-auto flex flex-wrap gap-1.5 text-[11px] font-mono-tech">
+              {result.path.filter((st) => st.decoded_character || st.phonetic_unit).length > 0 ? (
+                result.path
+                  .filter((st) => st.decoded_character || st.phonetic_unit)
+                  .slice(0, 180)
+                  .map((st) => (
+                    <button
+                      key={`ph-${st.step}`}
+                      type="button"
+                      onClick={() => {
+                        setPlaying(false);
+                        setActiveStepIdx(Math.max(0, st.step - 1));
+                        setSelectedCharSpan(null);
+                      }}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white border border-[var(--border-neutral)] hover:border-[var(--brand-primary)] cursor-pointer"
+                      title={`Step #${st.step} · (R${st.row}, C${st.col}) · Mapping: ${st.mapping_status}`}
+                    >
+                      <span className="text-[var(--text-secondary)]">#{st.value}</span>
+                      <span className="font-kannada text-[13px]" lang="kn">
+                        {st.decoded_character || "—"}
+                      </span>
+                      {st.phonetic_unit ? (
+                        <span className="text-[var(--brand-primary)]">/{st.phonetic_unit}/</span>
+                      ) : null}
+                    </button>
+                  ))
+              ) : (
+                <span className="text-[var(--text-secondary)]">No mapped phonetic units in this path.</span>
+              )}
+              {result.path.filter((st) => st.decoded_character || st.phonetic_unit).length > 180 && (
+                <span className="text-[var(--text-secondary)] self-center px-1">
+                  (+{result.path.filter((st) => st.decoded_character || st.phonetic_unit).length - 180} more steps in traceability table below)
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* SECTION D — ENGLISH MEANING (FALKORDB GRAPHRAG GROUNDED) */}
+          <div className="p-4 rounded-[8px] bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)] space-y-4 min-w-0 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
+                Section D — English Meaning (Grounded in Historical Corpus via FalkorDB GraphRAG)
+              </div>
+              {result.language_candidates && result.language_candidates.length > 0 && (
+                <div className="text-[11px] font-mono-tech text-[var(--text-secondary)]">
+                  Candidate languages:{" "}
+                  {result.language_candidates
+                    .map((l) => `${l.language} (${l.attested_token_count})`)
+                    .join(" · ")}
+                </div>
+              )}
+            </div>
+
+            {/* 1. Complete Passage English Meaning */}
+            {result.english_meaning || result.english_translation ? (
+              <div className="p-3.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] space-y-1.5">
+                <div className="text-[15px] leading-relaxed text-[var(--text-primary)] break-words">
+                  {result.english_meaning || result.english_translation}
+                </div>
+                {result.historical_interpretation && (
+                  <div className="text-[12px] text-[var(--text-secondary)] pt-1 border-t border-[var(--border-neutral)] break-words">
+                    <strong>Historical Interpretation:</strong> {result.historical_interpretation}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] text-[13px] text-[var(--text-secondary)] break-words">
+                Unresolved — no attested historical meanings matched this sequence in the FalkorDB historical corpus. Meaning is withheld rather than fabricated.
+              </div>
+            )}
+
+            {/* 2. Word-Level Meaning Breakdown (click any word to expose supporting historical evidence) */}
+            {result.word_meanings && result.word_meanings.length > 0 && (
+              <div className="space-y-1.5 min-w-0">
+                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Word-Level Historical Meaning Breakdown ({result.word_meanings.length} analyzed · click any word to inspect supporting passage &amp; citation)
+                </div>
+                <div className="max-h-[260px] overflow-auto rounded-[8px] border border-[var(--border-neutral)]">
+                  <table className="w-full text-left border-collapse text-[12px]">
+                    <thead className="sticky top-0 bg-[var(--bg-surface-secondary)] z-10">
+                      <tr className="border-b border-[var(--border-neutral)] text-[11px] text-[var(--text-secondary)]">
+                        <th className="py-2 px-3 whitespace-nowrap">Original Word</th>
+                        <th className="py-2 px-3 whitespace-nowrap">Lemma / Root</th>
+                        <th className="py-2 px-3 whitespace-nowrap">Language &amp; Role</th>
+                        <th className="py-2 px-3">Historical Meaning</th>
+                        <th className="py-2 px-3 whitespace-nowrap">Evidence</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-neutral)] bg-[var(--bg-surface)]">
+                      {result.word_meanings.map((wm, idx) => {
+                        const isExp = expandedWordIdx === idx;
+                        return (
+                          <tr
+                            key={`${wm.original_word}-${idx}`}
+                            onClick={() => setExpandedWordIdx(isExp ? null : idx)}
+                            className="cursor-pointer hover:bg-[var(--brand-surface-light)]/50 align-top"
+                          >
+                            <td className="py-2 px-3 font-kannada text-[14px] whitespace-nowrap" lang="kn">
+                              {wm.original_word}
+                              {wm.transliteration ? (
+                                <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
+                                  {wm.transliteration}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="py-2 px-3 font-kannada whitespace-nowrap" lang="kn">
+                              {wm.lemma || "—"}
+                              {wm.root_word ? (
+                                <div className="text-[10px] font-mono-tech text-[var(--text-secondary)]">
+                                  root: {wm.root_word}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="py-2 px-3 whitespace-nowrap">
+                              <div>{wm.language}</div>
+                              {wm.part_of_speech ? (
+                                <div className="text-[10px] text-[var(--text-secondary)]">{wm.part_of_speech}</div>
+                              ) : null}
+                            </td>
+                            <td className="py-2 px-3 break-words">
+                              <div>{wm.historical_meaning || "Unresolved — no historical attestation found"}</div>
+                              {isExp && (
+                                <div className="mt-2 p-2.5 rounded bg-[var(--bg-surface-secondary)] text-[11px] space-y-1 border border-[var(--border-neutral)]">
+                                  {wm.attested_usage && (
+                                    <div>
+                                      <strong>Supporting passage / usage:</strong> {wm.attested_usage}
+                                    </div>
+                                  )}
+                                  {wm.source_title && (
+                                    <div>
+                                      <strong>Source citation:</strong> {wm.source_title}
+                                      {wm.source_author ? ` (${wm.source_author})` : ""}
+                                      {wm.page_or_folio ? ` · ${wm.page_or_folio}` : ""}
+                                    </div>
+                                  )}
+                                  {wm.historical_period && (
+                                    <div>
+                                      <strong>Historical period:</strong> {wm.historical_period}
+                                    </div>
+                                  )}
+                                  {wm.alternative_meanings.length > 1 && (
+                                    <div>
+                                      <strong>Alternative meanings:</strong>{" "}
+                                      {wm.alternative_meanings.map((a) => `[${a.language}] ${a.meaning}`).join(" | ")}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 font-mono-tech text-[10px] whitespace-nowrap">
+                              {wm.evidence_status}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* 3. Contextual Explanations */}
+            {result.contextual_explanations && result.contextual_explanations.length > 0 && (
+              <div className="space-y-1 text-[12px]">
+                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Contextual Historical Explanations
+                </div>
+                <ul className="list-disc ml-5 space-y-1 text-[var(--text-primary)]">
+                  {result.contextual_explanations.slice(0, 6).map((note, idx) => (
+                    <li key={idx} className="break-words">{note}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* 4. Unresolved Words */}
+            {result.unresolved_words && result.unresolved_words.length > 0 && (
+              <div className="text-[12px] text-[var(--text-secondary)] break-words">
+                <strong>Unresolved spans (not in indexed historical lexicon):</strong>{" "}
+                <span className="font-kannada" lang="kn">
+                  {result.unresolved_words.slice(0, 15).join(" · ")}
+                </span>
+              </div>
+            )}
+
+            {/* 5. Supporting Source References from FalkorDB GraphRAG */}
+            {result.sources_and_evidence && result.sources_and_evidence.length > 0 && (
+              <div className="space-y-1.5 min-w-0">
+                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Supporting Historical Source References ({result.sources_and_evidence.length} retrieved from FalkorDB GraphRAG)
+                </div>
+                <div className="max-h-[200px] overflow-y-auto space-y-1.5">
+                  {result.sources_and_evidence.map((ev) => (
+                    <div
+                      key={ev.citation_id}
+                      className="p-2.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] text-[12px] space-y-0.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold">
+                          {ev.source_title || ev.source_id || "Historical Source"}
+                          {ev.author_or_editor ? ` — ${ev.author_or_editor}` : ""}
+                        </span>
+                        <span className="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-[var(--bg-surface-secondary)] border border-[var(--border-neutral)]">
+                          {ev.evidence_category || ev.retrieval_channel}
+                          {ev.page_or_folio ? ` · ${ev.page_or_folio}` : ""}
+                        </span>
+                      </div>
+                      <div className="font-kannada text-[12px] text-[var(--text-primary)] break-words" lang="kn">
+                        {ev.retrieved_passage}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* COLLAPSIBLE TECHNICAL INSPECTION: OCR DIAGNOSTICS & STEP TRACEABILITY */}
+          <div className="border-t border-[var(--border-neutral)] pt-3 space-y-2.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setTraceOpen((o) => !o)}
+                className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--brand-primary)] hover:underline"
+              >
+                {traceOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                Step-by-Step Traversal Traceability ({result.trace.length} steps)
+              </button>
+
+              {((result.decoding_diagnostics && result.decoding_diagnostics.length > 0) || result.blockers.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => setDiagnosticsOpen((o) => !o)}
+                  className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-amber-800 hover:underline"
+                >
+                  {diagnosticsOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  Technical OCR &amp; Verification Diagnostics ({result.decoding_diagnostics?.length || 0} items)
+                </button>
+              )}
+            </div>
+
+            {diagnosticsOpen && (
+              <div className="p-3.5 rounded-[8px] bg-amber-50/70 border border-amber-200 text-amber-950 space-y-2.5 text-[12px]">
+                {result.blockers.length > 0 && (
+                  <ul className="list-disc ml-5 space-y-1">
+                    {result.blockers.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                )}
+                {result.provider_system_note && (
+                  <div className="text-[11px] font-mono-tech text-amber-900">
+                    System note: {result.provider_system_note}
+                  </div>
+                )}
+                {result.decoding_diagnostics && result.decoding_diagnostics.length > 0 && (
+                  <div className="max-h-[160px] overflow-y-auto space-y-1 font-mono-tech text-[11px]">
+                    {result.decoding_diagnostics.map((d, i) => (
+                      <div
+                        key={`${d.step}-${i}`}
+                        onClick={() => {
+                          setPlaying(false);
+                          setActiveStepIdx(Math.max(0, d.step - 1));
+                        }}
+                        className="flex flex-wrap items-center gap-2 px-2 py-1 rounded bg-white border border-amber-200 cursor-pointer hover:bg-amber-100/50"
+                      >
+                        <span className="font-semibold">Step #{d.step}</span>
+                        <span>(R{d.row}, C{d.col})</span>
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-950">
+                          {d.error_category || d.error_code}
+                        </span>
+                        <span>raw: {d.raw_value ?? "EMPTY"}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {traceOpen && (
-              <div className="mt-3 max-h-[340px] overflow-auto rounded-[8px] border border-[var(--border-neutral)]">
+              <div className="mt-2 max-h-[340px] overflow-auto rounded-[8px] border border-[var(--border-neutral)]">
                 <table className="w-full text-left border-collapse text-[12px] font-mono-tech">
                   <thead className="sticky top-0 bg-[var(--bg-surface-secondary)] z-10">
                     <tr className="border-b border-[var(--border-neutral)] text-[11px] text-[var(--text-secondary)]">
                       <th className="py-2 px-3 whitespace-nowrap">Step</th>
                       <th className="py-2 px-3 whitespace-nowrap">Cell</th>
-                      <th className="py-2 px-3 whitespace-nowrap">Move</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Edge / Arrow</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Path</th>
                       <th className="py-2 px-3 whitespace-nowrap">Value</th>
-                      <th className="py-2 px-3 whitespace-nowrap">Cell Status</th>
                       <th className="py-2 px-3 whitespace-nowrap">Phonetic</th>
-                      <th className="py-2 px-3 whitespace-nowrap">Decoded</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Symbol</th>
                       <th className="py-2 px-3 whitespace-nowrap">Mapping</th>
                     </tr>
                   </thead>
@@ -737,16 +922,22 @@ export default function DigitalTraversalHomePage() {
                           setPlaying(false);
                           setActiveStepIdx(idx);
                         }}
-                        className={`cursor-pointer hover:bg-[var(--brand-surface-light)] ${idx === activeStepIdx ? "bg-[var(--brand-surface-light)] font-semibold" : ""
-                          }`}
+                        className={`cursor-pointer hover:bg-[var(--brand-surface-light)] ${
+                          idx === activeStepIdx ? "bg-[var(--brand-surface-light)] font-semibold" : ""
+                        }`}
                       >
                         <td className="py-1.5 px-3 whitespace-nowrap">#{st.step}</td>
                         <td className="py-1.5 px-3 whitespace-nowrap">R{st.row}, C{st.col}</td>
-                        <td className="py-1.5 px-3 whitespace-nowrap">{st.direction_from_prev || "—"}</td>
+                        <td className="py-1.5 px-3 whitespace-nowrap">
+                          {st.is_arrow_transition ? "↓ " : ""}
+                          {st.edge_type_from_prev || st.direction_from_prev || "—"}
+                        </td>
+                        <td className="py-1.5 px-3 whitespace-nowrap">{st.path_label || "—"}</td>
                         <td className="py-1.5 px-3 whitespace-nowrap font-semibold">{st.value ?? "—"}</td>
-                        <td className="py-1.5 px-3 whitespace-nowrap">{st.review_status || "—"}</td>
                         <td className="py-1.5 px-3 whitespace-nowrap">{st.phonetic_unit || "—"}</td>
-                        <td className="py-1.5 px-3 whitespace-nowrap">{st.decoded_character || "—"}</td>
+                        <td className="py-1.5 px-3 whitespace-nowrap font-kannada" lang="kn">
+                          {st.decoded_character || "—"}
+                        </td>
                         <td className="py-1.5 px-3 whitespace-nowrap">{st.mapping_status || "—"}</td>
                       </tr>
                     ))}

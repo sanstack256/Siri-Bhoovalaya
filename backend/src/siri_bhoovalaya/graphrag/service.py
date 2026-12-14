@@ -1017,7 +1017,10 @@ class HistoricalGraphRAGService:
                 found_key, next_pos = dp_choice[pos]
                 if found_key:
                     matched_any_in_span = True
-                    recs = surface_index[found_key]
+                    recs = sorted(
+                        surface_index[found_key],
+                        key=lambda r: (0 if r.normalized_headword == found_key else 1),
+                    )
                     primary = recs[0]
                     if (found_key, primary.id) not in seen_keys:
                         seen_keys.add((found_key, primary.id))
@@ -1124,7 +1127,7 @@ class HistoricalGraphRAGService:
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             }
 
-        if db.query(HistoricalRagDocument).count() == 0:
+        if db.query(HistoricalRagDocument).count() == 0 or db.query(HistoricalLexicalRecord).count() < 35:
             try:
                 self.ingest_default_historical_corpus(db)
             except Exception as exc:  # noqa: BLE001
@@ -1200,12 +1203,19 @@ class HistoricalGraphRAGService:
         if not attested_words and not retrieval["exact_lexical_matches"] and not retrieval["transliteration_matches"]:
             return {
                 "interpretation_status": "ABSTAINED_INSUFFICIENT_HISTORICAL_EVIDENCE",
+                "english_meaning": None,
                 "english_translation": None,
+                "historical_interpretation": (
+                    "Unresolved — no attested historical lexical entries or textual passages matched this "
+                    "decoded sequence in the indexed FalkorDB historical corpus."
+                ),
+                "contextual_explanations": [],
                 "translation_status": "ABSTAINED_INSUFFICIENT_EVIDENCE",
                 "translation_notes": (
                     "No supporting historical lexical entries or exact textual attestations were found in the "
-                    "indexed historical corpus for this text. Translation is withheld (abstained) rather than fabricated."
+                    "indexed historical corpus for this text. Meaning is withheld (abstained) rather than fabricated."
                 ),
+                "provider_system_note": None,
                 "language_candidates": [],
                 "word_meanings": word_meanings,
                 "sources_and_evidence": sources_and_evidence[:5],
@@ -1215,6 +1225,36 @@ class HistoricalGraphRAGService:
                 "retrieval_summary": retrieval["retrieval_summary"],
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             }
+
+        # Build evidence-grounded historical interpretation & contextual notes directly from FalkorDB records
+        gloss_clauses: list[str] = []
+        contextual_explanations: list[str] = []
+        for w in attested_words[:18]:
+            if w.get("historical_meaning"):
+                concise = w["historical_meaning"].split(";")[0].strip()
+                gloss_clauses.append(f"{w['original_word']} ({w['transliteration'] or w['lemma']}): {concise}")
+                if w.get("attested_usage"):
+                    contextual_explanations.append(
+                        f"{w['original_word']} [{w['language']} · {w.get('part_of_speech') or 'term'}]: {w['attested_usage']}"
+                    )
+
+        lang_summary = ", ".join(f"{lc['language']} ({lc['attested_token_count']})" for lc in language_candidates)
+        evidence_english_meaning = (
+            "Historically attested lexical reading ("
+            + (lang_summary or "historical corpus")
+            + "): "
+            + " · ".join(gloss_clauses[:12])
+            + (f" (+ {len(attested_words) - 12} more attested terms below)." if len(attested_words) > 12 else ".")
+        )
+        historical_interpretation = (
+            f"FalkorDB GraphRAG retrieved {len(attested_words)} attested historical term(s) across "
+            f"{lang_summary or 'indexed corpora'} backed by {len(sources_and_evidence)} source passage/graph record(s)"
+            + (
+                f"; {len(unresolved_words)} span(s) remain unresolved and are never fabricated."
+                if unresolved_words
+                else "."
+            )
+        )
 
         # 4. Grounded Generation via official GraphRAG LiteLLM provider (if configured)
         if self.llm_info.get("configured"):
@@ -1270,12 +1310,17 @@ class HistoricalGraphRAGService:
                 cited_ids = [str(c) for c in (parsed.get("cited_ids") or [])]
                 invalid_cites = [c for c in cited_ids if c not in valid_citation_ids]
                 valid_cites = [c for c in cited_ids if c in valid_citation_ids]
+                synthesized = parsed.get("english_translation") or raw_content
                 return {
                     "interpretation_status": "GROUNDED_LLM_INTERPRETATION",
-                    "english_translation": parsed.get("english_translation") or raw_content,
+                    "english_meaning": synthesized,
+                    "english_translation": synthesized,
+                    "historical_interpretation": parsed.get("contextual_notes") or historical_interpretation,
+                    "contextual_explanations": contextual_explanations[:10],
                     "translation_status": "GRAPHRAG_GROUNDED_TRANSLATION",
                     "translation_notes": parsed.get("contextual_notes")
                     or f"Grounded in {len(attested_words)} historical lexical attestations via {self.llm_info.get('model')}.",
+                    "provider_system_note": None,
                     "language_candidates": language_candidates,
                     "word_meanings": word_meanings,
                     "sources_and_evidence": sources_and_evidence,
@@ -1293,10 +1338,14 @@ class HistoricalGraphRAGService:
             except (GraphRAGProviderUnavailableError, Exception) as exc:  # noqa: BLE001
                 logger.warning("graphrag_llm_generation_failed", error=str(exc))
                 return {
-                    "interpretation_status": "GRAPHRAG_LLM_FAILED",
-                    "english_translation": None,
-                    "translation_status": "GRAPHRAG_PROVIDER_ERROR",
-                    "translation_notes": f"GraphRAG LLM generation failed: {exc}. Retrieved historical word meanings and citations remain available.",
+                    "interpretation_status": "GRAPHRAG_EVIDENCE_GROUNDED_MEANING",
+                    "english_meaning": evidence_english_meaning,
+                    "english_translation": evidence_english_meaning,
+                    "historical_interpretation": historical_interpretation,
+                    "contextual_explanations": contextual_explanations[:10],
+                    "translation_status": "HISTORICAL_GRAPHRAG_MEANING",
+                    "translation_notes": historical_interpretation,
+                    "provider_system_note": f"Optional LLM prose synthesis failed ({exc}); displaying direct FalkorDB historical lexicon meaning.",
                     "language_candidates": language_candidates,
                     "word_meanings": word_meanings,
                     "sources_and_evidence": sources_and_evidence,
@@ -1307,20 +1356,18 @@ class HistoricalGraphRAGService:
                     "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 }
 
-        # 5. No LLM provider configured -> Honest evidence-only lexical gloss + exact GraphRAG setup info
-        gloss_parts = [
-            f"{w['original_word']} ({w['transliteration']}: {w['historical_meaning'].split(';')[0]})"
-            for w in attested_words[:12]
-            if w.get("historical_meaning")
-        ]
+        # 5. Deterministic FalkorDB GraphRAG evidence-grounded English meaning (no fabricated prose; optional LLM kept separate)
         return {
-            "interpretation_status": "HISTORICAL_EVIDENCE_RETRIEVED_LLM_UNCONFIGURED",
-            "english_translation": None,
-            "translation_status": "GRAPHRAG_EVIDENCE_ONLY_LLM_UNCONFIGURED",
-            "translation_notes": (
-                f"Retrieved {len(attested_words)} source-attested historical lexical meaning(s) from FalkorDB GraphRAG "
-                f"({'; '.join(gloss_parts[:6])}). Full sentence-level English synthesis requires configuring "
-                f"GRAPHRAG_LLM_MODEL in server environment variables."
+            "interpretation_status": "GRAPHRAG_EVIDENCE_GROUNDED_MEANING",
+            "english_meaning": evidence_english_meaning,
+            "english_translation": evidence_english_meaning,
+            "historical_interpretation": historical_interpretation,
+            "contextual_explanations": contextual_explanations[:10],
+            "translation_status": "HISTORICAL_GRAPHRAG_MEANING",
+            "translation_notes": historical_interpretation,
+            "provider_system_note": (
+                "Grounded strictly in FalkorDB GraphRAG historical dictionaries & passages. "
+                "Optional LLM prose synthesis can be enabled by setting GRAPHRAG_LLM_MODEL."
             ),
             "language_candidates": language_candidates,
             "word_meanings": word_meanings,

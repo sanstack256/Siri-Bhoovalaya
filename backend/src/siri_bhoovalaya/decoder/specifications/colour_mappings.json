@@ -1,0 +1,476 @@
+{
+  "spec_version": "colours-3.0.0",
+  "source_id": "SRC_DIAG_ADHYAYA1_PUTA1",
+  "source_document": "IMG_20261214_085528970.webp (Adhyaya 1 Puta 1, p.43) & WhatsApp Image 2026-12-13 at 19.49.pdf",
+  "epistemic_note": "Colours are strictly visual path-identity attributes sampled from source photographs; they NEVER determine cell numerical values.",
+  "colours": [
+    {
+      "color_id": "SRC_CRIMSON_RED",
+      "original_color": "Crimson Red",
+      "source_measured_hex": "#824F45",
+      "display_hex": "#C0392B",
+      "fill_hex": "#FDECEA",
+      "shloka_label": "1S",
+      "step_range_puta1": [
+        1,
+        96
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 1,
+          "col": 14,
+          "label": "1S"
+        },
+        {
+          "row": 27,
+          "col": 15,
+          "label": "1S"
+        },
+        {
+          "row": 15,
+          "col": 27,
+          "label": "1s"
+        },
+        {
+          "row": 14,
+          "col": 1,
+          "label": "1S"
+        }
+      ],
+      "interior_marker_cells": [
+        {
+          "row": 20,
+          "col": 25,
+          "label": "1S end arrow"
+        }
+      ],
+      "associated_traversal_path": "Shloka 1S (Steps 1–96, (1,14) -> (20,25), 3 downward arrows)",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 385,
+        "y": 339,
+        "w": 981,
+        "h": 1966
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_EMERALD_GREEN",
+      "original_color": "Emerald Green",
+      "source_measured_hex": "#30654B",
+      "display_hex": "#1E8449",
+      "fill_hex": "#E9F7EF",
+      "shloka_label": "2s",
+      "step_range_puta1": [
+        97,
+        203
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 18,
+          "col": 27,
+          "label": "2s"
+        },
+        {
+          "row": 17,
+          "col": 1,
+          "label": "2s"
+        },
+        {
+          "row": 1,
+          "col": 18,
+          "label": "2s"
+        },
+        {
+          "row": 27,
+          "col": 19,
+          "label": "2s"
+        }
+      ],
+      "interior_marker_cells": [
+        {
+          "row": 19,
+          "col": 26,
+          "label": "2s start"
+        }
+      ],
+      "associated_traversal_path": "Shloka 2s (Steps 97–203, (19,26) -> (2,20))",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 396,
+        "y": 389,
+        "w": 1004,
+        "h": 1693
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_ROYAL_BLUE",
+      "original_color": "Royal Blue",
+      "source_measured_hex": "#404F73",
+      "display_hex": "#2471A3",
+      "fill_hex": "#EBF5FB",
+      "shloka_label": "3s",
+      "step_range_puta1": [
+        204,
+        319
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 1,
+          "col": 21,
+          "label": "3s"
+        },
+        {
+          "row": 27,
+          "col": 22,
+          "label": "3s"
+        },
+        {
+          "row": 22,
+          "col": 27,
+          "label": "3s"
+        },
+        {
+          "row": 21,
+          "col": 1,
+          "label": "3s"
+        }
+      ],
+      "interior_marker_cells": [],
+      "associated_traversal_path": "Shloka 3s (Steps 204–319, (1,21) -> (2,24))",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 404,
+        "y": 284,
+        "w": 972,
+        "h": 1831
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_WARM_OCHRE",
+      "original_color": "Warm Ochre Orange",
+      "source_measured_hex": "#A14430",
+      "display_hex": "#CA6F1E",
+      "fill_hex": "#FEF5E7",
+      "shloka_label": "4s",
+      "step_range_puta1": [
+        320,
+        406
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 1,
+          "col": 25,
+          "label": "4s"
+        },
+        {
+          "row": 27,
+          "col": 26,
+          "label": "4s"
+        },
+        {
+          "row": 26,
+          "col": 27,
+          "label": "4s"
+        },
+        {
+          "row": 25,
+          "col": 1,
+          "label": "4s"
+        },
+        {
+          "row": 26,
+          "col": 1,
+          "label": "4s"
+        },
+        {
+          "row": 27,
+          "col": 1,
+          "label": "4s"
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "label": "4s"
+        },
+        {
+          "row": 27,
+          "col": 27,
+          "label": "4s"
+        }
+      ],
+      "interior_marker_cells": [],
+      "associated_traversal_path": "Shloka 4s (Steps 320–406, (1,25) -> (4,26))",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 384,
+        "y": 515,
+        "w": 1218,
+        "h": 1878
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_BURNT_MAROON",
+      "original_color": "Burnt Maroon",
+      "source_measured_hex": "#7E3B2B",
+      "display_hex": "#943126",
+      "fill_hex": "#F9EBEA",
+      "shloka_label": "5s",
+      "step_range_puta1": [
+        407,
+        495
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 3,
+          "col": 27,
+          "label": "5s"
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "label": "5s"
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "label": "5s"
+        },
+        {
+          "row": 27,
+          "col": 3,
+          "label": "5s"
+        }
+      ],
+      "interior_marker_cells": [],
+      "associated_traversal_path": "Shloka 5s (Steps 407–495, (3,27) -> (2,4))",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 100,
+        "y": 110,
+        "w": 850,
+        "h": 420
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_SLATE_GREY",
+      "original_color": "Slate Grey",
+      "source_measured_hex": "#566573",
+      "display_hex": "#4D5656",
+      "fill_hex": "#F2F4F4",
+      "shloka_label": "6s",
+      "step_range_puta1": [
+        496,
+        596
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 1,
+          "col": 5,
+          "label": "6s"
+        },
+        {
+          "row": 27,
+          "col": 6,
+          "label": "6s"
+        },
+        {
+          "row": 7,
+          "col": 27,
+          "label": "6s"
+        },
+        {
+          "row": 6,
+          "col": 1,
+          "label": "6s"
+        }
+      ],
+      "interior_marker_cells": [
+        {
+          "row": 17,
+          "col": 20,
+          "label": "6s end"
+        }
+      ],
+      "associated_traversal_path": "Shloka 6s (Steps 496–596, (1,5) -> (17,20))",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 160,
+        "y": 110,
+        "w": 800,
+        "h": 420
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_INDIGO_VIOLET",
+      "original_color": "Indigo Violet",
+      "source_measured_hex": "#4A4E91",
+      "display_hex": "#5B2C6F",
+      "fill_hex": "#F4ECF7",
+      "shloka_label": "7s",
+      "step_range_puta1": [
+        597,
+        697
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 10,
+          "col": 27,
+          "label": "7s"
+        },
+        {
+          "row": 9,
+          "col": 1,
+          "label": "7s"
+        },
+        {
+          "row": 1,
+          "col": 9,
+          "label": "7s"
+        },
+        {
+          "row": 27,
+          "col": 10,
+          "label": "7s"
+        }
+      ],
+      "interior_marker_cells": [
+        {
+          "row": 16,
+          "col": 21,
+          "label": "7s start"
+        },
+        {
+          "row": 3,
+          "col": 10,
+          "label": "7s end"
+        }
+      ],
+      "associated_traversal_path": "Shloka 7s (Steps 597–697, (16,21) -> (3,10))",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 220,
+        "y": 110,
+        "w": 760,
+        "h": 420
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_TERRACOTTA_PEACH",
+      "original_color": "Terracotta Peach",
+      "source_measured_hex": "#C87D55",
+      "display_hex": "#AF601A",
+      "fill_hex": "#FDF2E9",
+      "shloka_label": "Title",
+      "step_range_puta1": [
+        698,
+        729
+      ],
+      "associated_boundary_cells": [
+        {
+          "row": 1,
+          "col": 12,
+          "label": "Title"
+        },
+        {
+          "row": 27,
+          "col": 13,
+          "label": "Title"
+        },
+        {
+          "row": 14,
+          "col": 27,
+          "label": "Title"
+        },
+        {
+          "row": 13,
+          "col": 1,
+          "label": "Title"
+        }
+      ],
+      "interior_marker_cells": [
+        {
+          "row": 2,
+          "col": 11,
+          "label": "Title start"
+        }
+      ],
+      "associated_traversal_path": "Colophon / Title (Steps 698–729, (2,11) -> (27,14))",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 310,
+        "y": 110,
+        "w": 680,
+        "h": 420
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_ROYAL_PURPLE",
+      "original_color": "Royal Purple",
+      "source_measured_hex": "#854871",
+      "display_hex": "#7D3C98",
+      "fill_hex": "#F5EEF8",
+      "shloka_label": "Puta 3–9",
+      "step_range_puta1": null,
+      "associated_boundary_cells": [
+        {
+          "row": 1,
+          "col": 25,
+          "label": "27s (Puta 3)"
+        },
+        {
+          "row": 25,
+          "col": 1,
+          "label": "27s (Puta 3)"
+        }
+      ],
+      "interior_marker_cells": [],
+      "associated_traversal_path": "Verse marker colour observed on Adhyaya 1 Putas 3–9 (p.58–p.100)",
+      "source_pdf_page": 21,
+      "printed_page": "58",
+      "source_image_bbox": {
+        "x": 514,
+        "y": 645,
+        "w": 814,
+        "h": 1498
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "color_id": "SRC_BOUNDARY_YELLOW",
+      "original_color": "Yellow Boundary Frame",
+      "source_measured_hex": "#BAA80D",
+      "display_hex": "#B7950B",
+      "fill_hex": "#FEF9E7",
+      "shloka_label": "1–27",
+      "step_range_puta1": null,
+      "associated_boundary_cells": [],
+      "interior_marker_cells": [],
+      "associated_traversal_path": "Outer 1–27 Numbered Coordinate Frame (All Adhyaya 1 Chakra Pages)",
+      "source_pdf_page": 6,
+      "printed_page": "43",
+      "source_image_bbox": {
+        "x": 321,
+        "y": 337,
+        "w": 1085,
+        "h": 2165
+      },
+      "verification_status": "SOURCE_VERIFIED"
+    }
+  ]
+}

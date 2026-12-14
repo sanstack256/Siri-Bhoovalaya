@@ -27,7 +27,9 @@ from siri_bhoovalaya.decode.bandhas.base import CATEGORY_DOCUMENTED_HISTORICAL, 
 from siri_bhoovalaya.decode.bandhas.registry import get_bandha_registry
 from siri_bhoovalaya.decode.kannada_composer import (
     REFERENCE_1_64_SOURCE_ID,
-    compose_kannada_aksharas,
+    SPECIAL_RARE_SYMBOL_IDS,
+    SYMBOL_TABLE_VERSION,
+    compose_kannada_aksharas_with_trace,
     is_valid_numeric_symbol,
     seed_reference_1_64_mappings,
     validate_kannada_unicode,
@@ -39,6 +41,14 @@ from siri_bhoovalaya.decode.specification import (
     SPEC_VERSION,
     get_specification,
     list_specifications,
+    normalize_method_id,
+)
+from siri_bhoovalaya.decoder.specifications.traversal_registry import (
+    get_boundary_annotations,
+    get_directional_edges,
+    get_golden_paths,
+    get_source_diagram_register,
+    get_symbol_table_64,
 )
 from siri_bhoovalaya.decode.validation import validate_traversal_path
 from siri_bhoovalaya.fabric.cache import get_fabric_cache
@@ -69,8 +79,10 @@ def _sha256_canonical(obj: object) -> str:
 
 def _matrix_display_label(m: Matrix) -> str:
     labels = {
-        "CAKRA_NUMERICAL_P2": "Cakra 1 — Numerical Matrix (27×27)",
-        "CAKRA_CHARACTER_P3": "Cakra 1 — Character Matrix (27×27)",
+        "CAKRA_NUMERICAL_P2": "Chakra 1 — Numerical Matrix (27×27)",
+        "CAKRA_CHARACTER_P3": "Chakra 1 — Character Matrix (27×27)",
+        "CHAKRA_NUMERICAL_P2": "Chakra 1 — Numerical Matrix (27×27)",
+        "CHAKRA_CHARACTER_P3": "Chakra 1 — Character Matrix (27×27)",
     }
     return labels.get(m.matrix_type, f"{m.matrix_type} ({m.rows}×{m.columns})")
 
@@ -314,11 +326,14 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
 
     matrix_content_hash = _compute_matrix_version_content_hash(cells)
 
-    # Resolve documented method (default to CAKRA_BANDHA if unspecified)
-    method_id = (body.method_id or "CAKRA_BANDHA").upper()
+    # Resolve documented method (default to CHAKRA_BANDHA; accepts legacy CAKRA_BANDHA alias)
+    method_id = normalize_method_id(body.method_id)
     spec = get_specification(method_id)
     if spec is None:
         raise HTTPException(status_code=404, detail=f"Unknown documented decoding method '{method_id}'.")
+
+    # Ensure latest v2.0 64-symbol mappings (incl. #13 = ಳ್) are seeded & reconciled in PostgreSQL
+    seed_reference_1_64_mappings(db)
 
     approved_1_64_count = (
         db.query(SymbolReferenceEntry)
@@ -330,13 +345,6 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
         .filter(NumericPhoneticMapping.review_status == "APPROVED")
         .count()
     )
-    if approved_npm_count < 64:
-        seed_reference_1_64_mappings(db)
-        approved_npm_count = (
-            db.query(NumericPhoneticMapping)
-            .filter(NumericPhoneticMapping.review_status == "APPROVED")
-            .count()
-        )
 
     # Deterministic Redis cache lookup
     cache = get_fabric_cache()
@@ -344,7 +352,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
         matrix_version_id=ver.id,
         matrix_content_hash=matrix_content_hash,
         bandha_version_id=f"{method_id}:{SPEC_VERSION}:{spec.rule_status}",
-        mapping_version_id=body.mapping_version_id or f"stage2-approved:{approved_1_64_count}:{approved_npm_count}",
+        mapping_version_id=body.mapping_version_id or f"{SYMBOL_TABLE_VERSION}:{approved_1_64_count}:{approved_npm_count}",
         composition_rule_version_id=body.composition_rule_version_id,
         params={
             "start_row": body.start_row,
@@ -353,7 +361,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "submatrix_key_id": body.submatrix_key_id,
             **(body.params or {}),
         },
-        policy_version="digital-traversal-v5",
+        policy_version="digital-traversal-v6",
     )
     cached = cache.get_decode_memory(cache_key)
     if cached is not None:
@@ -378,12 +386,33 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
         if dim_errs or start_errs:
             raise HTTPException(status_code=422, detail="; ".join(dim_errs + start_errs))
 
-        coords = plugin.generate_path(
-            rows=m.rows,
-            cols=m.columns,
-            start=(body.start_row, body.start_col),
-            params=body.params,
-        )
+        if hasattr(plugin, "generate_directed_steps"):
+            directed_steps = plugin.generate_directed_steps(
+                rows=m.rows,
+                cols=m.columns,
+                start=(body.start_row, body.start_col),
+                params=body.params,
+            )
+            coords = [(int(ds["row"]), int(ds["col"])) for ds in directed_steps]
+        else:
+            coords = plugin.generate_path(
+                rows=m.rows,
+                cols=m.columns,
+                start=(body.start_row, body.start_col),
+                params=body.params,
+            )
+            directed_steps = [
+                {
+                    "row": r_c,
+                    "col": c_c,
+                    "edge_type_from_prev": "START" if i == 0 else "STEP",
+                    "is_arrow_transition": False,
+                    "is_toroidal_wrap": False,
+                    "arrow_mark": None,
+                    "shreni_line": 1,
+                }
+                for i, (r_c, c_c) in enumerate(coords)
+            ]
         validation = validate_traversal_path(
             coords=coords,
             rows=m.rows,
@@ -421,6 +450,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 approved_npm_map[npm.numeric_value] = {
                     "status": "APPROVED_MAPPING",
                     "numeric_value": npm.numeric_value,
+                    "mapping_id": npm.id,
                     "phonetic_unit": npm.transliteration,
                     "mula_varna": None,
                     "character": npm.orthographic_representation or npm.transliteration,
@@ -434,6 +464,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             approved_sym_map[sym.numeric_value] = {
                 "status": "APPROVED_1_64_ENTRY",
                 "numeric_value": sym.numeric_value,
+                "mapping_id": sym.id,
                 "phonetic_unit": sym.phonetic_interpretation,
                 "mula_varna": None,
                 "character": sym.human_transcription,
@@ -474,6 +505,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                         "col": c_pt,
                         "raw_value": val,
                         "error_code": "EMPTY_CELL",
+                        "error_category": "K_UNRESOLVED_SOURCE_DATA",
                         "message": f"Empty or unreadable cell at (R{r_pt}, C{c_pt}) on step #{idx}.",
                     }
                 )
@@ -497,6 +529,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                                 "col": c_pt,
                                 "raw_value": v_clean,
                                 "error_code": "OUT_OF_DOMAIN_NUMERIC",
+                                "error_category": "C_OUT_OF_DOMAIN_NUMERIC",
                                 "message": (
                                     f"Value {num} at (R{r_pt}, C{c_pt}) on step #{idx} is outside the "
                                     f"supported Siri Bhoovalaya 1–64 symbol domain."
@@ -505,6 +538,22 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                         )
                     elif num in approved_npm_map:
                         m_info = approved_npm_map[num]
+                        if num in SPECIAL_RARE_SYMBOL_IDS and rev_stat not in ("ACCEPTED", "CORRECTED", "APPROVED"):
+                            decoding_diagnostics.append(
+                                {
+                                    "step": idx,
+                                    "row": r_pt,
+                                    "col": c_pt,
+                                    "raw_value": v_clean,
+                                    "error_code": "SPECIAL_SYMBOL_UNREVIEWED_OCR",
+                                    "error_category": "F_LEGITIMATE_SPECIAL_SYMBOL_OR_OCR_CLIPPING",
+                                    "severity": "INFO",
+                                    "message": (
+                                        f"Special/pluta/yogavaha symbol #{num} ({m_info.get('character')}) at (R{r_pt}, C{c_pt}) "
+                                        f"is mapped verbatim from p.38 table; cell is raw OCR (UNREVIEWED) and should be checked for leading-digit clipping."
+                                    ),
+                                }
+                            )
                     elif num in approved_sym_map:
                         m_info = approved_sym_map[num]
                     else:
@@ -523,6 +572,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                                 "col": c_pt,
                                 "raw_value": v_clean,
                                 "error_code": "UNMAPPED_IN_DOMAIN",
+                                "error_category": "D_MISSING_64_SYMBOL_MAPPING",
                                 "message": f"Numeric symbol {num} at (R{r_pt}, C{c_pt}) on step #{idx} lacks an approved mapping.",
                             }
                         )
@@ -542,9 +592,10 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                                 "col": c_pt,
                                 "raw_value": v_clean,
                                 "error_code": "NON_NUMERIC_OCR_NOISE",
+                                "error_category": "J_OCR_NOISE",
                                 "message": (
                                     f"Non-numeric OCR token '{v_clean}' at (R{r_pt}, C{c_pt}) on step #{idx} "
-                                    f"in a numerical Cakra matrix."
+                                    f"in a numerical Chakra matrix."
                                 ),
                             }
                         )
@@ -557,6 +608,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                             "character": v_clean,
                         }
 
+            d_meta = directed_steps[idx - 1]
             extracted_seq.append(val)
             decoded_chars.append(m_info.get("character"))
             phonetic_seq.append(m_info.get("phonetic_unit"))
@@ -569,27 +621,38 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                     "value": val,
                     "review_status": rev_stat,
                     "direction_from_prev": direction_between(coords[idx - 2], pt) if idx > 1 else "START",
+                    "edge_type_from_prev": d_meta.get("edge_type_from_prev"),
+                    "is_arrow_transition": bool(d_meta.get("is_arrow_transition", False)),
+                    "is_toroidal_wrap": bool(d_meta.get("is_toroidal_wrap", False)),
+                    "arrow_mark": d_meta.get("arrow_mark"),
+                    "shreni_line": d_meta.get("shreni_line", 1),
                     "is_revisit": is_rev,
+                    "mapping_id": m_info.get("mapping_id"),
                     "phonetic_unit": m_info.get("phonetic_unit"),
                     "mula_varna": m_info.get("mula_varna"),
                     "decoded_character": m_info.get("character"),
                     "mapping_status": m_info.get("status"),
+                    "spec_version": SPEC_VERSION,
                 }
             )
 
         # Assign source-accurate colour-coded path metadata (strictly visual; never alters coordinates or values)
+        direction_param = str((body.params or {}).get("direction", "NORTH_EAST")).upper()
         path_steps, path_groups, boundary_markers = assign_path_colors(
             path_steps=path_steps,
             method_id=method_id,
             rows=m.rows,
             cols=m.columns,
+            direction=direction_param,
         )
 
         # NEVER inject diagnostic placeholders ([?280], [?0], [?]) into original-language Kannada text.
-        # Pass `None` as a clean segment boundary so invalid tokens never corrupt Kannada composition.
-        compose_tokens: list[str | None] = [step.get("decoded_character") or None for step in path_steps]
-        has_any_decoded_char = any(tok is not None for tok in compose_tokens)
-        composed_text = compose_kannada_aksharas(compose_tokens) if has_any_decoded_char else None
+        # Compose NFC text alongside exact cell-by-cell akshara provenance (`character_trace`).
+        has_any_decoded_char = any(step.get("decoded_character") for step in path_steps)
+        if has_any_decoded_char:
+            composed_text, character_trace = compose_kannada_aksharas_with_trace(path_steps)
+        else:
+            composed_text, character_trace = None, []
         unicode_validation = validate_kannada_unicode(composed_text or "")
 
         blockers: list[str] = []
@@ -611,6 +674,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 f"{unverified_in_path}/{len(coords)} traversed cell(s) are currently raw OCR (UNREVIEWED) rather than human-verified."
             )
 
+        hard_diagnostics = [d for d in decoding_diagnostics if d.get("severity") != "INFO"]
         if not composed_text and unmapped_numbers:
             decoding_status = "AWAITING_MAPPING_VERIFICATION"
             status_label = "Awaiting mapping verification"
@@ -618,7 +682,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             composed_text
             and not out_of_domain_numbers
             and not unmapped_numbers
-            and not decoding_diagnostics
+            and not hard_diagnostics
             and empty_cells == 0
             and unverified_in_path == 0
             and unicode_validation["is_valid"]
@@ -667,6 +731,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
                 "method_id": spec.method_id,
                 "name": spec.name,
                 "rule_status": spec.rule_status,
+                "spec_version": SPEC_VERSION,
                 "plugin": f"{plugin.name}@{plugin.version}",
                 "explanation": plugin.explain_traversal(coords, params=body.params),
             },
@@ -679,6 +744,7 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "phonetic_sequence": phonetic_seq,
             "decoded_characters": decoded_chars,
             "composed_original_text": composed_text,
+            "character_trace": character_trace,
             "unicode_validation": unicode_validation,
             "decoding_diagnostics": decoding_diagnostics,
             "word_meanings": interp["word_meanings"],
@@ -687,9 +753,13 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
             "unresolved_words": interp["unresolved_words"],
             "citation_validation": interp["citation_validation"],
             "interpretation_status": interp["interpretation_status"],
-            "english_translation": interp["english_translation"],
+            "english_meaning": interp.get("english_meaning") or interp.get("english_translation"),
+            "english_translation": interp.get("english_meaning") or interp.get("english_translation"),
+            "historical_interpretation": interp.get("historical_interpretation"),
+            "contextual_explanations": interp.get("contextual_explanations", []),
             "translation_status": interp["translation_status"],
             "translation_notes": interp["translation_notes"],
+            "provider_system_note": interp.get("provider_system_note"),
             "blockers": blockers,
             "trace": path_steps,
             "decode_run_id": None,
@@ -795,5 +865,24 @@ def api_execute_digital_traversal(body: TraversalExecuteRequest, db: Session = D
 
 @router.get("/source-colors")
 def api_get_source_colors():
-    """Return digitized source colour observations and boundary markers from the reference PDF."""
+    """Return digitized source colour observations and boundary markers from the reference diagrams."""
     return get_source_color_catalogue()
+
+
+@router.get("/symbol-table")
+def api_get_symbol_table_64():
+    """Return the complete source-verified 1–64 phonetic symbol table from printed p. 38."""
+    return get_symbol_table_64()
+
+
+@router.get("/specifications")
+def api_get_decoder_specifications():
+    """Return versioned traversal specifications, source diagram register, boundary annotations, and golden paths."""
+    edges_spec = get_directional_edges()
+    return {
+        "spec_version": SPEC_VERSION,
+        "source_diagrams": get_source_diagram_register(),
+        "verified_internal_down_arrows": edges_spec["verified_internal_down_arrows"],
+        "boundary_annotations": get_boundary_annotations(),
+        "golden_paths": get_golden_paths(),
+    }

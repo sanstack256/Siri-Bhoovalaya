@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="text-[11px] font-mono-tech text-[var(--text-secondary)] hidden sm:block">
-          Native Digital Cakra · Deterministic Engine
+          Native Digital Chakra · Deterministic Engine
         </div>
       </header>
 

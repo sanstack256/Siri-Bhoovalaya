@@ -1,0 +1,1080 @@
+{
+  "spec_version": "symbol-table-64-v2.0",
+  "source_id": "SRC_REF_64_SYMBOLS_P38",
+  "source_heading": "64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು",
+  "printed_page": "38",
+  "entries": [
+    {
+      "numeric_id": 1,
+      "original_symbol": "ಅ",
+      "source_appearance": "ಅ",
+      "unicode_codepoints": [
+        "U+0C85"
+      ],
+      "nfc_form": "ಅ",
+      "phonetic_form": "a",
+      "transliteration": "a",
+      "category": "VOWEL",
+      "description": "Short vowel a (hrasva)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 2,
+      "original_symbol": "ಆ",
+      "source_appearance": "ಆ",
+      "unicode_codepoints": [
+        "U+0C86"
+      ],
+      "nfc_form": "ಆ",
+      "phonetic_form": "ā",
+      "transliteration": "ā",
+      "category": "VOWEL",
+      "description": "Long vowel ā (dīrgha)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 3,
+      "original_symbol": "ಆ೩",
+      "source_appearance": "ಆ೩",
+      "unicode_codepoints": [
+        "U+0C86",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಆ೩",
+      "phonetic_form": "ā3",
+      "transliteration": "ā3",
+      "category": "VOWEL",
+      "description": "Prolated vowel ā3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 4,
+      "original_symbol": "ಇ",
+      "source_appearance": "ಇ",
+      "unicode_codepoints": [
+        "U+0C87"
+      ],
+      "nfc_form": "ಇ",
+      "phonetic_form": "i",
+      "transliteration": "i",
+      "category": "VOWEL",
+      "description": "Short vowel i (hrasva)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 5,
+      "original_symbol": "ಈ",
+      "source_appearance": "ಈ",
+      "unicode_codepoints": [
+        "U+0C88"
+      ],
+      "nfc_form": "ಈ",
+      "phonetic_form": "ī",
+      "transliteration": "ī",
+      "category": "VOWEL",
+      "description": "Long vowel ī (dīrgha)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 6,
+      "original_symbol": "ಈ೩",
+      "source_appearance": "ಈ೩",
+      "unicode_codepoints": [
+        "U+0C88",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಈ೩",
+      "phonetic_form": "ī3",
+      "transliteration": "ī3",
+      "category": "VOWEL",
+      "description": "Prolated vowel ī3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 7,
+      "original_symbol": "ಉ",
+      "source_appearance": "ಉ",
+      "unicode_codepoints": [
+        "U+0C89"
+      ],
+      "nfc_form": "ಉ",
+      "phonetic_form": "u",
+      "transliteration": "u",
+      "category": "VOWEL",
+      "description": "Short vowel u (hrasva)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 8,
+      "original_symbol": "ಊ",
+      "source_appearance": "ಊ",
+      "unicode_codepoints": [
+        "U+0C8A"
+      ],
+      "nfc_form": "ಊ",
+      "phonetic_form": "ū",
+      "transliteration": "ū",
+      "category": "VOWEL",
+      "description": "Long vowel ū (dīrgha)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 9,
+      "original_symbol": "ಊ೩",
+      "source_appearance": "ಊ೩",
+      "unicode_codepoints": [
+        "U+0C8A",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಊ೩",
+      "phonetic_form": "ū3",
+      "transliteration": "ū3",
+      "category": "VOWEL",
+      "description": "Prolated vowel ū3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 10,
+      "original_symbol": "ಋ",
+      "source_appearance": "ಋ",
+      "unicode_codepoints": [
+        "U+0C8B"
+      ],
+      "nfc_form": "ಋ",
+      "phonetic_form": "ṛ",
+      "transliteration": "ṛ",
+      "category": "VOWEL",
+      "description": "Short vocalic ṛ (hrasva)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 11,
+      "original_symbol": "ೠ",
+      "source_appearance": "ೠ",
+      "unicode_codepoints": [
+        "U+0CE0"
+      ],
+      "nfc_form": "ೠ",
+      "phonetic_form": "ṝ",
+      "transliteration": "ṝ",
+      "category": "VOWEL",
+      "description": "Long vocalic ṝ (dīrgha)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 12,
+      "original_symbol": "ೠ೩",
+      "source_appearance": "ೠ೩",
+      "unicode_codepoints": [
+        "U+0CE0",
+        "U+0CE9"
+      ],
+      "nfc_form": "ೠ೩",
+      "phonetic_form": "ṝ3",
+      "transliteration": "ṝ3",
+      "category": "VOWEL",
+      "description": "Prolated vocalic ṝ3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 13,
+      "original_symbol": "ಳ್",
+      "source_appearance": "ಳ್",
+      "unicode_codepoints": [
+        "U+0CB3",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಳ್",
+      "phonetic_form": "ḷ",
+      "transliteration": "ḷ",
+      "category": "CONSONANT",
+      "description": "Kannada retroflex lateral consonant ḷa with virama (occupies slot 13 in p.38 table; NOT vocalic ಌ)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 14,
+      "original_symbol": "ಳ್೨",
+      "source_appearance": "ಳ್೨",
+      "unicode_codepoints": [
+        "U+0CB3",
+        "U+0CCD",
+        "U+0CE8"
+      ],
+      "nfc_form": "ಳ್೨",
+      "phonetic_form": "ḷ2",
+      "transliteration": "ḷ2",
+      "category": "CONSONANT",
+      "description": "Dīrgha / 2-mātrā retroflex ḷ slot 14 as printed on p.38",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 15,
+      "original_symbol": "ಳ್೩",
+      "source_appearance": "ಳ್೩",
+      "unicode_codepoints": [
+        "U+0CB3",
+        "U+0CCD",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಳ್೩",
+      "phonetic_form": "ḷ3",
+      "transliteration": "ḷ3",
+      "category": "CONSONANT",
+      "description": "Pluta / 3-mātrā retroflex ḷ slot 15 as printed on p.38",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 16,
+      "original_symbol": "ಎ",
+      "source_appearance": "ಎ",
+      "unicode_codepoints": [
+        "U+0C8E"
+      ],
+      "nfc_form": "ಎ",
+      "phonetic_form": "e",
+      "transliteration": "e",
+      "category": "VOWEL",
+      "description": "Short vowel e (hrasva)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 17,
+      "original_symbol": "ಏ",
+      "source_appearance": "ಏ",
+      "unicode_codepoints": [
+        "U+0C8F"
+      ],
+      "nfc_form": "ಏ",
+      "phonetic_form": "ē",
+      "transliteration": "ē",
+      "category": "VOWEL",
+      "description": "Long vowel ē (dīrgha)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 18,
+      "original_symbol": "ಏ೩",
+      "source_appearance": "ಏ೩",
+      "unicode_codepoints": [
+        "U+0C8F",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಏ೩",
+      "phonetic_form": "ē3",
+      "transliteration": "ē3",
+      "category": "VOWEL",
+      "description": "Prolated vowel ē3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 19,
+      "original_symbol": "ಐ",
+      "source_appearance": "ಐ",
+      "unicode_codepoints": [
+        "U+0C90"
+      ],
+      "nfc_form": "ಐ",
+      "phonetic_form": "ai",
+      "transliteration": "ai",
+      "category": "VOWEL",
+      "description": "Diphthong ai (1-mātrā slot)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 20,
+      "original_symbol": "ಐ೨",
+      "source_appearance": "ಐ೨",
+      "unicode_codepoints": [
+        "U+0C90",
+        "U+0CE8"
+      ],
+      "nfc_form": "ಐ೨",
+      "phonetic_form": "ai2",
+      "transliteration": "ai2",
+      "category": "VOWEL",
+      "description": "Diphthong ai2 (2-mātrā)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 21,
+      "original_symbol": "ಐ೩",
+      "source_appearance": "ಐ೩",
+      "unicode_codepoints": [
+        "U+0C90",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಐ೩",
+      "phonetic_form": "ai3",
+      "transliteration": "ai3",
+      "category": "VOWEL",
+      "description": "Prolated diphthong ai3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 22,
+      "original_symbol": "ಒ",
+      "source_appearance": "ಒ",
+      "unicode_codepoints": [
+        "U+0C92"
+      ],
+      "nfc_form": "ಒ",
+      "phonetic_form": "o",
+      "transliteration": "o",
+      "category": "VOWEL",
+      "description": "Short vowel o (hrasva)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 23,
+      "original_symbol": "ಓ",
+      "source_appearance": "ಓ",
+      "unicode_codepoints": [
+        "U+0C93"
+      ],
+      "nfc_form": "ಓ",
+      "phonetic_form": "ō",
+      "transliteration": "ō",
+      "category": "VOWEL",
+      "description": "Long vowel ō (dīrgha)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 24,
+      "original_symbol": "ಓ೩",
+      "source_appearance": "ಓ೩",
+      "unicode_codepoints": [
+        "U+0C93",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಓ೩",
+      "phonetic_form": "ō3",
+      "transliteration": "ō3",
+      "category": "VOWEL",
+      "description": "Prolated vowel ō3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 25,
+      "original_symbol": "ಔ",
+      "source_appearance": "ಔ",
+      "unicode_codepoints": [
+        "U+0C94"
+      ],
+      "nfc_form": "ಔ",
+      "phonetic_form": "au",
+      "transliteration": "au",
+      "category": "VOWEL",
+      "description": "Diphthong au (1-mātrā slot)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 26,
+      "original_symbol": "ಔ೨",
+      "source_appearance": "ಔ೨",
+      "unicode_codepoints": [
+        "U+0C94",
+        "U+0CE8"
+      ],
+      "nfc_form": "ಔ೨",
+      "phonetic_form": "au2",
+      "transliteration": "au2",
+      "category": "VOWEL",
+      "description": "Diphthong au2 (2-mātrā)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 27,
+      "original_symbol": "ಔ೩",
+      "source_appearance": "ಔ೩",
+      "unicode_codepoints": [
+        "U+0C94",
+        "U+0CE9"
+      ],
+      "nfc_form": "ಔ೩",
+      "phonetic_form": "au3",
+      "transliteration": "au3",
+      "category": "VOWEL",
+      "description": "Prolated diphthong au3 (pluta)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 28,
+      "original_symbol": "ಕ್",
+      "source_appearance": "ಕ್",
+      "unicode_codepoints": [
+        "U+0C95",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಕ್",
+      "phonetic_form": "k",
+      "transliteration": "k",
+      "category": "CONSONANT",
+      "description": "Velar voiceless unaspirated stop k",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 29,
+      "original_symbol": "ಖ್",
+      "source_appearance": "ಖ್",
+      "unicode_codepoints": [
+        "U+0C96",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಖ್",
+      "phonetic_form": "kh",
+      "transliteration": "kh",
+      "category": "CONSONANT",
+      "description": "Velar voiceless aspirated stop kh",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 30,
+      "original_symbol": "ಗ್",
+      "source_appearance": "ಗ್",
+      "unicode_codepoints": [
+        "U+0C97",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಗ್",
+      "phonetic_form": "g",
+      "transliteration": "g",
+      "category": "CONSONANT",
+      "description": "Velar voiced unaspirated stop g",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 31,
+      "original_symbol": "ಘ್",
+      "source_appearance": "ಘ್",
+      "unicode_codepoints": [
+        "U+0C98",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಘ್",
+      "phonetic_form": "gh",
+      "transliteration": "gh",
+      "category": "CONSONANT",
+      "description": "Velar voiced aspirated stop gh",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 32,
+      "original_symbol": "ಙ್",
+      "source_appearance": "ಙ್",
+      "unicode_codepoints": [
+        "U+0C99",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಙ್",
+      "phonetic_form": "ṅ",
+      "transliteration": "ṅ",
+      "category": "CONSONANT",
+      "description": "Velar nasal ṅ",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 33,
+      "original_symbol": "ಚ್",
+      "source_appearance": "ಚ್",
+      "unicode_codepoints": [
+        "U+0C9A",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಚ್",
+      "phonetic_form": "c",
+      "transliteration": "c",
+      "category": "CONSONANT",
+      "description": "Palatal voiceless unaspirated stop c",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 34,
+      "original_symbol": "ಛ್",
+      "source_appearance": "ಛ್",
+      "unicode_codepoints": [
+        "U+0C9B",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಛ್",
+      "phonetic_form": "ch",
+      "transliteration": "ch",
+      "category": "CONSONANT",
+      "description": "Palatal voiceless aspirated stop ch",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 35,
+      "original_symbol": "ಜ್",
+      "source_appearance": "ಜ್",
+      "unicode_codepoints": [
+        "U+0C9C",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಜ್",
+      "phonetic_form": "j",
+      "transliteration": "j",
+      "category": "CONSONANT",
+      "description": "Palatal voiced unaspirated stop j",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 36,
+      "original_symbol": "ಝ್",
+      "source_appearance": "ಝ್",
+      "unicode_codepoints": [
+        "U+0C9D",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಝ್",
+      "phonetic_form": "jh",
+      "transliteration": "jh",
+      "category": "CONSONANT",
+      "description": "Palatal voiced aspirated stop jh",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 37,
+      "original_symbol": "ಞ್",
+      "source_appearance": "ಞ್",
+      "unicode_codepoints": [
+        "U+0C9E",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಞ್",
+      "phonetic_form": "ñ",
+      "transliteration": "ñ",
+      "category": "CONSONANT",
+      "description": "Palatal nasal ñ",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 38,
+      "original_symbol": "ಟ್",
+      "source_appearance": "ಟ್",
+      "unicode_codepoints": [
+        "U+0C9F",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಟ್",
+      "phonetic_form": "ṭ",
+      "transliteration": "ṭ",
+      "category": "CONSONANT",
+      "description": "Retroflex voiceless unaspirated stop ṭ",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 39,
+      "original_symbol": "ಠ್",
+      "source_appearance": "ಠ್",
+      "unicode_codepoints": [
+        "U+0CA0",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಠ್",
+      "phonetic_form": "ṭh",
+      "transliteration": "ṭh",
+      "category": "CONSONANT",
+      "description": "Retroflex voiceless aspirated stop ṭh",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 40,
+      "original_symbol": "ಡ್",
+      "source_appearance": "ಡ್",
+      "unicode_codepoints": [
+        "U+0CA1",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಡ್",
+      "phonetic_form": "ḍ",
+      "transliteration": "ḍ",
+      "category": "CONSONANT",
+      "description": "Retroflex voiced unaspirated stop ḍ",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 41,
+      "original_symbol": "ಢ್",
+      "source_appearance": "ಢ್",
+      "unicode_codepoints": [
+        "U+0CA2",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಢ್",
+      "phonetic_form": "ḍh",
+      "transliteration": "ḍh",
+      "category": "CONSONANT",
+      "description": "Retroflex voiced aspirated stop ḍh",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 42,
+      "original_symbol": "ಣ್",
+      "source_appearance": "ಣ್",
+      "unicode_codepoints": [
+        "U+0CA3",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಣ್",
+      "phonetic_form": "ṇ",
+      "transliteration": "ṇ",
+      "category": "CONSONANT",
+      "description": "Retroflex nasal ṇ",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 43,
+      "original_symbol": "ತ್",
+      "source_appearance": "ತ್",
+      "unicode_codepoints": [
+        "U+0CA4",
+        "U+0CCD"
+      ],
+      "nfc_form": "ತ್",
+      "phonetic_form": "t",
+      "transliteration": "t",
+      "category": "CONSONANT",
+      "description": "Dental voiceless unaspirated stop t",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 44,
+      "original_symbol": "ಥ್",
+      "source_appearance": "ಥ್",
+      "unicode_codepoints": [
+        "U+0CA5",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಥ್",
+      "phonetic_form": "th",
+      "transliteration": "th",
+      "category": "CONSONANT",
+      "description": "Dental voiceless aspirated stop th",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 45,
+      "original_symbol": "ದ್",
+      "source_appearance": "ದ್",
+      "unicode_codepoints": [
+        "U+0CA6",
+        "U+0CCD"
+      ],
+      "nfc_form": "ದ್",
+      "phonetic_form": "d",
+      "transliteration": "d",
+      "category": "CONSONANT",
+      "description": "Dental voiced unaspirated stop d",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 46,
+      "original_symbol": "ಧ್",
+      "source_appearance": "ಧ್",
+      "unicode_codepoints": [
+        "U+0CA7",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಧ್",
+      "phonetic_form": "dh",
+      "transliteration": "dh",
+      "category": "CONSONANT",
+      "description": "Dental voiced aspirated stop dh",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 47,
+      "original_symbol": "ನ್",
+      "source_appearance": "ನ್",
+      "unicode_codepoints": [
+        "U+0CA8",
+        "U+0CCD"
+      ],
+      "nfc_form": "ನ್",
+      "phonetic_form": "n",
+      "transliteration": "n",
+      "category": "CONSONANT",
+      "description": "Dental nasal n",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 48,
+      "original_symbol": "ಪ್",
+      "source_appearance": "ಪ್",
+      "unicode_codepoints": [
+        "U+0CAA",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಪ್",
+      "phonetic_form": "p",
+      "transliteration": "p",
+      "category": "CONSONANT",
+      "description": "Labial voiceless unaspirated stop p",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 49,
+      "original_symbol": "ಫ್",
+      "source_appearance": "ಫ್",
+      "unicode_codepoints": [
+        "U+0CAB",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಫ್",
+      "phonetic_form": "ph",
+      "transliteration": "ph",
+      "category": "CONSONANT",
+      "description": "Labial voiceless aspirated stop ph",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 50,
+      "original_symbol": "ಬ್",
+      "source_appearance": "ಬ್",
+      "unicode_codepoints": [
+        "U+0CAC",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಬ್",
+      "phonetic_form": "b",
+      "transliteration": "b",
+      "category": "CONSONANT",
+      "description": "Labial voiced unaspirated stop b",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 51,
+      "original_symbol": "ಭ್",
+      "source_appearance": "ಭ್",
+      "unicode_codepoints": [
+        "U+0CAD",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಭ್",
+      "phonetic_form": "bh",
+      "transliteration": "bh",
+      "category": "CONSONANT",
+      "description": "Labial voiced aspirated stop bh",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 52,
+      "original_symbol": "ಮ್",
+      "source_appearance": "ಮ್",
+      "unicode_codepoints": [
+        "U+0CAE",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಮ್",
+      "phonetic_form": "m",
+      "transliteration": "m",
+      "category": "CONSONANT",
+      "description": "Labial nasal m",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 53,
+      "original_symbol": "ಯ್",
+      "source_appearance": "ಯ್",
+      "unicode_codepoints": [
+        "U+0CAF",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಯ್",
+      "phonetic_form": "y",
+      "transliteration": "y",
+      "category": "CONSONANT",
+      "description": "Palatal semivowel y",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 54,
+      "original_symbol": "ರ್",
+      "source_appearance": "ರ್",
+      "unicode_codepoints": [
+        "U+0CB0",
+        "U+0CCD"
+      ],
+      "nfc_form": "ರ್",
+      "phonetic_form": "r",
+      "transliteration": "r",
+      "category": "CONSONANT",
+      "description": "Alveolar/retroflex trill r",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 55,
+      "original_symbol": "ಲ್",
+      "source_appearance": "ಲ್",
+      "unicode_codepoints": [
+        "U+0CB2",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಲ್",
+      "phonetic_form": "l",
+      "transliteration": "l",
+      "category": "CONSONANT",
+      "description": "Alveolar lateral approximant l",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 56,
+      "original_symbol": "ವ್",
+      "source_appearance": "ವ್",
+      "unicode_codepoints": [
+        "U+0CB5",
+        "U+0CCD"
+      ],
+      "nfc_form": "ವ್",
+      "phonetic_form": "v",
+      "transliteration": "v",
+      "category": "CONSONANT",
+      "description": "Labiodental approximant v",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 57,
+      "original_symbol": "ಶ್",
+      "source_appearance": "ಶ್",
+      "unicode_codepoints": [
+        "U+0CB6",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಶ್",
+      "phonetic_form": "ś",
+      "transliteration": "ś",
+      "category": "CONSONANT",
+      "description": "Palatal sibilant ś",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 58,
+      "original_symbol": "ಷ್",
+      "source_appearance": "ಷ್",
+      "unicode_codepoints": [
+        "U+0CB7",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಷ್",
+      "phonetic_form": "ṣ",
+      "transliteration": "ṣ",
+      "category": "CONSONANT",
+      "description": "Retroflex sibilant ṣ",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 59,
+      "original_symbol": "ಸ್",
+      "source_appearance": "ಸ್",
+      "unicode_codepoints": [
+        "U+0CB8",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಸ್",
+      "phonetic_form": "s",
+      "transliteration": "s",
+      "category": "CONSONANT",
+      "description": "Dental sibilant s",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 60,
+      "original_symbol": "ಹ್",
+      "source_appearance": "ಹ್",
+      "unicode_codepoints": [
+        "U+0CB9",
+        "U+0CCD"
+      ],
+      "nfc_form": "ಹ್",
+      "phonetic_form": "h",
+      "transliteration": "h",
+      "category": "CONSONANT",
+      "description": "Glottal fricative h",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 61,
+      "original_symbol": "ಂ",
+      "source_appearance": "◌ಂ",
+      "unicode_codepoints": [
+        "U+0C82"
+      ],
+      "nfc_form": "ಂ",
+      "phonetic_form": "ṃ",
+      "transliteration": "ṃ",
+      "category": "YOGAVAHA",
+      "description": "Anusvara (printed with dotted circle placeholder on p.38)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 62,
+      "original_symbol": "ಃ",
+      "source_appearance": "◌ಃ",
+      "unicode_codepoints": [
+        "U+0C83"
+      ],
+      "nfc_form": "ಃ",
+      "phonetic_form": "ḥ",
+      "transliteration": "ḥ",
+      "category": "YOGAVAHA",
+      "description": "Visarga (printed with dotted circle placeholder on p.38)",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    },
+    {
+      "numeric_id": 63,
+      "original_symbol": "ೱ",
+      "source_appearance": "◌□ (printed missing-glyph box in legacy p.38 print font)",
+      "unicode_codepoints": [
+        "U+0CF1"
+      ],
+      "nfc_form": "ೱ",
+      "phonetic_form": "ẖ",
+      "transliteration": "ẖ",
+      "category": "YOGAVAHA",
+      "description": "Jihvamuliya (U+0CF1) slot 63; printed box in book reflects legacy font lacking U+0CF1",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "PENDING_PRINT_FONT_CONFIRMATION"
+    },
+    {
+      "numeric_id": 64,
+      "original_symbol": "ೲ",
+      "source_appearance": ":: (four-dot Upadhmaniya mark on p.38)",
+      "unicode_codepoints": [
+        "U+0CF2"
+      ],
+      "nfc_form": "ೲ",
+      "phonetic_form": "ḫ",
+      "transliteration": "ḫ",
+      "category": "YOGAVAHA",
+      "description": "Upadhmaniya (U+0CF2) slot 64; printed as four dots '::' on p.38",
+      "source_id": "SRC_REF_64_SYMBOLS_P38",
+      "source_page": "Printed p.38 / PDF p.1 (64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು)",
+      "verification_status": "SOURCE_VERIFIED"
+    }
+  ]
+}

@@ -43,13 +43,13 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     res_methods = client.get("/api/v1/traversal/methods")
     assert res_methods.status_code == 200
     method_ids = [m["method_id"] for m in res_methods.json()["methods"]]
-    assert "CAKRA_BANDHA" in method_ids
+    assert "CHAKRA_BANDHA" in method_ids
     assert not any("synthetic" in mid.lower() or "row_major" in mid.lower() or "serpentine" in mid.lower() for mid in method_ids)
 
-    # 4. Execute CAKRA_BANDHA from PDF p.14 verified start (1, 14) -> 729 unique cells matching printed p.51!
+    # 4. Execute CHAKRA_BANDHA from verified start (1, 14) -> 729 unique cells with 26 downward transition arrows!
     r1 = client.post(
         "/api/v1/traversal/execute",
-        json={"matrix_id": cakra["id"], "start_row": 1, "start_col": 14, "method_id": "CAKRA_BANDHA"},
+        json={"matrix_id": cakra["id"], "start_row": 1, "start_col": 14, "method_id": "CHAKRA_BANDHA"},
     )
     assert r1.status_code == 200
     d1 = r1.json()
@@ -57,14 +57,21 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     assert d1["starting_cell"]["col"] == 14
     assert d1["method"]["rule_status"] == "ESTABLISHED"
     assert len(d1["path"]) == 729
-    # Verify exact printed page 51 (PDF p.14) coordinates:
+    # Verify exact printed p.43 & p.51 coordinates and downward vertical transition arrows (↓):
     assert [(s["row"], s["col"]) for s in d1["path"][:5]] == [(1, 14), (27, 15), (26, 16), (25, 17), (24, 18)]
     assert (d1["path"][26]["row"], d1["path"][26]["col"]) == (2, 13)
     assert (d1["path"][27]["row"], d1["path"][27]["col"]) == (3, 13)
+    assert d1["path"][27]["is_arrow_transition"] is True
+    assert d1["path"][27]["edge_type_from_prev"] == "INTERNAL_DOWN_ARROW"
+    assert sum(1 for s in d1["path"] if s.get("is_arrow_transition")) == 26
     assert len({(s["row"], s["col"]) for s in d1["path"]}) == 729
-    # Verify real Kannada orthographic decoding matches Adhyaya 1 Verse 1 (PDF p.67 / printed p.104):
+    # Verify real Kannada orthographic decoding matches Adhyaya 1 Verse 1 (with #13 = ಳ್, ZERO ಌ/ೡ!):
     assert d1["composed_original_text"] is not None
     assert d1["composed_original_text"].startswith("ಅಷ್ಟಮಹಾಪ್ರಾತಿಹಾರ್ಯ")
+    assert "ಜಿನಗೆರಗುವೆನು" in d1["composed_original_text"]
+    assert "ಌ" not in d1["composed_original_text"]
+    assert "ೡ" not in d1["composed_original_text"]
+    assert len(d1["character_trace"]) > 100
     # Zero diagnostic placeholders ([?280], [?0], [?83], [?]) may EVER leak into original Kannada text!
     assert "[?" not in d1["composed_original_text"]
     assert d1["unicode_validation"]["is_valid"] is True
@@ -73,9 +80,13 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
     diag_codes = {d["error_code"] for d in d1["decoding_diagnostics"]}
     assert "OUT_OF_DOMAIN_NUMERIC" in diag_codes
     assert any(d["raw_value"] in ("0", "280", "83") for d in d1["decoding_diagnostics"])
-    assert d1["english_translation"] is None  # Never fabricated when provider unconfigured!
+    # Section D English Meaning grounded strictly in FalkorDB GraphRAG attestations (no LLM error text)
+    assert d1["english_meaning"] is not None
+    assert "LLM_PROVIDER unset" not in d1["english_meaning"]
+    assert "TRANSLATION_PROVIDER_UNAVAILABLE" not in d1["english_meaning"]
+    assert len(d1["sources_and_evidence"]) >= 2
 
-    # 5. Repeatability & deterministic Redis cache hit
+    # 5. Repeatability, legacy CAKRA_BANDHA alias compatibility & deterministic Redis cache hit
     r1_repeat = client.post(
         "/api/v1/traversal/execute",
         json={"matrix_id": cakra["id"], "start_row": 1, "start_col": 14, "method_id": "CAKRA_BANDHA"},
@@ -127,16 +138,30 @@ def test_digital_cakra_matrices_digitized_and_served_without_pdf():
         assert d_char["composed_original_text"] is not None
         assert len(d_char["composed_original_text"]) > 0
 
-    # 8. Source-accurate colour-coded traversal verification (PDF p.6/13/21)
+    # 8. Source-accurate colour-coded traversal verification (Adhyaya 1 Puta 1..9)
     r_colors = client.get("/api/v1/traversal/source-colors")
     assert r_colors.status_code == 200
     col_body = r_colors.json()
-    assert len(col_body["colors"]) == 6
-    assert len(col_body["boundary_markers"]) >= 12
-    assert len(d1["path_groups"]) == 27
+    assert len(col_body["colors"]) == 10
+    assert len(col_body["boundary_markers"]) >= 30
+    assert len(d1["path_groups"]) == 8  # 1S, 2s, 3s, 4s, 5s, 6s, 7s, Title
+    assert sum(g["cell_count"] for g in d1["path_groups"]) == 729
     assert d1["path_groups"][0]["color_id"] == "SRC_CRIMSON_RED"
     assert d1["path_groups"][0]["source_measured_hex"] == "#824F45"
+    assert d1["path_groups"][0]["step_end"] == 96
     assert d1["path"][1]["is_wrap_jump"] is True
+
+    # Verify new symbol-table & specifications endpoints
+    r_sym = client.get("/api/v1/traversal/symbol-table")
+    assert r_sym.status_code == 200
+    sym_entries = {e["numeric_id"]: e for e in r_sym.json()["entries"]}
+    assert len(sym_entries) == 64
+    assert sym_entries[13]["nfc_form"] == "ಳ್"
+
+    r_spec = client.get("/api/v1/traversal/specifications")
+    assert r_spec.status_code == 200
+    assert len(r_spec.json()["source_diagrams"]) == 10
+    assert len(r_spec.json()["verified_internal_down_arrows"]) == 26
 
     r_green = client.post(
         "/api/v1/traversal/execute",

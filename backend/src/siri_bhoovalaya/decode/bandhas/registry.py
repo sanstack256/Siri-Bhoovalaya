@@ -6,7 +6,7 @@ from siri_bhoovalaya.decode.bandhas.base import (
     BandhaPlugin,
 )
 from siri_bhoovalaya.decode.bandhas.plugins.documented_bandhas import (
-    CakraBandhaPlugin,
+    ChakraBandhaPlugin,
     NavamankaBandhaPlugin,
     ShreniBandhaPlugin,
 )
@@ -75,8 +75,8 @@ def get_bandha_registry() -> BandhaRegistry:
     global _registry
     if _registry is None:
         _registry = BandhaRegistry()
-        # Source-verified documented Siri Bhoovalaya Bandha plugins (verified against PDF p.6, p.13, p.14)
-        _registry.register(CakraBandhaPlugin())
+        # Source-verified documented Siri Bhoovalaya Bandha plugins (Adhyaya 1 Putas 1 & 3–9, p. 43–100)
+        _registry.register(ChakraBandhaPlugin())
         _registry.register(ShreniBandhaPlugin())
         _registry.register(NavamankaBandhaPlugin())
         # Synthetic plugins are registered ONLY as SYNTHETIC_TEST fixtures for unit/integration tests.

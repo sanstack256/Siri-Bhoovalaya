@@ -14,6 +14,7 @@ interface DigitalMatrixGridProps {
   columns: number;
   cells: DigitalCell[];
   selectedCoord: { row: number; col: number } | null;
+  highlightedCoords?: Array<{ row: number; col: number }>;
   path: TraversalStep[];
   pathGroups?: PathGroupLegendItem[];
   boundaryMarkers?: BoundaryColorMarker[];
@@ -28,6 +29,7 @@ export function DigitalMatrixGrid({
   columns,
   cells,
   selectedCoord,
+  highlightedCoords = [],
   path,
   pathGroups = [],
   boundaryMarkers = [],
@@ -99,7 +101,16 @@ export function DigitalMatrixGrid({
     y: (r - 1) * stride + cellPx / 2,
   });
 
-  // Build ordered SVG connecting line segments (strictly following backend traversal order)
+  const highlightedSet = useMemo(() => {
+    const s = new Set<string>();
+    for (const pt of highlightedCoords) {
+      s.add(`${pt.row}:${pt.col}`);
+    }
+    return s;
+  }, [highlightedCoords]);
+
+  // Build ordered SVG connecting line segments (strictly following backend traversal order,
+  // including both SW->NE diagonal steps and the 26 printed vertical downward transition arrows ↓)
   const svgSegments = useMemo(() => {
     if (!showLines || visibleSteps.length < 2) return [];
     const segs: Array<{
@@ -113,15 +124,20 @@ export function DigitalMatrixGrid({
       angleDeg: number;
       color: string;
       isCurrentEdge: boolean;
+      isArrowTransition: boolean;
     }> = [];
 
     for (let i = 1; i < visibleSteps.length; i++) {
       const prev = visibleSteps[i - 1];
       const curr = visibleSteps[i];
-      // Do not connect across different paths or across toroidal wrap jumps
-      if (prev.path_id && curr.path_id && prev.path_id !== curr.path_id) continue;
-      if (curr.is_wrap_jump) continue;
+      // Verify consecutive backend steps when filtered to one path
+      if (curr.step !== prev.step + 1) continue;
+      // Do not draw lines across toroidal wrap jumps (|dr|>1 or |dc|>1)
+      if (curr.is_wrap_jump || curr.is_toroidal_wrap) continue;
       if (Math.abs(curr.row - prev.row) > 1 || Math.abs(curr.col - prev.col) > 1) continue;
+      // Across different Shloka paths, still draw explicit vertical transition arrows when viewing all paths
+      const isArrowTrans = Boolean(curr.is_arrow_transition);
+      if (!isArrowTrans && prev.path_id && curr.path_id && prev.path_id !== curr.path_id) continue;
 
       const p1 = centerOf(prev.row, prev.col);
       const p2 = centerOf(curr.row, curr.col);
@@ -137,8 +153,9 @@ export function DigitalMatrixGrid({
         mx: (p1.x + p2.x) / 2,
         my: (p1.y + p2.y) / 2,
         angleDeg,
-        color: curr.path_color_hex || "#C0392B",
+        color: isArrowTrans ? prev.path_color_hex || curr.path_color_hex || "#C0392B" : curr.path_color_hex || "#C0392B",
         isCurrentEdge: activeStep !== null && curr.step === activeStep.step,
+        isArrowTransition: isArrowTrans,
       });
     }
     return segs;
@@ -150,7 +167,7 @@ export function DigitalMatrixGrid({
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--border-neutral)] bg-[var(--bg-surface-secondary)]">
         <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--text-secondary)]">
           <span className="font-semibold text-[var(--text-primary)]">
-            Digital Cakra Matrix ({rows} × {columns} · {rows * columns} cells)
+            Digital Chakra Matrix ({rows} × {columns} · {rows * columns} cells)
           </span>
           <label className="inline-flex items-center gap-1 cursor-pointer select-none">
             <input
@@ -352,6 +369,7 @@ export function DigitalMatrixGrid({
                     const isNext = nextStep?.row === r && nextStep?.col === c;
                     const isTraversed = primaryStep !== null;
                     const isMultiVisit = cellSteps.length > 1;
+                    const isHighlightedByChar = highlightedSet.has(key);
                     const bMarker = showBoundaryColors ? boundaryMap.get(key) : undefined;
 
                     let bg = "#FFFFFF";
@@ -398,6 +416,11 @@ export function DigitalMatrixGrid({
                       boxShadow = `0 0 0 1px ${primaryStep?.path_color_hex || "#454A80"}`;
                     }
 
+                    if (isHighlightedByChar) {
+                      boxShadow = "0 0 0 3px #D97706";
+                      border = "#B45309";
+                    }
+
                     const displayVal = cell?.value ?? "·";
                     const stepNumbersLabel = cellSteps.map((s) => `#${s.step}`).join(", ");
                     const titleParts = [
@@ -411,6 +434,9 @@ export function DigitalMatrixGrid({
                     if (primaryStep) {
                       titleParts.push(`Path: ${primaryStep.path_label} (${primaryStep.color_name}, source hex ${primaryStep.source_measured_hex})`);
                       titleParts.push(`Step(s): ${stepNumbersLabel}`);
+                      if (primaryStep.is_arrow_transition) {
+                        titleParts.push(`Arrow Transition: ${primaryStep.edge_type_from_prev}`);
+                      }
                     }
 
                     return (
@@ -494,15 +520,15 @@ export function DigitalMatrixGrid({
                         x2={seg.x2}
                         y2={seg.y2}
                         stroke={seg.color}
-                        strokeWidth={seg.isCurrentEdge ? 3.0 : 1.9}
-                        strokeOpacity={seg.isCurrentEdge ? 0.95 : 0.72}
+                        strokeWidth={seg.isCurrentEdge ? 3.2 : seg.isArrowTransition ? 2.6 : 1.8}
+                        strokeOpacity={seg.isCurrentEdge || seg.isArrowTransition ? 0.96 : 0.7}
                         strokeLinecap="round"
                       />
-                      {/* Directional arrowhead centered on each segment */}
+                      {/* Directional arrowhead (emphasized on printed vertical transition arrows ↓) */}
                       <polygon
-                        points="-3,-2.5 3.5,0 -3,2.5"
+                        points={seg.isArrowTransition ? "-4,-3.2 4.5,0 -4,3.2" : "-3,-2.3 3.5,0 -3,2.3"}
                         fill={seg.color}
-                        fillOpacity={seg.isCurrentEdge ? 1 : 0.85}
+                        fillOpacity={seg.isCurrentEdge || seg.isArrowTransition ? 1 : 0.85}
                         transform={`translate(${seg.mx}, ${seg.my}) rotate(${seg.angleDeg})`}
                       />
                     </g>

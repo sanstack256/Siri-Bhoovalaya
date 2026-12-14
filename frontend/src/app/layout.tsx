@@ -3,9 +3,9 @@ import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "Siri Bhoovalaya Intelligence System",
+  title: "Siri Bhoovalaya — Digital Chakra Traversal & Decoding",
   description:
-    "Archival research platform for Siri Bhoovalaya document digitization, matrix reconstruction, and scholarly verification.",
+    "Deterministic digital 27×27 Chakra matrix traversal, arrow-directed Bandha decoding, 64-symbol Kannada Unicode composition, and FalkorDB GraphRAG historical meaning platform.",
 };
 
 export default function RootLayout({

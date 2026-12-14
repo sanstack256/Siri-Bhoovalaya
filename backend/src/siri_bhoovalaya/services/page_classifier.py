@@ -74,7 +74,7 @@ def _sample_body_ocr(upright_bgr: np.ndarray, header_bars: list[dict[str, Any]] 
     body_text = ""
     eng_digits = 0
     if crop.size > 0:
-        scale = min(1.0, 560.0 / float(max(crop.shape[:2], default=1)))
+        scale = min(1.0, 900.0 / float(max(crop.shape[:2], default=1)))
         sc = cv2.resize(
             crop,
             (max(1, int(round(crop.shape[1] * scale))), max(1, int(round(crop.shape[0] * scale)))),

@@ -48,11 +48,18 @@ export interface TraversalStep {
   value: string | null;
   review_status?: string;
   direction_from_prev?: string;
+  edge_type_from_prev?: string | null;
+  is_arrow_transition?: boolean;
+  is_toroidal_wrap?: boolean;
+  arrow_mark?: string | null;
+  shreni_line?: number;
   is_revisit?: boolean;
+  mapping_id?: string | null;
   phonetic_unit?: string | null;
   mula_varna?: string | null;
   decoded_character?: string | null;
   mapping_status?: string | null;
+  spec_version?: string;
   path_id?: string;
   path_index?: number;
   path_label?: string;
@@ -64,6 +71,20 @@ export interface TraversalStep {
   is_wrap_jump?: boolean;
   is_multi_path_cell?: boolean;
   cell_path_associations?: Array<{ path_id: string; step: number; color_hex: string }>;
+}
+
+export interface CharacterTraceSpan {
+  span_index: number;
+  text: string;
+  is_segment_break: boolean;
+  char_start: number;
+  char_end: number;
+  unicode_codepoints: string[];
+  source_steps: number[];
+  source_coords: Array<{ row: number; col: number }>;
+  source_values: Array<string | null>;
+  mapping_ids: string[];
+  phonetic_units: string[];
 }
 
 export interface PathGroupLegendItem {
@@ -102,6 +123,8 @@ export interface DecodingDiagnostic {
   col: number;
   raw_value: string | null;
   error_code: string;
+  error_category?: string;
+  severity?: string;
   message: string;
 }
 
@@ -170,6 +193,9 @@ export interface TraversalExecuteResult {
     method_id: string;
     name: string;
     rule_status: string;
+    spec_version?: string;
+    plugin?: string;
+    explanation?: string;
     missing_information?: string[];
     unresolved_interpretations?: string[];
   };
@@ -182,6 +208,7 @@ export interface TraversalExecuteResult {
   phonetic_sequence?: Array<string | null>;
   decoded_characters: Array<string | null>;
   composed_original_text: string | null;
+  character_trace?: CharacterTraceSpan[];
   unicode_validation?: UnicodeValidationReport;
   decoding_diagnostics?: DecodingDiagnostic[];
   word_meanings?: HistoricalWordMeaning[];
@@ -189,9 +216,13 @@ export interface TraversalExecuteResult {
   language_candidates?: Array<{ language: string; attested_token_count: number }>;
   unresolved_words?: string[];
   interpretation_status?: string;
+  english_meaning?: string | null;
   english_translation: string | null;
+  historical_interpretation?: string | null;
+  contextual_explanations?: string[];
   translation_status: string;
   translation_notes: string | null;
+  provider_system_note?: string | null;
   blockers: string[];
   trace: TraversalStep[];
   decode_run_id: string | null;

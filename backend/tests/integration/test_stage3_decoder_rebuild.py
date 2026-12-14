@@ -358,7 +358,7 @@ def test_historical_decoding_specs_truthful_and_unfabricated() -> None:
     """
     assert specification_integrity_errors() == []
     specs = {s["method_id"]: s for s in list_specifications()}
-    assert set(specs.keys()) == {"CAKRA_BANDHA", "NAVAMANKA_BANDHA", "SHRENI_BANDHA"}
+    assert set(specs.keys()) == {"CHAKRA_BANDHA", "NAVAMANKA_BANDHA", "SHRENI_BANDHA"}
     for spec in specs.values():
         assert spec["rule_status"] == RULE_ESTABLISHED
         assert spec["implementable"] is True
@@ -366,10 +366,10 @@ def test_historical_decoding_specs_truthful_and_unfabricated() -> None:
 
     reg = get_bandha_registry()
     hist_names = {p["name"] for p in reg.list_historical()}
-    assert hist_names == {"cakra_bandha", "shreni_bandha", "navamanka_bandha"}
+    assert hist_names == {"chakra_bandha", "shreni_bandha", "navamanka_bandha"}
 
-    # Verify CakraBandhaPlugin matches the exact printed page 51 (PDF p.14) coordinate table!
-    cakra_plugin = reg.get("cakra_bandha", "1.0.0")
+    # Verify ChakraBandhaPlugin matches the exact printed p.43 & p.51 arrow-directed coordinate table!
+    cakra_plugin = reg.get("chakra_bandha", "2.0.0")
     assert cakra_plugin is not None
     cakra_path = cakra_plugin.generate_path(rows=27, cols=27, start=(1, 14), params={})
     assert len(cakra_path) == 729

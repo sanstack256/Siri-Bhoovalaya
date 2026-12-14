@@ -1,17 +1,25 @@
 """Source-grounded Siri Bhoovalaya 1–64 Kannada Symbol Table, Domain Validation & Unicode Composer.
 
-All 64 symbol mappings are transcribed directly from the supplied reference PDF:
-  File: WhatsApp Image 2026-12-13 at 19.49.pdf (SHA-256: 44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023)
-  Page: PDF page 1 / Printed page 38 — Heading: "64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು"
+All 64 symbol mappings are loaded from the source-verified specification transcribed directly from:
+  - WhatsApp Image 2026-12-13 at 19.50.13 (3).webp (Printed page 38 — Heading: "64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು")
+  - Cross-checked against WhatsApp Image 2026-12-13 at 19.49.pdf (SHA-256: 44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023, PDF p.1)
+
+Critical source-verified correction (v2.0):
+  - Slots 13, 14, 15 in the p.38 table print retroflex lateral consonant `ಳ್` (U+0CB3 U+0CCD),
+    `ಳ್೨` (U+0CB3 U+0CCD U+0CE8), and `ಳ್೩` (U+0CB3 U+0CCD U+0CE9) — NOT vocalic `ಌ`/`ೡ`.
+  - Treating #13 (`ಳ್`) as a Kannada consonant accurately composes Old Kannada words such as
+    `ಒಳು` (oḷu), `ಪೇಳ್ದ` (pēḷda), and `ಳೋ` (ḷō).
 
 Strict decoding integrity rules:
   - Supported numeric symbol domain is strictly 1..64.
-  - Out-of-domain values (e.g., 0, 83, 280), empty cells, or unmapped values are NEVER silently
+  - Out-of-domain values (e.g., 0, 82, 83, 88, 280), empty cells, or unmapped values are NEVER silently
     converted into Kannada characters and NEVER injected as diagnostic placeholders ([?280], [?0], [?])
     into the original-language Kannada text.
   - Invalid/unresolved tokens act as clean segment boundaries and are returned separately in
-    structured decoding diagnostics with exact traversal step and (row, col) matrix coordinates.
-  - Orthographic composition follows Unicode Kannada (U+0C80–U+0CFF) NFC normalization rules.
+    structured decoding diagnostics with exact Part 9 error category, traversal step, and (row, col).
+  - Orthographic composition produces exact cell-by-cell provenance (`character_trace`) connecting
+    every displayed Kannada akshara to its originating traversal step(s), matrix coordinate(s),
+    numeric value(s), mapping ID(s), and Unicode code points.
 """
 
 from __future__ import annotations
@@ -20,12 +28,16 @@ from dataclasses import dataclass
 import re
 import unicodedata
 import uuid
+from typing import Any
+
 from sqlalchemy.orm import Session
 
 from siri_bhoovalaya.db.knowledge_models import NumericPhoneticMapping, Source
+from siri_bhoovalaya.decoder.specifications.traversal_registry import get_symbol_table_64
 
 REFERENCE_PDF_SHA256 = "44f67b073094d200678dae1df4dd93eadfd7bead0524fb6bca7faddea6fdf023"
 REFERENCE_1_64_SOURCE_ID = "src-ref-pdf-p1-1-64-table"
+SYMBOL_TABLE_VERSION = "symbol-table-64-v2.0"
 
 VALID_NUMERIC_MIN = 1
 VALID_NUMERIC_MAX = 64
@@ -40,6 +52,9 @@ _KANNADA_YOGAVAHA_SET = {0x0C82, 0x0C83, 0x0CF1, 0x0CF2}
 _KANNADA_CONSONANT_RANGE = set(range(0x0C95, 0x0CBA))
 _DIAGNOSTIC_PLACEHOLDER_RE = re.compile(r"\[\?[^\]]*\]|\[EMPTY\]|\[UNMAPPED\]")
 
+# Rare pluta / yogavaha numeric IDs (Category F — legitimate special symbols; flagged if unreviewed OCR)
+SPECIAL_RARE_SYMBOL_IDS: frozenset[int] = frozenset({3, 6, 9, 12, 14, 15, 18, 20, 21, 24, 26, 27, 61, 62, 63, 64})
+
 
 @dataclass(frozen=True)
 class ReferenceSymbolEntry:
@@ -47,86 +62,42 @@ class ReferenceSymbolEntry:
     kannada: str
     transliteration: str
     category: str  # VOWEL | CONSONANT | YOGAVAHA
+    source_appearance: str = ""
+    description: str = ""
+    verification_status: str = "SOURCE_VERIFIED"
+    unicode_codepoints: tuple[str, ...] = ()
 
 
-# Exact 64 entries from PDF page 1 / printed page 38 ("64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು")
-REFERENCE_1_64_SYMBOL_TABLE: tuple[ReferenceSymbolEntry, ...] = (
-    # Swaras (Vowels 1–27: Hrasva, Dirgha, Pluta)
-    ReferenceSymbolEntry(1, "ಅ", "a", "VOWEL"),
-    ReferenceSymbolEntry(2, "ಆ", "ā", "VOWEL"),
-    ReferenceSymbolEntry(3, "ಆ೩", "ā3", "VOWEL"),
-    ReferenceSymbolEntry(4, "ಇ", "i", "VOWEL"),
-    ReferenceSymbolEntry(5, "ಈ", "ī", "VOWEL"),
-    ReferenceSymbolEntry(6, "ಈ೩", "ī3", "VOWEL"),
-    ReferenceSymbolEntry(7, "ಉ", "u", "VOWEL"),
-    ReferenceSymbolEntry(8, "ಊ", "ū", "VOWEL"),
-    ReferenceSymbolEntry(9, "ಊ೩", "ū3", "VOWEL"),
-    ReferenceSymbolEntry(10, "ಋ", "ṛ", "VOWEL"),
-    ReferenceSymbolEntry(11, "ೠ", "ṝ", "VOWEL"),
-    ReferenceSymbolEntry(12, "ೠ೩", "ṝ3", "VOWEL"),
-    ReferenceSymbolEntry(13, "ಌ", "ḷ", "VOWEL"),
-    ReferenceSymbolEntry(14, "ೡ", "ḹ", "VOWEL"),
-    ReferenceSymbolEntry(15, "ೡ೩", "ḹ3", "VOWEL"),
-    ReferenceSymbolEntry(16, "ಎ", "e", "VOWEL"),
-    ReferenceSymbolEntry(17, "ಏ", "ē", "VOWEL"),
-    ReferenceSymbolEntry(18, "ಏ೩", "ē3", "VOWEL"),
-    ReferenceSymbolEntry(19, "ಐ", "ai", "VOWEL"),
-    ReferenceSymbolEntry(20, "ಐ೨", "ai2", "VOWEL"),
-    ReferenceSymbolEntry(21, "ಐ೩", "ai3", "VOWEL"),
-    ReferenceSymbolEntry(22, "ಒ", "o", "VOWEL"),
-    ReferenceSymbolEntry(23, "ಓ", "ō", "VOWEL"),
-    ReferenceSymbolEntry(24, "ಓ೩", "ō3", "VOWEL"),
-    ReferenceSymbolEntry(25, "ಔ", "au", "VOWEL"),
-    ReferenceSymbolEntry(26, "ಔ೨", "au2", "VOWEL"),
-    ReferenceSymbolEntry(27, "ಔ೩", "au3", "VOWEL"),
-    # Vyanjanas (Consonants 28–60 with virama)
-    ReferenceSymbolEntry(28, "ಕ್", "k", "CONSONANT"),
-    ReferenceSymbolEntry(29, "ಖ್", "kh", "CONSONANT"),
-    ReferenceSymbolEntry(30, "ಗ್", "g", "CONSONANT"),
-    ReferenceSymbolEntry(31, "ಘ್", "gh", "CONSONANT"),
-    ReferenceSymbolEntry(32, "ಙ್", "ṅ", "CONSONANT"),
-    ReferenceSymbolEntry(33, "ಚ್", "c", "CONSONANT"),
-    ReferenceSymbolEntry(34, "ಛ್", "ch", "CONSONANT"),
-    ReferenceSymbolEntry(35, "ಜ್", "j", "CONSONANT"),
-    ReferenceSymbolEntry(36, "ಝ್", "jh", "CONSONANT"),
-    ReferenceSymbolEntry(37, "ಞ್", "ñ", "CONSONANT"),
-    ReferenceSymbolEntry(38, "ಟ್", "ṭ", "CONSONANT"),
-    ReferenceSymbolEntry(39, "ಠ್", "ṭh", "CONSONANT"),
-    ReferenceSymbolEntry(40, "ಡ್", "ḍ", "CONSONANT"),
-    ReferenceSymbolEntry(41, "ಢ್", "ḍh", "CONSONANT"),
-    ReferenceSymbolEntry(42, "ಣ್", "ṇ", "CONSONANT"),
-    ReferenceSymbolEntry(43, "ತ್", "t", "CONSONANT"),
-    ReferenceSymbolEntry(44, "ಥ್", "th", "CONSONANT"),
-    ReferenceSymbolEntry(45, "ದ್", "d", "CONSONANT"),
-    ReferenceSymbolEntry(46, "ಧ್", "dh", "CONSONANT"),
-    ReferenceSymbolEntry(47, "ನ್", "n", "CONSONANT"),
-    ReferenceSymbolEntry(48, "ಪ್", "p", "CONSONANT"),
-    ReferenceSymbolEntry(49, "ಫ್", "ph", "CONSONANT"),
-    ReferenceSymbolEntry(50, "ಬ್", "b", "CONSONANT"),
-    ReferenceSymbolEntry(51, "ಭ್", "bh", "CONSONANT"),
-    ReferenceSymbolEntry(52, "ಮ್", "m", "CONSONANT"),
-    ReferenceSymbolEntry(53, "ಯ್", "y", "CONSONANT"),
-    ReferenceSymbolEntry(54, "ರ್", "r", "CONSONANT"),
-    ReferenceSymbolEntry(55, "ಲ್", "l", "CONSONANT"),
-    ReferenceSymbolEntry(56, "ವ್", "v", "CONSONANT"),
-    ReferenceSymbolEntry(57, "ಶ್", "ś", "CONSONANT"),
-    ReferenceSymbolEntry(58, "ಷ್", "ṣ", "CONSONANT"),
-    ReferenceSymbolEntry(59, "ಸ್", "s", "CONSONANT"),
-    ReferenceSymbolEntry(60, "ಹ್", "h", "CONSONANT"),
-    # Yogavahas (61–64)
-    ReferenceSymbolEntry(61, "ಂ", "ṃ", "YOGAVAHA"),
-    ReferenceSymbolEntry(62, "ಃ", "ḥ", "YOGAVAHA"),
-    ReferenceSymbolEntry(63, "ೱ", "ẖ", "YOGAVAHA"),
-    ReferenceSymbolEntry(64, "ೲ", "ḫ", "YOGAVAHA"),
-)
+def _build_symbol_table() -> tuple[ReferenceSymbolEntry, ...]:
+    spec = get_symbol_table_64()
+    entries: list[ReferenceSymbolEntry] = []
+    for item in spec["entries"]:
+        nfc = unicodedata.normalize("NFC", item["nfc_form"])
+        entries.append(
+            ReferenceSymbolEntry(
+                numeric_value=int(item["numeric_id"]),
+                kannada=nfc,
+                transliteration=str(item["transliteration"]),
+                category=str(item["category"]),
+                source_appearance=str(item.get("source_appearance", nfc)),
+                description=str(item.get("description", "")),
+                verification_status=str(item.get("verification_status", "SOURCE_VERIFIED")),
+                unicode_codepoints=tuple(item.get("unicode_codepoints", [f"U+{ord(c):04X}" for c in nfc])),
+            )
+        )
+    return tuple(entries)
+
+
+REFERENCE_1_64_SYMBOL_TABLE: tuple[ReferenceSymbolEntry, ...] = _build_symbol_table()
 
 REFERENCE_BY_NUMBER: dict[int, ReferenceSymbolEntry] = {
     entry.numeric_value: entry for entry in REFERENCE_1_64_SYMBOL_TABLE
 }
 
-# Independent Kannada vowel -> dependent matra (vowel sign) when following consonant+virama
+# Independent Kannada vowel -> dependent matra (vowel sign) when following consonant+virama.
+# NOTE: #13..#15 are retroflex consonants ಳ್ / ಳ್೨ / ಳ್೩ (NOT vowels) and therefore NOT in this matra table!
 _INDEPENDENT_VOWEL_TO_MATRA: dict[str, str] = {
-    "ಅ": "",       # inherent 'a' drops virama
+    "ಅ": "",        # inherent 'a' drops virama
     "ಆ": "\u0cbe",  # ಾ
     "ಆ೩": "\u0cbe೩",
     "ಇ": "\u0cbf",  # ಿ
@@ -138,9 +109,6 @@ _INDEPENDENT_VOWEL_TO_MATRA: dict[str, str] = {
     "ಋ": "\u0cc3",  # ೃ
     "ೠ": "\u0cc4",  # ೄ
     "ೠ೩": "\u0cc4೩",
-    "ಌ": "\u0ce2",  # ೢ
-    "ೡ": "\u0ce3",  # ೣ
-    "ೡ೩": "\u0ce3೩",
     "ಎ": "\u0cc6",  # ೆ
     "ಏ": "\u0cc7",  # ೇ
     "ಏ೩": "\u0cc7೩",
@@ -169,45 +137,141 @@ def compose_kannada_aksharas(tokens: list[str | None]) -> str:
       1. A consonant+virama preceding an invalid cell NEVER illegally joins with a vowel after it.
       2. No diagnostic placeholder ([?280], [?0], [?]) ever leaks into original-language text.
     """
-    segments: list[str] = []
-    cur: list[str] = []
+    composed, _ = compose_kannada_aksharas_with_trace(
+        [{"step": idx, "decoded_character": tok} for idx, tok in enumerate(tokens, start=1)]
+    )
+    return composed
 
-    for raw_tok in tokens:
+
+def compose_kannada_aksharas_with_trace(
+    path_steps: list[dict[str, Any]],
+) -> tuple[str, list[dict[str, Any]]]:
+    """Compose Kannada NFC text while retaining exact cell-by-cell provenance for every akshara.
+
+    Each returned item in `character_trace` maps one rendered Kannada syllable/akshara (or space
+    segment boundary) directly back to its originating traversal step(s), matrix coordinate(s),
+    numeric symbol value(s), mapping ID(s), phonetic unit(s), and Unicode code points.
+    """
+    # Build segments of akshara clusters; each cluster holds its composed text + originating steps
+    segments: list[list[dict[str, Any]]] = []
+    cur_clusters: list[dict[str, Any]] = []
+
+    def _step_meta(st: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "step": st.get("step"),
+            "row": st.get("row"),
+            "col": st.get("col"),
+            "value": st.get("value"),
+            "mapping_id": st.get("mapping_id"),
+            "phonetic_unit": st.get("phonetic_unit"),
+            "decoded_character": st.get("decoded_character"),
+        }
+
+    for st in path_steps:
+        raw_tok = st.get("decoded_character")
         if raw_tok is None:
-            if cur:
-                segments.append("".join(cur))
-                cur = []
+            if cur_clusters:
+                segments.append(cur_clusters)
+                cur_clusters = []
             continue
 
-        tok = unicodedata.normalize("NFC", raw_tok).strip()
+        tok = unicodedata.normalize("NFC", str(raw_tok)).strip()
         if not tok:
-            if cur:
-                segments.append("".join(cur))
-                cur = []
+            if cur_clusters:
+                segments.append(cur_clusters)
+                cur_clusters = []
             continue
 
-        # Normalize explicit ZWNJ/ZWJ after virama only when forming a vowel matra or conjunct
-        prev_clean = cur[-1].rstrip(ZWNJ + ZWJ) if cur else ""
+        prev_clean = cur_clusters[-1]["text"].rstrip(ZWNJ + ZWJ) if cur_clusters else ""
         tok_no_joiner = tok.replace(ZWNJ, "").replace(ZWJ, "")
+        meta = _step_meta(st)
 
-        if cur and prev_clean.endswith(VIRAMA) and tok_no_joiner in _INDEPENDENT_VOWEL_TO_MATRA:
+        if cur_clusters and prev_clean.endswith(VIRAMA) and tok_no_joiner in _INDEPENDENT_VOWEL_TO_MATRA:
             # Consonant + virama + independent vowel -> Consonant + dependent matra (or inherent 'a')
             matra = _INDEPENDENT_VOWEL_TO_MATRA[tok_no_joiner]
-            cur[-1] = prev_clean[:-1] + matra
-        elif cur and prev_clean.endswith(VIRAMA) and tok_no_joiner and ord(tok_no_joiner[0]) in _KANNADA_CONSONANT_RANGE:
+            cur_clusters[-1]["text"] = prev_clean[:-1] + matra
+            cur_clusters[-1]["steps"].append(meta)
+        elif (
+            cur_clusters
+            and prev_clean.endswith(VIRAMA)
+            and tok_no_joiner
+            and ord(tok_no_joiner[0]) in _KANNADA_CONSONANT_RANGE
+        ):
             # Consonant + virama + consonant -> Kannada conjunct cluster (strip ZWNJ so HarfBuzz shapes ottakshara)
-            cur[-1] = prev_clean
-            cur.append(tok_no_joiner)
+            cur_clusters[-1]["text"] = prev_clean + tok_no_joiner
+            cur_clusters[-1]["steps"].append(meta)
+        elif (
+            cur_clusters
+            and tok_no_joiner
+            and len(tok_no_joiner) == 1
+            and ord(tok_no_joiner[0]) in _KANNADA_YOGAVAHA_SET
+        ):
+            # Attach yogavaha (ಂ, ಃ, ೱ, ೲ) to the current syllable cluster
+            cur_clusters[-1]["text"] = cur_clusters[-1]["text"] + tok_no_joiner
+            cur_clusters[-1]["steps"].append(meta)
         else:
-            cur.append(tok_no_joiner)
+            cur_clusters.append({"text": tok_no_joiner, "steps": [meta]})
 
-    if cur:
-        segments.append("".join(cur))
+    if cur_clusters:
+        segments.append(cur_clusters)
 
-    return unicodedata.normalize("NFC", " ".join(segments))
+    trace_spans: list[dict[str, Any]] = []
+    text_parts: list[str] = []
+    char_offset = 0
+    span_idx = 0
+
+    for seg_i, seg_clusters in enumerate(segments):
+        if seg_i > 0:
+            text_parts.append(" ")
+            trace_spans.append(
+                {
+                    "span_index": span_idx,
+                    "text": " ",
+                    "is_segment_break": True,
+                    "char_start": char_offset,
+                    "char_end": char_offset + 1,
+                    "unicode_codepoints": ["U+0020"],
+                    "source_steps": [],
+                    "source_coords": [],
+                    "source_values": [],
+                    "mapping_ids": [],
+                    "phonetic_units": [],
+                }
+            )
+            char_offset += 1
+            span_idx += 1
+
+        for cl in seg_clusters:
+            nfc_text = unicodedata.normalize("NFC", cl["text"])
+            text_parts.append(nfc_text)
+            steps_meta = cl["steps"]
+            trace_spans.append(
+                {
+                    "span_index": span_idx,
+                    "text": nfc_text,
+                    "is_segment_break": False,
+                    "char_start": char_offset,
+                    "char_end": char_offset + len(nfc_text),
+                    "unicode_codepoints": [f"U+{ord(ch):04X}" for ch in nfc_text],
+                    "source_steps": [m["step"] for m in steps_meta if m.get("step") is not None],
+                    "source_coords": [
+                        {"row": m["row"], "col": m["col"]}
+                        for m in steps_meta
+                        if m.get("row") is not None and m.get("col") is not None
+                    ],
+                    "source_values": [m["value"] for m in steps_meta if m.get("value") is not None],
+                    "mapping_ids": [m["mapping_id"] for m in steps_meta if m.get("mapping_id") is not None],
+                    "phonetic_units": [m["phonetic_unit"] for m in steps_meta if m.get("phonetic_unit") is not None],
+                }
+            )
+            char_offset += len(nfc_text)
+            span_idx += 1
+
+    composed_nfc = unicodedata.normalize("NFC", "".join(text_parts))
+    return composed_nfc, trace_spans
 
 
-def validate_kannada_unicode(text: str) -> dict:
+def validate_kannada_unicode(text: str) -> dict[str, Any]:
     """Validate that composed original-language Kannada text is well-formed NFC Unicode.
 
     Checks:
@@ -249,22 +313,27 @@ def validate_kannada_unicode(text: str) -> dict:
         "char_count": len(text),
         "issues": issues,
         "codepoints_sample": [f"U+{ord(c):04X}" for c in text[:24]],
+        "symbol_table_version": SYMBOL_TABLE_VERSION,
     }
 
 
-def seed_reference_1_64_mappings(db: Session) -> dict:
-    """Idempotently seed all 64 source-verified symbol mappings from PDF p.1 (printed p.38) into PostgreSQL."""
+def seed_reference_1_64_mappings(db: Session) -> dict[str, Any]:
+    """Idempotently seed & reconcile all 64 source-verified symbol mappings from p.38 into PostgreSQL.
+
+    If an older version of an entry (such as #13 ಌ -> ಳ್, #14 ೡ -> ಳ್೨, #15 ೡ೩ -> ಳ್೩) exists,
+    creates a new approved version (`version + 1`) while preserving historical records cleanly.
+    """
     src = db.query(Source).filter(Source.id == REFERENCE_1_64_SOURCE_ID).first()
     if src is None:
         src = Source(
             id=REFERENCE_1_64_SOURCE_ID,
             source_type="PRIMARY_REFERENCE_PDF",
             source_category="PRIMARY_EVIDENCE",
-            title="Siri Bhoovalaya Reference PDF — 64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು (PDF p.1 / Printed p.38)",
-            author="Kumudendu Muni (Reference PDF supplied)",
+            title="Siri Bhoovalaya Reference — 64 ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಅಕ್ಷರಗಳು (Printed p.38 / PDF p.1)",
+            author="Kumudendu Muni (Reference photograph & PDF supplied)",
             language="Kannada",
             catalogue_identifier=f"sha256:{REFERENCE_PDF_SHA256}",
-            page_range="PDF page 1 / Printed page 38",
+            page_range="Printed page 38 / PDF page 1",
             source_quality="TIER_A",
             verification_status="VERIFIED",
         )
@@ -272,19 +341,36 @@ def seed_reference_1_64_mappings(db: Session) -> dict:
         db.flush()
 
     created = 0
-    existing_nums = {
-        row[0]
-        for row in db.query(NumericPhoneticMapping.numeric_value)
+    upgraded = 0
+    latest_by_num: dict[int, NumericPhoneticMapping] = {}
+    for row in (
+        db.query(NumericPhoneticMapping)
         .filter(
             NumericPhoneticMapping.source_id == REFERENCE_1_64_SOURCE_ID,
             NumericPhoneticMapping.review_status == "APPROVED",
         )
+        .order_by(NumericPhoneticMapping.version.desc())
         .all()
-    }
+    ):
+        if row.numeric_value not in latest_by_num:
+            latest_by_num[row.numeric_value] = row
 
     for entry in REFERENCE_1_64_SYMBOL_TABLE:
-        if entry.numeric_value in existing_nums:
-            continue
+        prev = latest_by_num.get(entry.numeric_value)
+        if prev is not None:
+            if (
+                prev.orthographic_representation == entry.kannada
+                and prev.transliteration == entry.transliteration
+            ):
+                continue
+            # Supersede older version without destructively deleting historical record
+            prev.review_status = "SUPERSEDED"
+            next_version = int(prev.version or 1) + 1
+            upgraded += 1
+        else:
+            next_version = 1
+            created += 1
+
         db.add(
             NumericPhoneticMapping(
                 id=str(uuid.uuid4()),
@@ -292,17 +378,25 @@ def seed_reference_1_64_mappings(db: Session) -> dict:
                 transliteration=entry.transliteration,
                 orthographic_representation=entry.kannada,
                 mapping_type="ONE_TO_ONE",
-                applicable_context=f"Siri Bhoovalaya 1-64 reference table (PDF p.1 / printed p.38, {entry.category})",
+                applicable_context=(
+                    f"Siri Bhoovalaya 64-symbol reference p.38 ({entry.category}) — "
+                    f"{entry.description or entry.source_appearance}"
+                ),
                 source_id=REFERENCE_1_64_SOURCE_ID,
-                page_or_folio="PDF p.1 / Printed p.38",
-                confidence_methodology="DIRECT_VISUAL_TRANSCRIPTION_FROM_PRIMARY_PDF",
+                page_or_folio="Printed p.38 / PDF p.1",
+                confidence_methodology="DIRECT_HIGH_RES_VISUAL_VERIFICATION_P38",
                 review_status="APPROVED",
-                reviewer_id="source_pdf_p1_printed_p38",
-                version=1,
+                reviewer_id="source_p38_verified_v2",
+                version=next_version,
             )
         )
-        created += 1
 
-    if created > 0:
+    if created > 0 or upgraded > 0:
         db.commit()
-    return {"source_id": REFERENCE_1_64_SOURCE_ID, "created": created, "total": len(REFERENCE_1_64_SYMBOL_TABLE)}
+    return {
+        "source_id": REFERENCE_1_64_SOURCE_ID,
+        "symbol_table_version": SYMBOL_TABLE_VERSION,
+        "created": created,
+        "upgraded": upgraded,
+        "total": len(REFERENCE_1_64_SYMBOL_TABLE),
+    }

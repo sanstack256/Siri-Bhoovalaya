@@ -86,9 +86,11 @@ def test_f_g_h_i_decoded_text_word_meanings_grounded_generation_and_abstention()
         assert lemmas[expected_lemma]["source_title"]
     assert len(body["sources_and_evidence"]) >= 2
     assert body["citation_validation"]["valid"] is True
-    # When LLM is unconfigured, never fabricate an English translation
-    assert body["english_translation"] is None
-    assert body["translation_status"] == "GRAPHRAG_EVIDENCE_ONLY_LLM_UNCONFIGURED"
+    # Grounded historical English meaning built strictly from retrieved FalkorDB attestations
+    assert body["english_meaning"] is not None
+    assert "Historically attested lexical reading" in body["english_meaning"]
+    assert "LLM_PROVIDER unset" not in body["english_meaning"]
+    assert body["translation_status"] == "HISTORICAL_GRAPHRAG_MEANING"
 
     # TEST H — Grounded English interpretation with configured LLM + strict citation validation
     svc = get_historical_graphrag_service()
