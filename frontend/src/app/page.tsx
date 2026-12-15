@@ -34,12 +34,37 @@ const DIRECTION_OPTIONS = [
   { id: "NORTH_WEST", label: "North-West (SE → NW)" },
 ];
 
-const SCOPE_OPTIONS = [
+const CHAKRA_SCOPE_OPTIONS = [
   { id: "COLOUR_PATH_ONLY", label: "Selected Colour Path Only (Recommended)" },
   { id: "SINGLE_LINE", label: "Single Diagonal Line (27 cells)" },
   { id: "CUSTOM_STEPS", label: "Custom Step Count (N cells)" },
   { id: "FULL_CHAKRA", label: "Full Chakra (All 729 cells)" },
 ];
+
+const SHRENI_SCOPE_OPTIONS = [
+  { id: "SINGLE_LINE", label: "Single Shreni Anti-Diagonal (27 cells)" },
+  { id: "CUSTOM_STEPS", label: "Custom Step Count (N cells)" },
+];
+
+const NAVAMANKA_SCOPE_OPTIONS = [
+  { id: "FULL_BLOCK", label: "Full 9×9 Navamanka Submatrix (81 cells)" },
+  { id: "SINGLE_LINE", label: "Single 9-Cell Block Diagonal (9 cells)" },
+  { id: "CUSTOM_STEPS", label: "Custom Step Count (N cells)" },
+];
+
+function getScopeOptionsForMethod(methodId: string) {
+  const mid = (methodId || "CHAKRA_BANDHA").toUpperCase();
+  if (mid === "NAVAMANKA_BANDHA") return NAVAMANKA_SCOPE_OPTIONS;
+  if (mid === "SHRENI_BANDHA") return SHRENI_SCOPE_OPTIONS;
+  return CHAKRA_SCOPE_OPTIONS;
+}
+
+function getDefaultScopeForMethod(methodId: string) {
+  const mid = (methodId || "CHAKRA_BANDHA").toUpperCase();
+  if (mid === "NAVAMANKA_BANDHA") return "FULL_BLOCK";
+  if (mid === "SHRENI_BANDHA") return "SINGLE_LINE";
+  return "COLOUR_PATH_ONLY";
+}
 
 export default function DigitalTraversalHomePage() {
   const [matrices, setMatrices] = useState<DigitalMatrixSummary[]>([]);
@@ -171,10 +196,8 @@ export default function DigitalTraversalHomePage() {
           params,
         });
         setResult(res);
-        setActiveStepIdx(0);
-        if (res.path.length > 1) {
-          setPlaying(true);
-        }
+        setActiveStepIdx(Math.max(0, res.path.length - 1));
+        setPlaying(false);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Traversal execution failed.");
       } finally {
@@ -182,6 +205,64 @@ export default function DigitalTraversalHomePage() {
       }
     },
     [selectedMatrixId, traversalScope, customMaxSteps]
+  );
+
+  const executeNavamankaBlock = useCallback(
+    async (blockRow: number, blockCol: number) => {
+      const startR = (blockRow - 1) * 9 + 1;
+      const startC = (blockCol - 1) * 9 + 1;
+      const targetCell =
+        cells.find((c) => c.row === startR && c.col === startC) || cells[0];
+      if (!targetCell) return;
+      setSelectedMethodId("NAVAMANKA_BANDHA");
+      const effScope =
+        traversalScope === "SINGLE_LINE" || traversalScope === "CUSTOM_STEPS"
+          ? traversalScope
+          : "FULL_BLOCK";
+      setTraversalScope(effScope);
+      await executeFromCell(targetCell, "NAVAMANKA_BANDHA", selectedDirection, {
+        scope: effScope,
+      });
+    },
+    [cells, executeFromCell, selectedDirection, traversalScope]
+  );
+
+  const executeShreniLine = useCallback(
+    async (startRow: number, startCol: number) => {
+      const targetCell =
+        cells.find((c) => c.row === startRow && c.col === startCol) || cells[0];
+      if (!targetCell) return;
+      setSelectedMethodId("SHRENI_BANDHA");
+      const effScope = traversalScope === "CUSTOM_STEPS" ? "CUSTOM_STEPS" : "SINGLE_LINE";
+      setTraversalScope(effScope);
+      await executeFromCell(targetCell, "SHRENI_BANDHA", selectedDirection, {
+        scope: effScope,
+      });
+    },
+    [cells, executeFromCell, selectedDirection, traversalScope]
+  );
+
+  const handleMethodChange = useCallback(
+    async (nextMethod: string) => {
+      const nextScope = getDefaultScopeForMethod(nextMethod);
+      setSelectedMethodId(nextMethod);
+      setTraversalScope(nextScope);
+      // Always execute immediately so changing Bandha visually transforms the matrix even before a cell click
+      const fallbackRow = nextMethod.toUpperCase() === "NAVAMANKA_BANDHA" ? 1 : 1;
+      const fallbackCol = nextMethod.toUpperCase() === "NAVAMANKA_BANDHA" ? 1 : 14;
+      const targetCell =
+        selectedCell ||
+        cells.find((c) => c.row === fallbackRow && c.col === fallbackCol) ||
+        cells[0];
+      if (targetCell) {
+        await executeFromCell(targetCell, nextMethod, selectedDirection, {
+          scope: nextScope,
+          colourPathId: null,
+          fromClickedCellOnly: false,
+        });
+      }
+    },
+    [cells, executeFromCell, selectedCell, selectedDirection]
   );
 
   const executeColourPath = useCallback(
@@ -316,11 +397,7 @@ export default function DigitalTraversalHomePage() {
             id="method-select"
             value={selectedMethodId}
             onChange={(e) => {
-              const nextMethod = e.target.value;
-              setSelectedMethodId(nextMethod);
-              if (selectedCell) {
-                executeFromCell(selectedCell, nextMethod, selectedDirection);
-              }
+              void handleMethodChange(e.target.value);
             }}
             className="w-full h-[38px] px-2.5 rounded-[8px] border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-[13px] truncate"
           >
@@ -346,15 +423,19 @@ export default function DigitalTraversalHomePage() {
               onChange={(e) => {
                 const nextScope = e.target.value;
                 setTraversalScope(nextScope);
-                if (selectedCell) {
-                  executeFromCell(selectedCell, selectedMethodId, selectedDirection, {
+                const targetCell =
+                  selectedCell ||
+                  cells.find((c) => c.row === 1 && c.col === 14) ||
+                  cells[0];
+                if (targetCell) {
+                  executeFromCell(targetCell, selectedMethodId, selectedDirection, {
                     scope: nextScope,
                   });
                 }
               }}
               className="w-full h-[38px] px-2.5 rounded-[8px] border border-[var(--border-neutral)] bg-[var(--bg-surface)] text-[13px] truncate"
             >
-              {SCOPE_OPTIONS.map((sc) => (
+              {getScopeOptionsForMethod(selectedMethodId).map((sc) => (
                 <option key={sc.id} value={sc.id}>
                   {sc.label}
                 </option>
@@ -396,11 +477,18 @@ export default function DigitalTraversalHomePage() {
             onChange={(e) => {
               const nextDir = e.target.value;
               setSelectedDirection(nextDir);
-              if (selectedCell) {
-                executeFromCell(selectedCell, selectedMethodId, nextDir, {
-                  colourPathId: result?.active_colour_path?.started_mid_path
-                    ? null
-                    : result?.active_colour_path?.path_id ?? null,
+              const fallbackCol = selectedMethodId.toUpperCase() === "NAVAMANKA_BANDHA" ? 1 : 14;
+              const targetCell =
+                selectedCell ||
+                cells.find((c) => c.row === 1 && c.col === fallbackCol) ||
+                cells[0];
+              if (targetCell) {
+                executeFromCell(targetCell, selectedMethodId, nextDir, {
+                  colourPathId:
+                    selectedMethodId.toUpperCase() === "CHAKRA_BANDHA" &&
+                    !result?.active_colour_path?.started_mid_path
+                      ? result?.active_colour_path?.path_id ?? null
+                      : null,
                 });
               }
             }}
@@ -505,6 +593,8 @@ export default function DigitalTraversalHomePage() {
           rows={matrixDetail.rows}
           columns={matrixDetail.columns}
           cells={cells}
+          methodId={selectedMethodId}
+          direction={selectedDirection}
           colourPaths={colourPaths}
           activeColourPathId={result?.active_colour_path?.path_id ?? null}
           selectedCoord={selectedCell ? { row: selectedCell.row, col: selectedCell.col } : null}
@@ -515,6 +605,8 @@ export default function DigitalTraversalHomePage() {
           activeStepIndex={activeStepIdx}
           onSelectCell={(cell) => executeFromCell(cell, selectedMethodId, selectedDirection)}
           onSelectColourPath={(cp) => executeColourPath(cp)}
+          onSelectNavamankaBlock={(br, bc) => void executeNavamankaBlock(br, bc)}
+          onSelectShreniLine={(r, c) => void executeShreniLine(r, c)}
         />
       ) : (
         <div className="rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-neutral)] p-10 text-center text-[13px] text-[var(--text-secondary)]">
@@ -546,11 +638,18 @@ export default function DigitalTraversalHomePage() {
             <button
               type="button"
               disabled={result.path.length <= 1}
-              onClick={() => setPlaying((p) => !p)}
-              className="h-8 px-3 rounded-[6px] bg-[var(--brand-primary)] text-white text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
+              onClick={() => {
+                if (!playing && activeStepIdx >= result.path.length - 1) {
+                  setActiveStepIdx(0);
+                  setPlaying(true);
+                } else {
+                  setPlaying((p) => !p);
+                }
+              }}
+              className="h-8 px-3 rounded-[6px] bg-[var(--brand-primary)] text-white text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
               {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {playing ? "Pause" : "Play"}
+              {playing ? "Pause" : activeStepIdx >= result.path.length - 1 ? "Animate" : "Play"}
             </button>
             <button
               type="button"
