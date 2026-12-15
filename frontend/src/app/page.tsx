@@ -134,9 +134,18 @@ export default function DigitalTraversalHomePage() {
         } else if (methRes.methods[0]) {
           setSelectedMethodId(methRes.methods[0].method_id);
         }
-        if (mRes.items[0]) {
-          setSelectedMatrixId(mRes.items[0].id);
-          await loadMatrix(mRes.items[0].id);
+        const urlMatrixId =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("matrixId")
+            : null;
+        const initialMatrix =
+          (urlMatrixId && mRes.items.find((m) => m.id === urlMatrixId)) || mRes.items[0];
+        if (initialMatrix) {
+          setSelectedMatrixId(initialMatrix.id);
+          await loadMatrix(initialMatrix.id);
+        } else if (urlMatrixId) {
+          setSelectedMatrixId(urlMatrixId);
+          await loadMatrix(urlMatrixId);
         } else {
           setLoadingMatrix(false);
         }

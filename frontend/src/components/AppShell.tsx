@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, GitBranch, Grid3X3 } from "lucide-react";
+import { Compass, GitBranch, Grid3X3, Layers } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Chakra Decoder", icon: Grid3X3 },
+  { href: "/collection", label: "Collection", icon: Layers },
   { href: "/graph", label: "Knowledge Graph", icon: GitBranch },
   { href: "/discover", label: "Discovery", icon: Compass },
 ];

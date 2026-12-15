@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from siri_bhoovalaya.api.v1 import (
     artifacts,
+    collection_analysis_api,
     decode_api,
     graph_api,
     graphrag_api,
@@ -32,6 +33,7 @@ api_router.include_router(knowledge.router)
 api_router.include_router(graph_api.router)
 api_router.include_router(graphrag_api.router)
 api_router.include_router(intelligence_api.router)
+api_router.include_router(collection_analysis_api.router)
 api_router.include_router(decode_api.router)
 api_router.include_router(stage4_api.router)
 api_router.include_router(stage5_api.router)

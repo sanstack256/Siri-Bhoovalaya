@@ -1175,6 +1175,39 @@ def reconstruct_matrix_from_region(
 
     rows = len(row_seps) - 1
     cols = len(col_seps) - 1
+
+    # On yellow-framed Bandha diagrams with heavy 45-degree diagonal strokes, one axis may
+    # cleanly resolve (>= 8 uniform bands) while the orthogonal axis collapses to 1 band
+    # because diagonal strokes bridge adjacent columns/rows. Recover orthogonal divisions
+    # strictly from the measured orthogonal pitch and actual rectified geometry (never hardcoding 27).
+    if is_yellow_framed and len(glyphs) >= 40:
+        if rows >= 8 and cols < 2:
+            measured_row_pitch = rect_h / float(rows)
+            est_cols = max(2, min(60, int(round(rect_w / max(8.0, measured_row_pitch)))))
+            col_seps = [int(round(i * rect_w / float(est_cols))) for i in range(est_cols + 1)]
+            col_centers = [(col_seps[i] + col_seps[i + 1]) / 2.0 for i in range(est_cols)]
+            col_method = "orthogonal_pitch_diagonal_fallback"
+            col_stats = {
+                **(col_stats or {}),
+                "diagonal_interference_fallback": True,
+                "estimated_from_orthogonal_pitch": round(measured_row_pitch, 2),
+                "band_count": est_cols,
+            }
+            cols = est_cols
+        elif cols >= 8 and rows < 2:
+            measured_col_pitch = rect_w / float(cols)
+            est_rows = max(2, min(60, int(round(rect_h / max(8.0, measured_col_pitch)))))
+            row_seps = [int(round(i * rect_h / float(est_rows))) for i in range(est_rows + 1)]
+            row_centers = [(row_seps[i] + row_seps[i + 1]) / 2.0 for i in range(est_rows)]
+            row_method = "orthogonal_pitch_diagonal_fallback"
+            row_stats = {
+                **(row_stats or {}),
+                "diagonal_interference_fallback": True,
+                "estimated_from_orthogonal_pitch": round(measured_col_pitch, 2),
+                "band_count": est_rows,
+            }
+            rows = est_rows
+
     if rows < 2 or cols < 2:
         logger.warning(
             "matrix_reconstruction_insufficient_bands",

@@ -248,7 +248,7 @@ def api_list_digital_matrices(
     include_character_reference: bool = Query(default=False),
     db: Session = Depends(get_db),
 ):
-    """Return native digitized numerical Chakra matrices stored in PostgreSQL (strictly separated from phonetic/character views)."""
+    """Return native digitized Chakra matrices stored in PostgreSQL (verified Reference Chakra always listed first)."""
     ensure_verified_chakra1_numerical_version(db)
     matrices = db.query(Matrix).order_by(Matrix.created_at.asc()).all()
     out: list[dict] = []
@@ -269,19 +269,22 @@ def api_list_digital_matrices(
         populated_cnt = sum(1 for c in cells if (c.accepted_value or c.raw_ocr))
         unresolved_cnt = len(cells) - verified_cnt
         is_immutable = _is_matrix_immutable_verified(m, ver)
+        tj = dict(ver.transform_json or {}) if (ver and isinstance(ver.transform_json, dict)) else {}
         out.append(
             {
                 "id": m.id,
                 "label": _matrix_display_label(m),
                 "matrix_type": m.matrix_type,
                 "data_layer": "CHARACTER_REFERENCE" if is_char_matrix else "NUMERICAL_MATRIX_1_64",
+                "pdf_page_index": tj.get("source_pdf_page_index"),
+                "printed_page": tj.get("printed_page"),
                 "rows": m.rows,
                 "columns": m.columns,
                 "active_version": m.active_version,
                 "active_version_id": ver.id if ver else None,
                 "status": m.status,
                 "is_immutable_verified": is_immutable,
-                "content_sha256": (ver.transform_json or {}).get("content_sha256") if (ver and isinstance(ver.transform_json, dict)) else None,
+                "content_sha256": tj.get("content_sha256"),
                 "traversal_eligible": len(cells) == m.rows * m.columns and populated_cnt > 0,
                 "stats": {
                     "expected_cells": m.rows * m.columns,
@@ -293,6 +296,15 @@ def api_list_digital_matrices(
                 "created_at": m.created_at.isoformat(),
             }
         )
+    # Always prioritize verified Reference Chakra first, then sort cleanly by PDF page
+    out.sort(
+        key=lambda x: (
+            0 if x["is_immutable_verified"] else 1,
+            0 if (x["rows"] == 27 and x["columns"] == 27) else 1,
+            x["pdf_page_index"] if x["pdf_page_index"] is not None else 9999,
+            x["created_at"],
+        )
+    )
     return {"items": out, "total": len(out)}
 
 

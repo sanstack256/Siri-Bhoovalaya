@@ -197,3 +197,55 @@ def precompute_intelligence_layer_task(self, force_rebuild: bool = False) -> dic
         return get_intelligence_service().ensure_synced(db, force_rebuild=force_rebuild)
     finally:
         db.close()
+
+
+@celery_app.task(bind=True, name="siri_bhoovalaya.digitize_pdf_collection", queue="default", max_retries=1)
+def digitize_pdf_collection_task(
+    self,
+    page_indices: list[int] | None = None,
+    dpi: int = 160,
+    ocr_workers: int = 6,
+    force_redigitize_unverified: bool = False,
+) -> dict:
+    """Background Celery task digitizing all matrix occurrences across the 69-page reference PDF."""
+    from siri_bhoovalaya.services.collection_digitizer import digitize_all_reference_pdf_matrices
+
+    db = get_session_factory()()
+    try:
+        return digitize_all_reference_pdf_matrices(
+            db,
+            page_indices=page_indices,
+            dpi=dpi,
+            ocr_workers=ocr_workers,
+            force_redigitize_unverified=force_redigitize_unverified,
+        )
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="siri_bhoovalaya.run_chakra_analysis_batch", queue="default", max_retries=2)
+def run_chakra_analysis_batch_task(
+    self,
+    scope: str = "ALL_COLLECTION",
+    matrix_ids: list[str] | None = None,
+    concurrency: int = 3,
+    force_reanalyze: bool = False,
+    requested_by: str = "celery_worker",
+    existing_job_id: str | None = None,
+) -> dict:
+    """Background Celery task orchestrating bounded-concurrency Chakra collection analysis."""
+    from siri_bhoovalaya.analysis.engine import get_chakra_analysis_engine
+
+    db = get_session_factory()()
+    try:
+        return get_chakra_analysis_engine().run_batch(
+            db,
+            scope=scope,
+            matrix_ids=matrix_ids,
+            concurrency=concurrency,
+            force_reanalyze=force_reanalyze,
+            requested_by=requested_by,
+            existing_job_id=existing_job_id,
+        )
+    finally:
+        db.close()

@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 
 from siri_bhoovalaya.config import get_settings
 from siri_bhoovalaya.db import (  # noqa: F401
+    analysis_models,
     decode_models,
     graphrag_models,
     intelligence_models,
