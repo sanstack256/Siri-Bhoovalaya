@@ -96,7 +96,7 @@ export default function CollectionDashboardPage() {
     setBusyMsg("Digitizing all matrix occurrences from sorted_by_page_number.pdf...");
     setError(null);
     try {
-      await collectionApi.digitizeAll({ dpi: 160, ocr_workers: 6 });
+      await collectionApi.digitizeAll({ dpi: 220, ocr_workers: 6 });
       await loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Collection digitization failed.");

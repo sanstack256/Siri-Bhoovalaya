@@ -359,7 +359,7 @@ def classify_page_from_evidence(
 
         # 3b. Reordered coordinate & composition mapping spread (borderless coord+letter spread with interior highlights or header cues)
         is_reordered_header = any(
-            k in combined for k in ("ಕ್ರಮಬದ್ಧತೆ", "ಸಂಯೋಜನೆ", "Mapping", "HEADLINE")
+            k in combined for k in ("ಕ್ರಮಪಲ್ಲಟ", "ಕ್ರಮಬದ್ಧತೆ", "ಸಂಯೋಜನೆ", "Mapping", "HEADLINE")
         )
         is_borderless_3side_coord = (
             yellow_band_count == 3
@@ -381,11 +381,12 @@ def classify_page_from_evidence(
             )
 
         # 3c. Coordinate + Character matrix spread (bordered alternating coordinate + letter rows, or header 'ಮ್ಯಾಟ್ರಿಕ್ಸ್')
-        is_coord_header = "ಮ್ಯಾಟ್ರಿಕ್ಸ್" in effective_header
+        is_coord_header = "ಮ್ಯಾಟ್ರಿಕ್ಸ್" in effective_header or "ಮ್ಯಾಟ್ರಿ" in effective_header
         if (
             is_coord_header
             or (printed_h >= 6 and coord_pairs >= 4)
             or (yellow_band_count == 3 and printed_h >= 6)
+            or (yellow_band_count <= 3 and coord_pairs >= 3)
             or coord_pairs >= 8
         ):
             return PageClassificationResult(

@@ -34,7 +34,7 @@ router = APIRouter(prefix="/collection", tags=["Chakra Collection Analysis & Rep
 
 class DigitizeCollectionRequest(BaseModel):
     page_indices: list[int] | None = None
-    dpi: int = Field(default=160, ge=110, le=300)
+    dpi: int = Field(default=220, ge=110, le=300)
     ocr_workers: int = Field(default=6, ge=1, le=8)
     force_redigitize_unverified: bool = False
     async_mode: bool = False

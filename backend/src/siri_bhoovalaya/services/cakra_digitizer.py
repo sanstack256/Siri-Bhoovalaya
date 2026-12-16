@@ -122,9 +122,10 @@ def digitize_reference_cakras_to_db(
             .filter(Page.artifact_id == artifact.id, Page.page_number == pdf_page_idx)
             .first()
         )
+        accepted_labels = {matrix_type_label, matrix_type_label.replace("CAKRA_", "CHAKRA_")}
         existing_matrix = (
             db.query(Matrix)
-            .filter(Matrix.page_id == page.id, Matrix.matrix_type == matrix_type_label)
+            .filter(Matrix.page_id == page.id, Matrix.matrix_type.in_(accepted_labels))
             .first()
             if page is not None
             else None

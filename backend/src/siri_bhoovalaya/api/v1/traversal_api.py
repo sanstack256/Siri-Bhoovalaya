@@ -157,14 +157,32 @@ def _sha256_canonical(obj: object) -> str:
     ).hexdigest()
 
 
-def _matrix_display_label(m: Matrix) -> str:
-    labels = {
-        "CAKRA_NUMERICAL_P2": "Chakra 1 — Numerical Matrix (27×27)",
-        "CAKRA_CHARACTER_P3": "Chakra 1 — Character Matrix (27×27)",
-        "CHAKRA_NUMERICAL_P2": "Chakra 1 — Numerical Matrix (27×27)",
-        "CHAKRA_CHARACTER_P3": "Chakra 1 — Character Matrix (27×27)",
-    }
-    return labels.get(m.matrix_type, f"{m.matrix_type} ({m.rows}×{m.columns})")
+def _matrix_display_label(m: Matrix, transform_json: dict[str, Any] | None = None) -> str:
+    tj = transform_json or {}
+    if m.matrix_type in ("CAKRA_NUMERICAL_P2", "CHAKRA_NUMERICAL_P2"):
+        return "Chakra 1 (Puta 1) — Numerical Matrix (27×27 · Book p.39 · Verified)"
+    if m.matrix_type in ("CAKRA_CHARACTER_P3", "CHAKRA_CHARACTER_P3"):
+        return "Chakra 1 (Puta 1) — Character Matrix (27×27 · Book p.40)"
+    puta = tj.get("puta_number_from_header")
+    printed_p = tj.get("printed_page")
+    pdf_p = tj.get("source_pdf_page_index")
+    mtype_u = (m.matrix_type or "").upper()
+    suffix_parts = [f"{m.rows}×{m.columns}"]
+    if printed_p:
+        suffix_parts.append(f"Book p.{printed_p}")
+    elif pdf_p:
+        suffix_parts.append(f"PDF p.{pdf_p}")
+    suffix = " · ".join(suffix_parts)
+    if "NUMERICAL" in mtype_u:
+        prefix = f"Chakra {puta} (Puta {puta})" if puta else f"Numerical Chakra (PDF p.{pdf_p})"
+        return f"{prefix} — Numerical Matrix ({suffix})"
+    if "CHARACTER" in mtype_u:
+        prefix = f"Chakra {puta} (Puta {puta})" if puta else f"Character Chakra (PDF p.{pdf_p})"
+        return f"{prefix} — Character Matrix ({suffix})"
+    if "BANDHA" in mtype_u:
+        prefix = f"Puta {puta}" if puta else f"PDF p.{pdf_p}"
+        return f"{prefix} — Bandha Diagram ({suffix})"
+    return f"{m.matrix_type} ({suffix})"
 
 
 def _lookup_approved_mapping_for_value(db: Session, raw_val: str | None) -> dict[str, Any]:
@@ -246,9 +264,15 @@ def _lookup_approved_mapping_for_value(db: Session, raw_val: str | None) -> dict
 @router.get("/matrices")
 def api_list_digital_matrices(
     include_character_reference: bool = Query(default=False),
+    include_all_collection: bool = Query(default=False),
     db: Session = Depends(get_db),
 ):
-    """Return native digitized Chakra matrices stored in PostgreSQL (verified Reference Chakra always listed first)."""
+    """Return native digitized Chakra matrices stored in PostgreSQL.
+
+    By default returns strictly 27×27 Numerical Chakra matrices (Putas 1–9, verified Reference Chakra 1 first)
+    so the primary Digital Chakra Decoder dropdown never mixes coordinate tables or Bandha diagrams into
+    numerical 1–64 decoding. Pass `include_character_reference=true` or `include_all_collection=true` for more.
+    """
     ensure_verified_chakra1_numerical_version(db)
     matrices = db.query(Matrix).order_by(Matrix.created_at.asc()).all()
     out: list[dict] = []
@@ -256,9 +280,30 @@ def api_list_digital_matrices(
         mtype_u = (m.matrix_type or "").upper()
         if "SYNTHETIC" in mtype_u or "TEST" in mtype_u:
             continue
+        is_num_matrix = "NUMERICAL" in mtype_u
         is_char_matrix = "CHARACTER" in mtype_u
-        if is_char_matrix and not include_character_reference:
-            continue
+        is_bandha_matrix = "BANDHA" in mtype_u
+
+        if not include_all_collection:
+            if is_num_matrix:
+                if not (m.rows == 27 and m.columns == 27):
+                    continue
+            elif is_char_matrix:
+                if not include_character_reference or not (m.rows == 27 and m.columns == 27):
+                    continue
+            else:
+                # Non-Chakra auxiliary tables (COORDINATE_MATRIX, REORDERED_MAPPING, BANDHA_DIAGRAM) belong in /collection
+                continue
+
+        if is_num_matrix:
+            data_layer = "NUMERICAL_MATRIX_1_64"
+        elif is_char_matrix:
+            data_layer = "CHARACTER_REFERENCE"
+        elif is_bandha_matrix:
+            data_layer = "BANDHA_DIAGRAM"
+        else:
+            data_layer = "AUXILIARY_TABLE"
+
         ver = (
             db.query(MatrixVersion)
             .filter(MatrixVersion.matrix_id == m.id, MatrixVersion.version_number == m.active_version)
@@ -273,11 +318,12 @@ def api_list_digital_matrices(
         out.append(
             {
                 "id": m.id,
-                "label": _matrix_display_label(m),
+                "label": _matrix_display_label(m, tj),
                 "matrix_type": m.matrix_type,
-                "data_layer": "CHARACTER_REFERENCE" if is_char_matrix else "NUMERICAL_MATRIX_1_64",
+                "data_layer": data_layer,
                 "pdf_page_index": tj.get("source_pdf_page_index"),
                 "printed_page": tj.get("printed_page"),
+                "puta_number": tj.get("puta_number_from_header"),
                 "rows": m.rows,
                 "columns": m.columns,
                 "active_version": m.active_version,
@@ -296,10 +342,11 @@ def api_list_digital_matrices(
                 "created_at": m.created_at.isoformat(),
             }
         )
-    # Always prioritize verified Reference Chakra first, then sort cleanly by PDF page
+    # Always prioritize verified Reference Chakra first, then Numerical 27x27 Chakras in PDF page order
     out.sort(
         key=lambda x: (
             0 if x["is_immutable_verified"] else 1,
+            0 if x["data_layer"] == "NUMERICAL_MATRIX_1_64" else (1 if x["data_layer"] == "CHARACTER_REFERENCE" else 2),
             0 if (x["rows"] == 27 and x["columns"] == 27) else 1,
             x["pdf_page_index"] if x["pdf_page_index"] is not None else 9999,
             x["created_at"],
@@ -324,7 +371,19 @@ def api_get_digital_matrix(matrix_id: str, db: Session = Depends(get_db)):
     )
     verified_cnt = sum(1 for c in cells if c.review_status in ("ACCEPTED", "CORRECTED", "APPROVED"))
     populated_cnt = sum(1 for c in cells if (c.accepted_value or c.raw_ocr))
-    is_char_matrix = "CHARACTER" in (m.matrix_type or "").upper()
+    mtype_u = (m.matrix_type or "").upper()
+    is_char_matrix = "CHARACTER" in mtype_u
+    is_num_matrix = "NUMERICAL" in mtype_u
+    is_bandha_matrix = "BANDHA" in mtype_u
+    data_layer = (
+        "NUMERICAL_MATRIX_1_64"
+        if is_num_matrix
+        else "CHARACTER_REFERENCE"
+        if is_char_matrix
+        else "BANDHA_DIAGRAM"
+        if is_bandha_matrix
+        else "AUXILIARY_TABLE"
+    )
     is_immutable = _is_matrix_immutable_verified(m, ver)
     colour_paths, coord_colour_map, _ = (
         _build_puta1_coord_colour_index() if (m.rows == 27 and m.columns == 27) else ([], {}, [])
@@ -358,9 +417,9 @@ def api_get_digital_matrix(matrix_id: str, db: Session = Depends(get_db)):
     return {
         "matrix": {
             "id": m.id,
-            "label": _matrix_display_label(m),
+            "label": _matrix_display_label(m, ver.transform_json if isinstance(ver.transform_json, dict) else None),
             "matrix_type": m.matrix_type,
-            "data_layer": "CHARACTER_REFERENCE" if is_char_matrix else "NUMERICAL_MATRIX_1_64",
+            "data_layer": data_layer,
             "rows": m.rows,
             "columns": m.columns,
             "active_version": m.active_version,
@@ -440,7 +499,7 @@ def api_get_matrix_version_audit_diff(matrix_id: str, db: Session = Depends(get_
 
     return {
         "matrix_id": m.id,
-        "label": _matrix_display_label(m),
+        "label": _matrix_display_label(m, v2.transform_json if isinstance(v2.transform_json, dict) else None),
         "v1_version_id": v1.id,
         "v2_version_id": v2.id,
         "v2_content_sha256": (v2.transform_json or {}).get("content_sha256") if isinstance(v2.transform_json, dict) else None,
